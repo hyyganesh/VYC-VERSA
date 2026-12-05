@@ -1,7 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Pause, Play, Plus, Trash2 } from 'lucide-react';
 import { MonoButtonPrimary, MonoButtonSecondary, MonoInputClass, MonoSurface, ResultActionBar } from '../components/ToolShell';
-import { notify } from '../services/notifications';
+import {
+  cancelBackgroundNotification,
+  notify,
+  scheduleBackgroundNotification,
+} from '../services/notifications';
 import { downloadText, storageService } from '../services/storage';
 import { HabitItem, NoteItem, PlannerEvent, TodoItem, ToolRuntimeProps } from '../types/tool';
 
@@ -126,13 +130,24 @@ const CountdownTimerTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
   const totalConfigured = hours * 3600 + minutes * 60 + seconds;
 
   useEffect(() => {
-    if (!running) return;
+    if (!running) {
+      void cancelBackgroundNotification('vyc-countdown-timer');
+      return;
+    }
+    void scheduleBackgroundNotification({
+      id: 'vyc-countdown-timer',
+      title: 'Countdown Complete',
+      message: 'Your Vyc Versa timer has finished.',
+      source: 'Timer',
+      delayMs: Math.max(1000, remaining * 1000),
+    });
     const id = setInterval(() => {
       setRemaining((prev) => {
         if (prev <= 1) {
           setRunning(false);
           setDone(true);
           playTone();
+          void cancelBackgroundNotification('vyc-countdown-timer');
           notify({
             type: 'success',
             title: 'Countdown Complete',
@@ -263,12 +278,38 @@ const PomodoroTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
   const [sessions, setSessions] = useState(0);
 
   useEffect(() => {
-    if (!running) return;
+    if (!running) {
+      void cancelBackgroundNotification('vyc-pomodoro-timer');
+      return;
+    }
+    const label =
+      phase === 'focus'
+        ? 'Focus Session Complete'
+        : phase === 'short'
+          ? 'Short Break Complete'
+          : 'Long Break Complete';
+    void scheduleBackgroundNotification({
+      id: 'vyc-pomodoro-timer',
+      title: label,
+      message: phase === 'focus' ? 'Time for a well-earned break!' : 'Ready for your next focus block.',
+      source: 'Pomodoro',
+      delayMs: Math.max(1000, remaining * 1000),
+    });
     const id = setInterval(() => {
       setRemaining((prev) => {
         if (prev <= 1) {
           setRunning(false);
           playTone();
+          void cancelBackgroundNotification('vyc-pomodoro-timer');
+          notify({
+            type: 'success',
+            title: label,
+            message:
+              phase === 'focus'
+                ? 'Completed 25m Pomodoro focus session.'
+                : 'Break interval finished.',
+            source: 'Pomodoro',
+          });
           if (phase === 'focus') {
             setSessions((s) => s + 1);
             onLogHistory('Completed 25m Pomodoro focus session');

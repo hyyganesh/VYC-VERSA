@@ -1,8 +1,8 @@
 import {
-  nativeSystem,
-  NativeNotificationRecord,
-  NativePermissionStatus,
-} from './nativeSystem';
+  DeliveredBackgroundNotification,
+  nativeNotifications,
+  NotificationSystemStatus,
+} from './nativeNotifications';
 
 export type NotificationType = 'success' | 'error' | 'info';
 
@@ -14,119 +14,139 @@ export interface AppNotification {
   duration?: number;
   createdAt: number;
   source?: string;
-  origin?: 'app' | 'android';
-  nativeKey?: string;
-  packageName?: string;
-  appName?: string;
-  appIcon?: string;
-  ongoing?: boolean;
+  systemAlso?: boolean;
 }
 
-export interface NotificationBridgeStatus {
-  isNative: boolean;
-  notificationAccess: boolean;
-  listenerConnected: boolean;
+export interface NotificationPreferences {
+  outsideAppEnabled: boolean;
+  dailyReminderEnabled: boolean;
+}
+
+export interface NotificationCenterState extends NotificationSystemStatus {
+  prefs: NotificationPreferences;
 }
 
 type Listener = (item: AppNotification) => void;
 type FeedListener = (items: AppNotification[]) => void;
-type StatusListener = (status: NotificationBridgeStatus) => void;
+type StatusListener = (state: NotificationCenterState) => void;
 
-const DISMISSED_KEYS_STORAGE = 'vyc_versa_dismissed_notif_keys';
-const MAX_FEED_ITEMS = 60;
+const FEED_STORAGE_KEY = 'vyc_versa_notification_feed_v1';
+const PREFS_STORAGE_KEY = 'vyc_versa_notification_prefs_v1';
+const DAILY_REMINDER_ID = 'vyc_daily_reminder';
+const MAX_FEED_ITEMS = 50;
 
 const listeners = new Set<Listener>();
 const feedListeners = new Set<FeedListener>();
 const statusListeners = new Set<StatusListener>();
 
-let recentFeed: AppNotification[] = [];
-let bridgeInitialized = false;
-let bridgeCleanup: (() => void) | null = null;
-let bridgeStatus: NotificationBridgeStatus = {
-  isNative: nativeSystem.isNativeAndroid(),
-  notificationAccess: false,
-  listenerConnected: false,
+function loadPersistedFeed(): AppNotification[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(FEED_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.slice(0, MAX_FEED_ITEMS) : [];
+  } catch {
+    return [];
+  }
+}
+
+function savePersistedFeed(items: AppNotification[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(FEED_STORAGE_KEY, JSON.stringify(items.slice(0, MAX_FEED_ITEMS)));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function loadNotificationPrefs(): NotificationPreferences {
+  if (typeof window === 'undefined') {
+    return { outsideAppEnabled: true, dailyReminderEnabled: false };
+  }
+  try {
+    const raw = window.localStorage.getItem(PREFS_STORAGE_KEY);
+    if (!raw) return { outsideAppEnabled: true, dailyReminderEnabled: false };
+    const parsed = JSON.parse(raw) as Partial<NotificationPreferences>;
+    return {
+      outsideAppEnabled: typeof parsed.outsideAppEnabled === 'boolean' ? parsed.outsideAppEnabled : true,
+      dailyReminderEnabled: typeof parsed.dailyReminderEnabled === 'boolean' ? parsed.dailyReminderEnabled : false,
+    };
+  } catch {
+    return { outsideAppEnabled: true, dailyReminderEnabled: false };
+  }
+}
+
+function saveNotificationPrefs(prefs: NotificationPreferences): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(prefs));
+  } catch {
+    // Ignore
+  }
+}
+
+let recentFeed: AppNotification[] = loadPersistedFeed();
+let notifPrefs: NotificationPreferences = loadNotificationPrefs();
+let systemStatus: NotificationSystemStatus = {
+  isNative: nativeNotifications.isNativeAndroid(),
+  granted: false,
+  scheduledCount: 0,
 };
-
-function loadDismissedKeys(): Set<string> {
-  try {
-    const raw = window.localStorage.getItem(DISMISSED_KEYS_STORAGE);
-    if (!raw) return new Set();
-    const arr = JSON.parse(raw);
-    return Array.isArray(arr) ? new Set(arr.filter((x) => typeof x === 'string')) : new Set();
-  } catch {
-    return new Set();
-  }
-}
-
-function saveDismissedKeys(keys: Set<string>): void {
-  try {
-    const trimmed = Array.from(keys).slice(-200);
-    window.localStorage.setItem(DISMISSED_KEYS_STORAGE, JSON.stringify(trimmed));
-  } catch {
-    // Ignore storage quota errors
-  }
-}
-
-const dismissedNativeKeys = typeof window !== 'undefined' ? loadDismissedKeys() : new Set<string>();
+let bridgeInitialized = false;
+let isAppActive = typeof document !== 'undefined' ? document.visibilityState === 'visible' : true;
 
 function emitFeed(): void {
+  savePersistedFeed(recentFeed);
   const snapshot = [...recentFeed];
   feedListeners.forEach((fn) => fn(snapshot));
 }
 
 function emitStatus(): void {
-  const snapshot = { ...bridgeStatus };
+  const snapshot: NotificationCenterState = {
+    ...systemStatus,
+    prefs: { ...notifPrefs },
+  };
   statusListeners.forEach((fn) => fn(snapshot));
 }
 
-function nativeToAppNotification(rec: NativeNotificationRecord): AppNotification {
-  return {
-    id: `native:${rec.key}`,
-    type: 'info',
-    title: rec.title || rec.appName,
-    message: rec.message || undefined,
-    duration: 4600,
-    createdAt: rec.timestamp || Date.now(),
-    source: rec.appName,
-    origin: 'android',
-    nativeKey: rec.key,
-    packageName: rec.packageName,
-    appName: rec.appName,
-    appIcon: rec.appIcon || undefined,
-    ongoing: rec.ongoing,
-  };
+function appendBackgroundRecords(records: DeliveredBackgroundNotification[]): void {
+  if (!records.length) return;
+  let changed = false;
+  for (const rec of records) {
+    if (recentFeed.some((item) => item.id === rec.id)) continue;
+    recentFeed = [
+      {
+        id: rec.id,
+        type: 'info' as NotificationType,
+        title: rec.title,
+        message: rec.message || undefined,
+        createdAt: rec.timestamp || Date.now(),
+        source: rec.source || 'Vyc Versa',
+      },
+      ...recentFeed,
+    ].slice(0, MAX_FEED_ITEMS);
+    changed = true;
+  }
+  if (changed) {
+    emitFeed();
+  }
 }
 
 export function getNotificationFeed(): AppNotification[] {
   return [...recentFeed];
 }
 
-export function getNotificationBridgeStatus(): NotificationBridgeStatus {
-  return { ...bridgeStatus };
-}
-
 export function dismissNotificationItem(id: string): void {
-  const target = recentFeed.find((item) => item.id === id);
-  if (target?.nativeKey) {
-    dismissedNativeKeys.add(target.nativeKey);
-    saveDismissedKeys(dismissedNativeKeys);
-    void nativeSystem.dismissNotification(target.nativeKey);
-  }
   recentFeed = recentFeed.filter((item) => item.id !== id);
   emitFeed();
+  void nativeNotifications.dismissSystemNotification(id);
 }
 
 export function clearNotificationFeed(): void {
-  recentFeed.forEach((item) => {
-    if (item.nativeKey) {
-      dismissedNativeKeys.add(item.nativeKey);
-    }
-  });
-  saveDismissedKeys(dismissedNativeKeys);
-  void nativeSystem.clearAllNotifications();
   recentFeed = [];
   emitFeed();
+  void nativeNotifications.clearAllSystemNotifications();
 }
 
 export function subscribeNotifications(listener: Listener): () => void {
@@ -146,16 +166,87 @@ export function subscribeNotificationFeed(listener: FeedListener): () => void {
 
 export function subscribeNotificationStatus(listener: StatusListener): () => void {
   statusListeners.add(listener);
-  listener({ ...bridgeStatus });
+  listener({ ...systemStatus, prefs: { ...notifPrefs } });
   return () => {
     statusListeners.delete(listener);
   };
 }
 
+export async function refreshNotificationStatus(): Promise<NotificationCenterState> {
+  const [status, delivered] = await Promise.all([
+    nativeNotifications.getStatus(),
+    nativeNotifications.consumeDeliveredBackgroundNotifications(),
+  ]);
+  systemStatus = status;
+  appendBackgroundRecords(delivered);
+  emitStatus();
+  return { ...systemStatus, prefs: { ...notifPrefs } };
+}
+
+export async function requestSystemNotificationPermission(): Promise<boolean> {
+  const granted = await nativeNotifications.requestPermission();
+  await refreshNotificationStatus();
+  return granted;
+}
+
+export function setNotificationPreferences(partial: Partial<NotificationPreferences>): void {
+  notifPrefs = { ...notifPrefs, ...partial };
+  saveNotificationPrefs(notifPrefs);
+
+  if (typeof partial.dailyReminderEnabled === 'boolean') {
+    if (partial.dailyReminderEnabled) {
+      const nextNineAm = new Date();
+      nextNineAm.setHours(9, 0, 0, 0);
+      if (nextNineAm.getTime() <= Date.now()) {
+        nextNineAm.setDate(nextNineAm.getDate() + 1);
+      }
+      void nativeNotifications
+        .scheduleNotification({
+          id: DAILY_REMINDER_ID,
+          title: 'Vyc Versa Daily Workspace',
+          message: 'Your offline tools, converters, and notes are ready whenever you need them.',
+          source: 'Daily Reminder',
+          triggerAtMs: nextNineAm.getTime(),
+          repeatDaily: true,
+        })
+        .then(() => refreshNotificationStatus());
+    } else {
+      void nativeNotifications
+        .cancelScheduledNotification(DAILY_REMINDER_ID)
+        .then(() => refreshNotificationStatus());
+    }
+  }
+
+  emitStatus();
+}
+
+export async function scheduleBackgroundNotification(options: {
+  id: string;
+  title: string;
+  message?: string;
+  source?: string;
+  delayMs: number;
+}): Promise<boolean> {
+  if (!notifPrefs.outsideAppEnabled) return false;
+  const ok = await nativeNotifications.scheduleNotification({
+    id: options.id,
+    title: options.title,
+    message: options.message,
+    source: options.source,
+    triggerAtMs: Date.now() + Math.max(1000, options.delayMs),
+    repeatDaily: false,
+  });
+  await refreshNotificationStatus();
+  return ok;
+}
+
+export async function cancelBackgroundNotification(id: string): Promise<void> {
+  await nativeNotifications.cancelScheduledNotification(id);
+  await refreshNotificationStatus();
+}
+
 export function notify(input: Omit<AppNotification, 'id' | 'createdAt'>): AppNotification {
   const item: AppNotification = {
-    origin: 'app',
-    appName: input.source || 'Vyc Versa',
     ...input,
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     duration: input.duration ?? (input.type === 'error' ? 5200 : 3800),
@@ -164,115 +255,65 @@ export function notify(input: Omit<AppNotification, 'id' | 'createdAt'>): AppNot
   recentFeed = [item, ...recentFeed].slice(0, MAX_FEED_ITEMS);
   emitFeed();
   listeners.forEach((fn) => fn(item));
+
+  const userOutsideApp = !isAppActive || (typeof document !== 'undefined' && document.visibilityState !== 'visible');
+  if (notifPrefs.outsideAppEnabled && (userOutsideApp || input.systemAlso)) {
+    void nativeNotifications.showSystemNotification({
+      id: item.id,
+      title: item.title,
+      message: item.message,
+      source: item.source,
+    });
+  }
+
   return item;
 }
 
-export async function refreshSystemNotifications(): Promise<void> {
-  if (!nativeSystem.isNativeAndroid()) {
-    bridgeStatus = {
-      isNative: false,
-      notificationAccess: false,
-      listenerConnected: false,
-    };
-    emitStatus();
-    return;
-  }
-
-  const perms: NativePermissionStatus = await nativeSystem.getPermissionsStatus();
-  bridgeStatus = {
-    isNative: true,
-    notificationAccess: perms.notificationAccess,
-    listenerConnected: perms.listenerConnected,
-  };
-  emitStatus();
-
-  if (!perms.notificationAccess) return;
-
-  const active = await nativeSystem.getActiveNotifications();
-  bridgeStatus = {
-    isNative: true,
-    notificationAccess: active.granted,
-    listenerConnected: active.connected,
-  };
-  emitStatus();
-
-  const incoming = (active.notifications || [])
-    .filter((rec) => !dismissedNativeKeys.has(rec.key))
-    .map(nativeToAppNotification);
-
-  const appItems = recentFeed.filter((item) => item.origin !== 'android');
-  const merged = [...incoming, ...appItems]
-    .sort((a, b) => b.createdAt - a.createdAt)
-    .slice(0, MAX_FEED_ITEMS);
-
-  recentFeed = merged;
-  emitFeed();
-}
-
 export function initRealtimeNotificationBridge(): () => void {
-  if (bridgeInitialized) {
-    return () => {};
-  }
+  if (bridgeInitialized) return () => {};
   bridgeInitialized = true;
 
-  void refreshSystemNotifications();
+  void refreshNotificationStatus();
 
+  const onVisibilityOrFocus = () => {
+    isAppActive = typeof document !== 'undefined' ? document.visibilityState === 'visible' : true;
+    if (isAppActive) {
+      void refreshNotificationStatus();
+    }
+  };
+  const onBlur = () => {
+    isAppActive = false;
+  };
+
+  window.addEventListener('focus', onVisibilityOrFocus);
+  window.addEventListener('blur', onBlur);
+  document.addEventListener('visibilitychange', onVisibilityOrFocus);
+
+  let cleanupNative: (() => void) | null = null;
   let active = true;
-  void nativeSystem
-    .subscribeNotificationEvents({
-      onPosted: (rec) => {
+  void nativeNotifications
+    .subscribeSystemEvents({
+      onDelivered: (rec) => {
         if (!active) return;
-        dismissedNativeKeys.delete(rec.key);
-        saveDismissedKeys(dismissedNativeKeys);
-        const mapped = nativeToAppNotification(rec);
-        const existed = recentFeed.some((x) => x.id === mapped.id);
-        recentFeed = [mapped, ...recentFeed.filter((x) => x.id !== mapped.id)]
-          .sort((a, b) => b.createdAt - a.createdAt)
-          .slice(0, MAX_FEED_ITEMS);
-        emitFeed();
-        if (!existed) {
-          listeners.forEach((fn) => fn(mapped));
-        }
-      },
-      onRemoved: (key) => {
-        if (!active) return;
-        dismissedNativeKeys.add(key);
-        saveDismissedKeys(dismissedNativeKeys);
-        const before = recentFeed.length;
-        recentFeed = recentFeed.filter((x) => x.nativeKey !== key);
-        if (recentFeed.length !== before) {
-          emitFeed();
-        }
-      },
-      onListenerChanged: (connected) => {
-        if (!active) return;
-        bridgeStatus = { ...bridgeStatus, listenerConnected: connected };
-        emitStatus();
-        if (connected) {
-          void refreshSystemNotifications();
-        }
+        appendBackgroundRecords([rec]);
+        void refreshNotificationStatus();
       },
     })
-    .then((cleanup) => {
+    .then((fn) => {
       if (!active) {
-        cleanup();
+        fn();
       } else {
-        bridgeCleanup = cleanup;
+        cleanupNative = fn;
       }
     });
-
-  const handleResume = () => {
-    void refreshSystemNotifications();
-  };
-  window.addEventListener('focus', handleResume);
-  document.addEventListener('visibilitychange', handleResume);
 
   return () => {
     active = false;
     bridgeInitialized = false;
-    window.removeEventListener('focus', handleResume);
-    document.removeEventListener('visibilitychange', handleResume);
-    bridgeCleanup?.();
-    bridgeCleanup = null;
+    window.removeEventListener('focus', onVisibilityOrFocus);
+    window.removeEventListener('blur', onBlur);
+    document.removeEventListener('visibilitychange', onVisibilityOrFocus);
+    cleanupNative?.();
+    cleanupNative = null;
   };
 }

@@ -586,11 +586,6 @@ export default function App() {
               onSelectCategory={handleSelectCategory}
               onGoExplore={() => handleSelectTab('explore')}
               onGoFavorites={() => handleSelectTab('favorites')}
-              visualPreset={prefs.visualExperience.preset}
-              animationsEnabled={prefs.visualExperience.animationsEnabled}
-              onCyclePreset={handleCyclePreset}
-              onOpenVisualSettings={() => handleOpenVisualExperience(true)}
-              onOpenNotifications={() => setIsNotificationCenterOpen(true)}
             />
             <ExploreView
               selectedCategory={selectedCategory}

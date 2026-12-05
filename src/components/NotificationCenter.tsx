@@ -108,28 +108,19 @@ const SwipeableNotificationCard: React.FC<SwipeableNotificationCardProps> = ({
       className="pointer-events-auto vyc-spatial-dock rounded-2xl px-4 py-3 flex items-start gap-3 text-black dark:text-white cursor-grab active:cursor-grabbing select-none"
     >
       <span
-        className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 overflow-hidden ${
+        className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
           item.type === 'error'
             ? 'bg-black text-white dark:bg-white dark:text-black'
             : 'vyc-spatial-tile text-black dark:text-white'
         }`}
       >
-        {item.appIcon ? (
-          <img
-            src={item.appIcon}
-            alt={item.appName || 'App'}
-            className="w-6 h-6 object-contain rounded-md"
-            draggable={false}
-          />
-        ) : (
-          <Icon className="w-4 h-4" strokeWidth={2} />
-        )}
+        <Icon className="w-4 h-4" strokeWidth={2} />
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <span className="text-sm font-semibold truncate">{item.title}</span>
           <span className="text-[11px] font-mono text-neutral-500 dark:text-neutral-400 shrink-0">
-            · {item.appName && item.origin === 'android' ? item.appName : badgeLabel}
+            · {badgeLabel}
           </span>
         </div>
         {item.message && (

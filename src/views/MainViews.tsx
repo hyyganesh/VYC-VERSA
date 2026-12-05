@@ -18,13 +18,12 @@ import {
 } from 'lucide-react';
 import { ToolIcon } from '../components/ToolIcon';
 import { MonoButtonPrimary, MonoButtonSecondary, MonoInputClass, MonoSurface } from '../components/ToolShell';
-import { SpatialWidgetsSection } from '../components/SpatialWidgets';
 import { UniversalSearch } from '../components/UniversalSearch';
 import { VisualExperienceEntryCard, VisualExperiencePanel } from '../components/VisualExperienceSection';
 import { CATEGORY_MAP, TOOL_CATEGORIES, TOOL_MAP, TOOLS_REGISTRY } from '../registry/toolsRegistry';
 import { notify } from '../services/notifications';
 import { downloadText, storageService } from '../services/storage';
-import { FontPreset, HistoryEntry, ToolCategoryId, ToolDefinition, UserPreferences, VisualPreset } from '../types/tool';
+import { FontPreset, HistoryEntry, ToolCategoryId, ToolDefinition, UserPreferences } from '../types/tool';
 
 const FONT_OPTIONS: Array<{
   id: FontPreset;
@@ -142,11 +141,6 @@ interface HomeViewProps {
   onSelectCategory: (cat: ToolCategoryId) => void;
   onGoExplore: () => void;
   onGoFavorites: () => void;
-  visualPreset: VisualPreset;
-  animationsEnabled: boolean;
-  onCyclePreset: () => void;
-  onOpenVisualSettings: () => void;
-  onOpenNotifications?: () => void;
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
@@ -161,8 +155,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onSelectCategory,
   onGoExplore,
   onGoFavorites,
-  animationsEnabled,
-  onOpenNotifications,
 }) => {
   const [showAllCategories, setShowAllCategories] = useState(false);
 
@@ -312,14 +304,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
           ))}
         </div>
       </section>
-
-      {/* Spatial Glass Live Widgets */}
-      <SpatialWidgetsSection
-        favoriteIds={favoriteIds}
-        onOpenTool={openById}
-        onOpenNotifications={onOpenNotifications}
-        animationsEnabled={animationsEnabled}
-      />
 
       {/* Recently Used Horizontal Carousel */}
       <section className="space-y-3.5">
