@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
-import { Moon, Sun, User, WifiOff } from 'lucide-react';
+import { Bell, Moon, Sun, User, WifiOff } from 'lucide-react';
 import { ExitConfirmModal } from './components/ExitConfirmModal';
 import { FloatingDock } from './components/FloatingDock';
 import { NotificationCenter } from './components/NotificationCenter';
+import { NotificationCenterPanel } from './components/NotificationCenterPanel';
 import { QuickSearchModal } from './components/QuickSearchModal';
 import { SWIPE_TABS, SwipeTabPager } from './components/SwipeTabPager';
 import { ToolErrorBoundary } from './components/ToolErrorBoundary';
@@ -19,7 +20,11 @@ import {
   SubBackHandler,
   SwipeNavTab,
 } from './services/navigationStack';
-import { notify } from './services/notifications';
+import {
+  initRealtimeNotificationBridge,
+  notify,
+  subscribeNotificationFeed,
+} from './services/notifications';
 import { storageService } from './services/storage';
 import { applyGlobalVisualTheme, VISUAL_PRESETS } from './services/visualPresets';
 import { ToolRenderer } from './tools/ToolRenderer';
@@ -34,6 +39,8 @@ export default function App() {
   const [selectedCategory, setSelectedCategory] = useState<ToolCategoryId | 'all'>('all');
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isQuickSearchOpen, setIsQuickSearchOpen] = useState(false);
+  const [isNotificationCenterOpen, setIsNotificationCenterOpen] = useState(false);
+  const [unreadNotifCount, setUnreadNotifCount] = useState(0);
   const [isExitDialogOpen, setIsExitDialogOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [scrollToTopSignal, setScrollToTopSignal] = useState<{ tab: NavTab; nonce: number } | null>(null);
@@ -58,6 +65,15 @@ export default function App() {
   const subBackHandlersRef = useRef<Array<{ id: string; handler: SubBackHandler }>>([]);
   const lastBackTimeRef = useRef<number>(0);
   const prevOnlineRef = useRef<boolean>(isOnline);
+
+  useEffect(() => {
+    const unsubFeed = subscribeNotificationFeed((items) => setUnreadNotifCount(items.length));
+    const cleanupBridge = initRealtimeNotificationBridge();
+    return () => {
+      unsubFeed();
+      cleanupBridge();
+    };
+  }, []);
 
   useEffect(() => {
     if (prevOnlineRef.current === isOnline) return;
@@ -436,6 +452,11 @@ export default function App() {
     <NavigationProvider value={navContextValue}>
     <div className="h-dvh flex flex-col overflow-hidden bg-white text-black dark:bg-black dark:text-white transition-colors duration-150">
       <NotificationCenter animationsEnabled={prefs.visualExperience.animationsEnabled} />
+      <NotificationCenterPanel
+        open={isNotificationCenterOpen}
+        animationsEnabled={prefs.visualExperience.animationsEnabled}
+        onClose={() => setIsNotificationCenterOpen(false)}
+      />
 
       {/* Strict 3-Zone Monochrome Top Bar */}
       <header className="vyc-glass-header shrink-0 z-30 pt-[env(safe-area-inset-top)] bg-white/90 dark:bg-black/90 border-b border-black/10 dark:border-white/10">
@@ -475,8 +496,23 @@ export default function App() {
             })}
           </nav>
 
-          {/* Zone 3: Circular Glass Round Actions (Theme Switch & Profile) */}
+          {/* Zone 3: Circular Glass Round Actions (Notifications, Theme Switch & Profile) */}
           <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsNotificationCenterOpen(true)}
+              aria-label="Notification Center"
+              title="Notification Center"
+              className="vyc-spatial-toggle vyc-bounce-icon relative w-11 h-11 rounded-full flex items-center justify-center text-black dark:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white hover:scale-105"
+            >
+              <Bell className="relative z-10 w-[19px] h-[19px]" strokeWidth={2} />
+              {unreadNotifCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 z-20 min-w-[18px] h-[18px] px-1 rounded-full bg-black text-white dark:bg-white dark:text-black text-[10px] font-mono font-bold flex items-center justify-center border border-white/60 dark:border-black/40 shadow-sm">
+                  {unreadNotifCount > 99 ? '99+' : unreadNotifCount}
+                </span>
+              )}
+            </button>
+
             <button
               type="button"
               onClick={() =>
@@ -554,6 +590,7 @@ export default function App() {
               animationsEnabled={prefs.visualExperience.animationsEnabled}
               onCyclePreset={handleCyclePreset}
               onOpenVisualSettings={() => handleOpenVisualExperience(true)}
+              onOpenNotifications={() => setIsNotificationCenterOpen(true)}
             />
             <ExploreView
               selectedCategory={selectedCategory}

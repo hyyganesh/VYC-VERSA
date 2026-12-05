@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, PanInfo, useMotionValue, useTransform } from 'motion/react';
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
-import { AppNotification, subscribeNotifications } from '../services/notifications';
+import { AppNotification, dismissNotificationItem, subscribeNotifications } from '../services/notifications';
 
 interface SwipeableToastItem extends AppNotification {
   exitX?: number;
@@ -108,19 +108,28 @@ const SwipeableNotificationCard: React.FC<SwipeableNotificationCardProps> = ({
       className="pointer-events-auto vyc-spatial-dock rounded-2xl px-4 py-3 flex items-start gap-3 text-black dark:text-white cursor-grab active:cursor-grabbing select-none"
     >
       <span
-        className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
+        className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 overflow-hidden ${
           item.type === 'error'
             ? 'bg-black text-white dark:bg-white dark:text-black'
             : 'vyc-spatial-tile text-black dark:text-white'
         }`}
       >
-        <Icon className="w-4 h-4" strokeWidth={2} />
+        {item.appIcon ? (
+          <img
+            src={item.appIcon}
+            alt={item.appName || 'App'}
+            className="w-6 h-6 object-contain rounded-md"
+            draggable={false}
+          />
+        ) : (
+          <Icon className="w-4 h-4" strokeWidth={2} />
+        )}
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <span className="text-sm font-semibold truncate">{item.title}</span>
           <span className="text-[11px] font-mono text-neutral-500 dark:text-neutral-400 shrink-0">
-            · {badgeLabel}
+            · {item.appName && item.origin === 'android' ? item.appName : badgeLabel}
           </span>
         </div>
         {item.message && (
@@ -160,6 +169,9 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
   }, []);
 
   const dismiss = useCallback((id: string, exitX = 0) => {
+    if (exitX !== 0) {
+      dismissNotificationItem(id);
+    }
     setItems((prev) => {
       if (exitX !== 0) {
         // Attach exit direction before removal on next frame so AnimatePresence animates along swipe direction

@@ -102,3 +102,37 @@ export interface ToolRuntimeProps {
   onLogHistory: (summary: string) => void;
   isOnline: boolean;
 }
+
+export type WidgetId =
+  | 'clock'
+  | 'weather'
+  | 'calendar'
+  | 'battery'
+  | 'music'
+  | 'notifications'
+  | 'wifi'
+  | 'bluetooth'
+  | 'storage'
+  | 'ram'
+  | 'screentime'
+  | 'quicktools';
+
+export type WidgetSize = 'small' | 'medium' | 'large';
+
+export type WidgetGlassStyle = 'frosted' | 'crystal' | 'minimal';
+
+export interface WidgetInstanceConfig {
+  id: WidgetId;
+  enabled: boolean;
+  size: WidgetSize;
+}
+
+export interface WidgetDashboardPrefs {
+  widgets: WidgetInstanceConfig[];
+  transparency: number; // 15 to 92 (%)
+  blurIntensity: number; // 0 to 32 (px)
+  glassStyle: WidgetGlassStyle;
+  specularHighlights: boolean;
+  compactHeaderStats?: boolean;
+}
+

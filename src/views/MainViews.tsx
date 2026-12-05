@@ -146,6 +146,7 @@ interface HomeViewProps {
   animationsEnabled: boolean;
   onCyclePreset: () => void;
   onOpenVisualSettings: () => void;
+  onOpenNotifications?: () => void;
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
@@ -160,10 +161,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onSelectCategory,
   onGoExplore,
   onGoFavorites,
-  visualPreset,
   animationsEnabled,
-  onCyclePreset,
-  onOpenVisualSettings,
+  onOpenNotifications,
 }) => {
   const [showAllCategories, setShowAllCategories] = useState(false);
 
@@ -316,11 +315,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
       {/* Spatial Glass Live Widgets */}
       <SpatialWidgetsSection
-        visualPreset={visualPreset}
+        favoriteIds={favoriteIds}
+        onOpenTool={openById}
+        onOpenNotifications={onOpenNotifications}
         animationsEnabled={animationsEnabled}
-        onCyclePreset={onCyclePreset}
-        onOpenVisualSettings={onOpenVisualSettings}
-        onOpenNotesTool={() => openById('notes-app')}
       />
 
       {/* Recently Used Horizontal Carousel */}
