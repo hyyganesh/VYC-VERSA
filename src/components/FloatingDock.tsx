@@ -1,0 +1,281 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import {
+  ArrowLeftRight,
+  Bookmark,
+  Calculator,
+  Clock,
+  Code2,
+  FileText,
+  FolderArchive,
+  Globe,
+  Home,
+  Image,
+  Layers,
+  Plus,
+  QrCode,
+  Shield,
+  Timer,
+  Type,
+  X,
+} from 'lucide-react';
+import { NavTab, ToolCategoryId } from '../types/tool';
+
+interface QuickShortcut {
+  id: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+  action: { type: 'tool'; toolId: string } | { type: 'category'; categoryId: ToolCategoryId } | { type: 'tab'; tab: NavTab };
+}
+
+const QUICK_LAUNCH_TILES: QuickShortcut[] = [
+  { id: 'ql-calc', label: 'Calc', icon: Calculator, action: { type: 'tool', toolId: 'standard-calculator' } },
+  { id: 'ql-convert', label: 'Convert', icon: ArrowLeftRight, action: { type: 'category', categoryId: 'converters' } },
+  { id: 'ql-qr', label: 'QR Code', icon: QrCode, action: { type: 'tool', toolId: 'qr-code-generator' } },
+  { id: 'ql-image', label: 'Images', icon: Image, action: { type: 'category', categoryId: 'image' } },
+  { id: 'ql-pdf', label: 'PDF', icon: FileText, action: { type: 'tool', toolId: 'images-to-pdf' } },
+  { id: 'ql-text', label: 'Text', icon: Type, action: { type: 'category', categoryId: 'text' } },
+  { id: 'ql-files', label: 'ZIP', icon: FolderArchive, action: { type: 'tool', toolId: 'zip-creator' } },
+  { id: 'ql-timer', label: 'Timer', icon: Timer, action: { type: 'tool', toolId: 'stopwatch' } },
+  { id: 'ql-dev', label: 'JSON', icon: Code2, action: { type: 'tool', toolId: 'json-formatter' } },
+  { id: 'ql-net', label: 'Network', icon: Globe, action: { type: 'category', categoryId: 'network' } },
+  { id: 'ql-vault', label: 'Vault', icon: Shield, action: { type: 'tool', toolId: 'local-privacy-vault' } },
+  { id: 'ql-all', label: 'All 130', icon: Layers, action: { type: 'tab', tab: 'explore' } },
+];
+
+interface FloatingDockProps {
+  activeTab: NavTab;
+  activeToolId: string | null;
+  isDrawerOpen: boolean;
+  onToggleDrawer: (open: boolean) => void;
+  onSelectTab: (tab: NavTab) => void;
+  onOpenTool: (toolId: string) => void;
+  onSelectCategory: (categoryId: ToolCategoryId) => void;
+}
+
+const DOCK_TABS: Array<{
+  id: NavTab;
+  label: string;
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+}> = [
+  { id: 'home', label: 'Home', icon: Home },
+  { id: 'explore', label: 'Explore', icon: Layers },
+  { id: 'favorites', label: 'Favorites', icon: Bookmark },
+  { id: 'history', label: 'History', icon: Clock },
+];
+
+// Bouncy elastic spring matching the video's responsive liquid-glass feel
+const MORPH_SPRING = {
+  type: 'spring' as const,
+  stiffness: 490,
+  damping: 25,
+  mass: 0.62,
+};
+
+const BOUNCE_SPRING = {
+  type: 'spring' as const,
+  stiffness: 560,
+  damping: 19,
+  mass: 0.55,
+};
+
+export const FloatingDock: React.FC<FloatingDockProps> = ({
+  activeTab,
+  activeToolId,
+  isDrawerOpen,
+  onToggleDrawer,
+  onSelectTab,
+  onOpenTool,
+  onSelectCategory,
+}) => {
+  const [isFlashing, setIsFlashing] = useState(false);
+  const flashTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (flashTimerRef.current !== null) window.clearTimeout(flashTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isDrawerOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onToggleDrawer(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isDrawerOpen, onToggleDrawer]);
+
+  const triggerFlashAndToggle = () => {
+    setIsFlashing(true);
+    if (flashTimerRef.current !== null) window.clearTimeout(flashTimerRef.current);
+    flashTimerRef.current = window.setTimeout(() => setIsFlashing(false), 210);
+    onToggleDrawer(!isDrawerOpen);
+  };
+
+  const handleShortcutClick = (tile: QuickShortcut) => {
+    onToggleDrawer(false);
+    if (tile.action.type === 'tool') {
+      onOpenTool(tile.action.toolId);
+    } else if (tile.action.type === 'category') {
+      onSelectCategory(tile.action.categoryId);
+    } else {
+      onSelectTab(tile.action.tab);
+    }
+  };
+
+  return (
+    <>
+      <AnimatePresence>
+        {isDrawerOpen && (
+          <motion.div
+            key="dock-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.14 }}
+            onClick={() => onToggleDrawer(false)}
+            className="fixed inset-0 z-40 bg-black/45 dark:bg-black/68"
+            aria-hidden="true"
+          />
+        )}
+      </AnimatePresence>
+
+      <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 w-full max-w-[420px] px-4 pointer-events-none">
+        <div className="relative flex items-end justify-center gap-3 pointer-events-auto">
+          {/* Continuous Morphing Liquid-Glass Bar (Pill Bar <-> 4x3 Menu Panel) */}
+          <motion.div
+            initial={false}
+            animate={{
+              height: isDrawerOpen ? 276 : 58,
+              borderRadius: isDrawerOpen ? 28 : 29,
+            }}
+            transition={MORPH_SPRING}
+            style={{ transformOrigin: 'bottom right', willChange: 'height, border-radius' }}
+            className="vyc-spatial-dock relative flex-1 overflow-hidden"
+          >
+            {/* Top specular sheen line */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-white/75 dark:via-white/35 to-transparent"
+            />
+
+            {/* Collapsed State: 4-Icon Navigation Pill Bar */}
+            <motion.nav
+              initial={false}
+              animate={
+                isDrawerOpen
+                  ? { opacity: 0, scale: 0.9, y: 8, pointerEvents: 'none' as const }
+                  : { opacity: 1, scale: 1, y: 0, pointerEvents: 'auto' as const }
+              }
+              transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+              aria-label="Primary navigation"
+              aria-hidden={isDrawerOpen}
+              className="absolute inset-x-0 bottom-0 h-[58px] px-2.5 grid grid-cols-4 items-center gap-1"
+            >
+              {DOCK_TABS.map((tab) => {
+                const Icon = tab.icon;
+                const isActive = !activeToolId && activeTab === tab.id;
+                return (
+                  <motion.button
+                    key={tab.id}
+                    type="button"
+                    whileHover={{ scale: 1.09 }}
+                    whileTap={{ scale: 0.8 }}
+                    transition={BOUNCE_SPRING}
+                    onClick={() => onSelectTab(tab.id)}
+                    aria-label={tab.label}
+                    aria-current={isActive ? 'page' : undefined}
+                    title={tab.label}
+                    className={`relative min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white transition-colors duration-150 ${
+                      isActive
+                        ? 'bg-black/14 dark:bg-white/18 text-black dark:text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.34)]'
+                        : 'text-neutral-500 dark:text-neutral-400 hover:text-black dark:hover:text-white'
+                    }`}
+                  >
+                    <Icon className="w-[21px] h-[21px]" strokeWidth={isActive ? 2.2 : 1.75} />
+                  </motion.button>
+                );
+              })}
+            </motion.nav>
+
+            {/* Expanded State: 4x3 Glass Tile Quick-Launch Drawer */}
+            <motion.div
+              initial={false}
+              animate={
+                isDrawerOpen
+                  ? { opacity: 1, scale: 1, y: 0, pointerEvents: 'auto' as const }
+                  : { opacity: 0, scale: 0.9, y: 16, pointerEvents: 'none' as const }
+              }
+              transition={MORPH_SPRING}
+              role="menu"
+              aria-label="Quick launch tools and categories"
+              aria-hidden={!isDrawerOpen}
+              className="absolute inset-0 p-4 flex items-center justify-center"
+            >
+              <div className="w-full grid grid-cols-4 gap-2.5">
+                {QUICK_LAUNCH_TILES.map((tile, index) => {
+                  const Icon = tile.icon;
+                  return (
+                    <motion.button
+                      key={tile.id}
+                      type="button"
+                      tabIndex={isDrawerOpen ? 0 : -1}
+                      initial={false}
+                      animate={
+                        isDrawerOpen
+                          ? { opacity: 1, scale: 1, y: 0 }
+                          : { opacity: 0, scale: 0.78, y: 12 }
+                      }
+                      transition={{
+                        ...BOUNCE_SPRING,
+                        delay: isDrawerOpen ? Math.min(index * 0.012, 0.1) : 0,
+                      }}
+                      whileHover={{ scale: 1.07, y: -2 }}
+                      whileTap={{ scale: 0.84 }}
+                      onClick={() => handleShortcutClick(tile)}
+                      className="group flex flex-col items-center justify-center gap-1.5 py-1 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
+                    >
+                      <span className="vyc-spatial-tile w-12 h-12 rounded-[16px] flex items-center justify-center text-black dark:text-white group-hover:bg-black/14 dark:group-hover:bg-white/18 transition-colors">
+                        <Icon className="w-[21px] h-[21px]" strokeWidth={1.85} />
+                      </span>
+                      <span className="text-[11px] font-medium text-neutral-700 dark:text-neutral-300 leading-none truncate max-w-full whitespace-nowrap">
+                        {tile.label}
+                      </span>
+                    </motion.button>
+                  );
+                })}
+              </div>
+            </motion.div>
+          </motion.div>
+
+          {/* Right Spatial Circular Glass Toggle (+ morphs into X with frosted tap flash & elastic bounce) */}
+          <motion.button
+            type="button"
+            data-flashing={isFlashing}
+            whileHover={{ scale: 1.07 }}
+            whileTap={{ scale: 0.82 }}
+            animate={{ scale: isFlashing ? 1.06 : 1 }}
+            transition={BOUNCE_SPRING}
+            onClick={triggerFlashAndToggle}
+            aria-label={isDrawerOpen ? 'Close quick launch menu' : 'Open quick launch menu'}
+            aria-expanded={isDrawerOpen}
+            className="vyc-spatial-toggle relative shrink-0 w-[58px] h-[58px] rounded-full flex items-center justify-center text-black dark:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
+          >
+            <motion.span
+              animate={{ rotate: isDrawerOpen ? 90 : 0, scale: isFlashing ? 1.1 : 1 }}
+              transition={BOUNCE_SPRING}
+              className="relative z-10 flex items-center justify-center"
+            >
+              {isDrawerOpen ? (
+                <X className="w-[22px] h-[22px]" strokeWidth={2.25} />
+              ) : (
+                <Plus className="w-[23px] h-[23px]" strokeWidth={2.15} />
+              )}
+            </motion.span>
+          </motion.button>
+        </div>
+      </div>
+    </>
+  );
+};

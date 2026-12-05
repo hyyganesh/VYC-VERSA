@@ -1,0 +1,844 @@
+import React, { useMemo, useState } from 'react';
+import {
+  ArrowLeftRight,
+  ArrowRight,
+  Bookmark,
+  Check,
+  Clock,
+  Download,
+  FileText,
+  Heart,
+  Image,
+  Moon,
+  Plus,
+  QrCode,
+  Sun,
+  Trash2,
+  Type,
+} from 'lucide-react';
+import { ToolIcon } from '../components/ToolIcon';
+import { MonoButtonPrimary, MonoButtonSecondary, MonoInputClass, MonoSurface } from '../components/ToolShell';
+import { UniversalSearch } from '../components/UniversalSearch';
+import { CATEGORY_MAP, TOOL_CATEGORIES, TOOL_MAP, TOOLS_REGISTRY } from '../registry/toolsRegistry';
+import { notify } from '../services/notifications';
+import { downloadText, storageService } from '../services/storage';
+import { FontPreset, HistoryEntry, ToolCategoryId, ToolDefinition, UserPreferences } from '../types/tool';
+
+const FONT_OPTIONS: Array<{
+  id: FontPreset;
+  name: string;
+  subtitle: string;
+  previewFamily: string;
+}> = [
+  {
+    id: 'modern',
+    name: 'Modern Sans',
+    subtitle: 'Plus Jakarta Sans & DM Sans',
+    previewFamily: '"Plus Jakarta Sans", sans-serif',
+  },
+  {
+    id: 'system',
+    name: 'System Font',
+    subtitle: 'Native Android Roboto / SF Pro / Segoe UI',
+    previewFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+  },
+  {
+    id: 'geometric',
+    name: 'Geometric',
+    subtitle: 'Outfit & Manrope',
+    previewFamily: '"Outfit", sans-serif',
+  },
+  {
+    id: 'editorial',
+    name: 'Editorial Serif',
+    subtitle: 'Fraunces & Source Serif 4',
+    previewFamily: '"Fraunces", Georgia, serif',
+  },
+  {
+    id: 'mono',
+    name: 'Technical Mono',
+    subtitle: 'JetBrains Mono everywhere',
+    previewFamily: '"JetBrains Mono", ui-monospace, monospace',
+  },
+];
+
+const HOME_CATEGORY_LABELS: Partial<Record<ToolCategoryId, string>> = {
+  converters: 'Convert',
+  calculators: 'Calculate',
+  'qr-barcode': 'QR Tools',
+  image: 'Images',
+  pdf: 'PDF Tools',
+  text: 'Text',
+  file: 'Files',
+  productivity: 'Time',
+  developer: 'Developer',
+  network: 'Network',
+  security: 'Security',
+  education: 'Study',
+  everyday: 'Everyday',
+};
+
+const DEFAULT_RECENT_IDS = ['internet-speed-test', 'uuid-generator', 'weight-converter', 'images-to-pdf'];
+
+interface ToolCardProps {
+  tool: ToolDefinition;
+  isFavorite: boolean;
+  onOpen: (tool: ToolDefinition) => void;
+  onToggleFavorite: (id: string) => void;
+}
+
+const ToolCard: React.FC<ToolCardProps> = ({ tool, isFavorite, onOpen, onToggleFavorite }) => {
+  return (
+    <div className="vyc-glass-card vyc-bounce group rounded-2xl bg-neutral-50 dark:bg-[#0D0D0D] border border-black/10 dark:border-white/12 hover:border-black/32 dark:hover:border-white/32 hover:-translate-y-0.5 p-4 flex flex-col justify-between gap-3">
+      <div className="flex items-start justify-between gap-3">
+        <button
+          type="button"
+          onClick={() => onOpen(tool)}
+          className="flex items-start gap-3 text-left min-w-0 flex-1 focus-visible:outline-none"
+        >
+          <span className="vyc-spatial-tile w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-black dark:text-white group-hover:bg-black group-hover:text-white dark:group-hover:bg-white dark:group-hover:text-black transition-colors duration-150">
+            <ToolIcon name={tool.iconName} className="w-[18px] h-[18px]" />
+          </span>
+          <div className="min-w-0">
+            <div className="text-sm font-semibold text-black dark:text-white truncate">{tool.name}</div>
+            <div className="mt-0.5 text-xs text-neutral-500">
+              {CATEGORY_MAP[tool.category]?.shortName} · {tool.offline ? 'Offline' : 'Live'}
+            </div>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onToggleFavorite(tool.id)}
+          aria-label={isFavorite ? 'Remove from favorites' : 'Save to favorites'}
+          className="vyc-bounce-icon min-h-[36px] min-w-[36px] -mt-1 -mr-1 rounded-lg flex items-center justify-center text-neutral-400 hover:text-black dark:hover:text-white"
+        >
+          <Bookmark className="w-4 h-4" fill={isFavorite ? 'currentColor' : 'none'} />
+        </button>
+      </div>
+
+      <button
+        type="button"
+        onClick={() => onOpen(tool)}
+        className="text-left text-xs text-neutral-600 dark:text-neutral-400 line-clamp-2 leading-relaxed"
+      >
+        {tool.description}
+      </button>
+    </div>
+  );
+};
+
+interface HomeViewProps {
+  searchQuery: string;
+  onSearchQueryChange: (q: string) => void;
+  recentSearches: string[];
+  onClearRecentSearches: () => void;
+  favoriteIds: string[];
+  recentIds: string[];
+  onOpenTool: (tool: ToolDefinition, fromQuery?: string) => void;
+  onToggleFavorite: (id: string) => void;
+  onSelectCategory: (cat: ToolCategoryId) => void;
+  onGoExplore: () => void;
+  onGoFavorites: () => void;
+}
+
+export const HomeView: React.FC<HomeViewProps> = ({
+  searchQuery,
+  onSearchQueryChange,
+  recentSearches,
+  onClearRecentSearches,
+  favoriteIds,
+  recentIds,
+  onOpenTool,
+  onToggleFavorite,
+  onSelectCategory,
+  onGoExplore,
+  onGoFavorites,
+}) => {
+  const [showAllCategories, setShowAllCategories] = useState(false);
+
+  const recentTools = useMemo(() => {
+    const ids = recentIds.length > 0 ? recentIds : DEFAULT_RECENT_IDS;
+    return ids.map((id) => TOOL_MAP[id]).filter(Boolean).slice(0, 8);
+  }, [recentIds]);
+
+  const favoriteTools = useMemo(() => favoriteIds.map((id) => TOOL_MAP[id]).filter(Boolean).slice(0, 10), [favoriteIds]);
+
+  const displayedCategories = useMemo(
+    () => (showAllCategories ? TOOL_CATEGORIES : TOOL_CATEGORIES.slice(0, 9)),
+    [showAllCategories]
+  );
+
+  const openById = (id: string) => {
+    const found = TOOL_MAP[id];
+    if (found) onOpenTool(found);
+  };
+
+  return (
+    <div className="relative space-y-8 pb-28">
+      {/* Subtle monochrome ambient geometry matching reference */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed -top-24 -right-24 w-[360px] h-[360px] rounded-full bg-black/[0.025] dark:bg-white/[0.03] blur-2xl -z-10"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed -bottom-24 -left-24 w-[320px] h-[320px] rounded-full bg-black/[0.02] dark:bg-white/[0.025] blur-2xl -z-10"
+      />
+
+      {/* Compact Editorial Hero + Quick Action Pills Row */}
+      <section className="space-y-4">
+        <div className="space-y-1">
+          <h1 className="text-[28px] sm:text-4xl font-bold tracking-tight text-black dark:text-white leading-tight">
+            Everything in one place.
+          </h1>
+          <p className="text-sm text-neutral-500 dark:text-neutral-400">
+            Your everyday monochrome utility workspace · 130 tools
+          </p>
+        </div>
+
+        {/* Horizontal Quick Action Chips (Reference-Matched) */}
+        <div className="flex items-center gap-2.5 overflow-x-auto vyc-no-scrollbar py-0.5 -mx-1 px-1">
+          <button
+            type="button"
+            onClick={() => openById('images-to-pdf')}
+            className="vyc-bounce inline-flex items-center gap-2 min-h-[44px] px-4 rounded-2xl bg-black text-white dark:bg-white dark:text-black text-sm font-semibold whitespace-nowrap shrink-0 shadow-sm hover:opacity-90"
+          >
+            <Plus className="w-4 h-4" strokeWidth={2.3} />
+            <span>Upload File</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onSelectCategory('file')}
+            className="vyc-bounce vyc-glass-card inline-flex items-center gap-2 min-h-[44px] px-4 rounded-2xl bg-neutral-100 dark:bg-[#0E0E0E] border border-black/12 dark:border-white/14 text-black dark:text-white text-sm font-medium whitespace-nowrap shrink-0 hover:border-black/35 dark:hover:border-white/35"
+          >
+            <ArrowLeftRight className="w-4 h-4" strokeWidth={1.9} />
+            <span>File Studio</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openById('images-to-pdf')}
+            className="vyc-bounce vyc-glass-card inline-flex items-center gap-2 min-h-[44px] px-4 rounded-2xl bg-neutral-100 dark:bg-[#0E0E0E] border border-black/12 dark:border-white/14 text-black dark:text-white text-sm font-medium whitespace-nowrap shrink-0 hover:border-black/35 dark:hover:border-white/35"
+          >
+            <FileText className="w-4 h-4" strokeWidth={1.9} />
+            <span>Photos → PDFs</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onSelectCategory('image')}
+            className="vyc-bounce vyc-glass-card inline-flex items-center gap-2 min-h-[44px] px-4 rounded-2xl bg-neutral-100 dark:bg-[#0E0E0E] border border-black/12 dark:border-white/14 text-black dark:text-white text-sm font-medium whitespace-nowrap shrink-0 hover:border-black/35 dark:hover:border-white/35"
+          >
+            <Image className="w-4 h-4" strokeWidth={1.9} />
+            <span>Image Lab</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openById('qr-code-generator')}
+            className="vyc-bounce vyc-glass-card inline-flex items-center gap-2 min-h-[44px] px-4 rounded-2xl bg-neutral-100 dark:bg-[#0E0E0E] border border-black/12 dark:border-white/14 text-black dark:text-white text-sm font-medium whitespace-nowrap shrink-0 hover:border-black/35 dark:hover:border-white/35"
+          >
+            <QrCode className="w-4 h-4" strokeWidth={1.9} />
+            <span>QR Studio</span>
+          </button>
+        </div>
+
+        {/* Universal Instant Search (Preserved cleanly) */}
+        <UniversalSearch
+          query={searchQuery}
+          onQueryChange={onSearchQueryChange}
+          recentSearches={recentSearches}
+          favoriteIds={favoriteIds}
+          onSelectTool={onOpenTool}
+          onClearRecentSearches={onClearRecentSearches}
+          onToggleFavorite={onToggleFavorite}
+        />
+      </section>
+
+      {/* Categories 3x3 Grid (Reference-Matched) */}
+      <section className="space-y-3.5">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-bold tracking-tight text-black dark:text-white">Categories</h2>
+          <div className="flex items-center gap-3 text-xs font-medium">
+            <button
+              type="button"
+              onClick={() => setShowAllCategories((v) => !v)}
+              className="text-neutral-500 hover:text-black dark:hover:text-white transition-colors"
+            >
+              {showAllCategories ? 'Show 9' : 'All 13'}
+            </button>
+            <button
+              type="button"
+              onClick={onGoExplore}
+              className="inline-flex items-center gap-1 text-neutral-500 hover:text-black dark:hover:text-white transition-colors"
+            >
+              <span>View all</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+          {displayedCategories.map((cat) => (
+            <button
+              key={cat.id}
+              type="button"
+              onClick={() => onSelectCategory(cat.id)}
+              className="vyc-glass-card vyc-bounce group rounded-[20px] bg-neutral-50 dark:bg-[#0D0D0D] border border-black/10 dark:border-white/12 hover:border-black/35 dark:hover:border-white/35 hover:-translate-y-0.5 px-3 py-5 flex flex-col items-center justify-center text-center gap-2"
+            >
+              <span className="w-10 h-10 rounded-xl flex items-center justify-center text-black dark:text-white group-hover:scale-110 transition-transform duration-150">
+                <ToolIcon name={cat.iconName} className="w-6 h-6" />
+              </span>
+              <div className="space-y-0.5 min-w-0 w-full">
+                <div className="text-xs sm:text-sm font-semibold text-black dark:text-white truncate">
+                  {HOME_CATEGORY_LABELS[cat.id] || cat.shortName}
+                </div>
+                <div className="text-[11px] font-mono text-neutral-500 tabular-nums">
+                  {cat.count} tools
+                </div>
+              </div>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Recently Used Horizontal Carousel */}
+      <section className="space-y-3.5">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-bold tracking-tight text-black dark:text-white">Recently Used</h2>
+          <span className="text-xs font-mono text-neutral-500">{recentTools.length} quick picks</span>
+        </div>
+        <div className="flex items-stretch gap-3 overflow-x-auto vyc-no-scrollbar snap-x pb-1 -mx-1 px-1">
+          {recentTools.map((tool) => (
+            <button
+              key={tool.id}
+              type="button"
+              onClick={() => onOpenTool(tool)}
+              className="vyc-glass-card vyc-bounce snap-start shrink-0 w-[166px] sm:w-[196px] rounded-[20px] bg-neutral-50 dark:bg-[#0D0D0D] border border-black/10 dark:border-white/12 hover:border-black/35 dark:hover:border-white/35 hover:-translate-y-0.5 p-4 text-left flex flex-col justify-between gap-3"
+            >
+              <span className="w-9 h-9 rounded-xl bg-black/5 dark:bg-white/10 flex items-center justify-center text-black dark:text-white">
+                <ToolIcon name={tool.iconName} className="w-[18px] h-[18px]" />
+              </span>
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-black dark:text-white truncate">{tool.name}</div>
+                <div className="mt-0.5 text-xs text-neutral-500 truncate">
+                  {CATEGORY_MAP[tool.category]?.name}
+                </div>
+              </div>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Favorites Horizontal Carousel */}
+      {favoriteTools.length > 0 && (
+        <section className="space-y-3.5">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-bold tracking-tight text-black dark:text-white">Favorites</h2>
+            <button
+              type="button"
+              onClick={onGoFavorites}
+              className="inline-flex items-center gap-1 text-xs font-medium text-neutral-500 hover:text-black dark:hover:text-white transition-colors"
+            >
+              <span>Manage</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+          <div className="flex items-stretch gap-3 overflow-x-auto vyc-no-scrollbar snap-x pb-1 -mx-1 px-1">
+            {favoriteTools.map((tool) => (
+              <div
+                key={tool.id}
+                className="vyc-glass-card vyc-bounce snap-start shrink-0 w-[166px] sm:w-[196px] rounded-[20px] bg-neutral-50 dark:bg-[#0D0D0D] border border-black/10 dark:border-white/12 hover:border-black/35 dark:hover:border-white/35 hover:-translate-y-0.5 p-4 flex flex-col justify-between gap-3"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onOpenTool(tool)}
+                    className="w-9 h-9 rounded-xl bg-black/5 dark:bg-white/10 flex items-center justify-center text-black dark:text-white"
+                    aria-label={`Open ${tool.name}`}
+                  >
+                    <ToolIcon name={tool.iconName} className="w-[18px] h-[18px]" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onToggleFavorite(tool.id)}
+                    aria-label={`Remove ${tool.name} from favorites`}
+                    className="vyc-bounce-icon p-1 text-black dark:text-white hover:opacity-75"
+                  >
+                    <Heart className="w-4 h-4" fill="currentColor" />
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onOpenTool(tool)}
+                  className="text-left min-w-0"
+                >
+                  <div className="text-sm font-semibold text-black dark:text-white truncate">{tool.name}</div>
+                  <div className="mt-0.5 text-xs text-neutral-500">
+                    {tool.offline ? 'Offline' : 'Live'}
+                  </div>
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+};
+
+interface ExploreViewProps {
+  selectedCategory: ToolCategoryId | 'all';
+  onSelectCategory: (cat: ToolCategoryId | 'all') => void;
+  favoriteIds: string[];
+  onOpenTool: (tool: ToolDefinition) => void;
+  onToggleFavorite: (id: string) => void;
+}
+
+export const ExploreView: React.FC<ExploreViewProps> = ({
+  selectedCategory,
+  onSelectCategory,
+  favoriteIds,
+  onOpenTool,
+  onToggleFavorite,
+}) => {
+  const [filterText, setFilterText] = useState('');
+  const [browseMode, setBrowseMode] = useState<'category' | 'az'>('category');
+  const [availability, setAvailability] = useState<'all' | 'offline' | 'online'>('all');
+  const favSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
+
+  const filteredTools = useMemo(() => {
+    const q = filterText.trim().toLowerCase();
+    return TOOLS_REGISTRY.filter((t) => {
+      if (selectedCategory !== 'all' && t.category !== selectedCategory) return false;
+      if (availability === 'offline' && !t.offline) return false;
+      if (availability === 'online' && t.offline) return false;
+      if (!q) return true;
+      return (
+        t.name.toLowerCase().includes(q) ||
+        t.description.toLowerCase().includes(q) ||
+        t.keywords.some((k) => k.toLowerCase().includes(q))
+      );
+    }).sort((a, b) => (browseMode === 'az' ? a.name.localeCompare(b.name) : 0));
+  }, [selectedCategory, availability, filterText, browseMode]);
+
+  return (
+    <div className="space-y-6 pb-28">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Explore All 130 Tools</h1>
+          <p className="mt-1 text-sm text-neutral-500">
+            Filter across all 13 categories, offline capability, or alphabetical order.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <div className="inline-flex p-1 rounded-xl bg-neutral-100 dark:bg-neutral-900 border border-black/10 dark:border-white/10">
+            <button
+              type="button"
+              onClick={() => setBrowseMode('category')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap ${
+                browseMode === 'category' ? 'bg-black text-white dark:bg-white dark:text-black' : 'text-neutral-500'
+              }`}
+            >
+              Categories
+            </button>
+            <button
+              type="button"
+              onClick={() => setBrowseMode('az')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap ${
+                browseMode === 'az' ? 'bg-black text-white dark:bg-white dark:text-black' : 'text-neutral-500'
+              }`}
+            >
+              A–Z
+            </button>
+          </div>
+
+          <select
+            value={availability}
+            onChange={(e) => setAvailability(e.target.value as 'all' | 'offline' | 'online')}
+            aria-label="Filter by availability"
+            className="min-h-[38px] px-3 rounded-xl bg-neutral-100 dark:bg-neutral-900 border border-black/10 dark:border-white/10 text-xs"
+          >
+            <option value="all">All ({TOOLS_REGISTRY.length})</option>
+            <option value="offline">Offline Ready</option>
+            <option value="online">Live Online</option>
+          </select>
+        </div>
+      </div>
+
+      <input
+        type="search"
+        value={filterText}
+        onChange={(e) => setFilterText(e.target.value)}
+        placeholder="Filter tools within view..."
+        className={MonoInputClass}
+      />
+
+      {/* Interactive category filter buttons */}
+      <div className="flex items-center gap-2 overflow-x-auto vyc-no-scrollbar pb-1">
+        <button
+          type="button"
+          onClick={() => onSelectCategory('all')}
+          className={`vyc-bounce px-3.5 py-2 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 ${
+            selectedCategory === 'all'
+              ? 'bg-black text-white dark:bg-white dark:text-black'
+              : 'bg-neutral-100 dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white'
+          }`}
+        >
+          All · 130
+        </button>
+        {TOOL_CATEGORIES.map((cat) => (
+          <button
+            key={cat.id}
+            type="button"
+            onClick={() => onSelectCategory(cat.id)}
+            className={`vyc-bounce px-3.5 py-2 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 ${
+              selectedCategory === cat.id
+                ? 'bg-black text-white dark:bg-white dark:text-black'
+                : 'bg-neutral-100 dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white'
+            }`}
+          >
+            {cat.name} · {cat.count}
+          </button>
+        ))}
+      </div>
+
+      <div className="text-xs font-mono text-neutral-500">
+        Showing {filteredTools.length} tool{filteredTools.length === 1 ? '' : 's'}
+      </div>
+
+      {filteredTools.length === 0 ? (
+        <div className={`${MonoSurface} text-center py-12 space-y-3`}>
+          <p className="text-sm font-medium">No matching tools in this filter.</p>
+          <button
+            type="button"
+            onClick={() => {
+              setFilterText('');
+              onSelectCategory('all');
+              setAvailability('all');
+            }}
+            className={MonoButtonSecondary}
+          >
+            Reset Filters
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          {filteredTools.map((tool) => (
+            <ToolCard key={tool.id} tool={tool} isFavorite={favSet.has(tool.id)} onOpen={onOpenTool} onToggleFavorite={onToggleFavorite} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+interface FavoritesViewProps {
+  favoriteIds: string[];
+  onOpenTool: (tool: ToolDefinition) => void;
+  onToggleFavorite: (id: string) => void;
+  onGoExplore: () => void;
+}
+
+export const FavoritesView: React.FC<FavoritesViewProps> = ({
+  favoriteIds,
+  onOpenTool,
+  onToggleFavorite,
+  onGoExplore,
+}) => {
+  const tools = favoriteIds.map((id) => TOOL_MAP[id]).filter(Boolean);
+
+  return (
+    <div className="space-y-6 pb-28">
+      <div>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Favorites</h1>
+        <p className="mt-1 text-sm text-neutral-500">Your pinned shortcuts stored locally for instant access.</p>
+      </div>
+
+      {tools.length === 0 ? (
+        <div className={`${MonoSurface} text-center py-12 space-y-4`}>
+          <p className="text-sm text-neutral-500">You have not pinned any favorite tools yet.</p>
+          <button type="button" onClick={onGoExplore} className={MonoButtonPrimary}>
+            Browse 130 Tools <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          {tools.map((tool) => (
+            <ToolCard key={tool.id} tool={tool} isFavorite={true} onOpen={onOpenTool} onToggleFavorite={onToggleFavorite} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+interface HistoryViewProps {
+  history: HistoryEntry[];
+  onOpenToolById: (id: string) => void;
+  onDeleteItem: (id: string) => void;
+  onClearAll: () => void;
+}
+
+export const HistoryView: React.FC<HistoryViewProps> = ({
+  history,
+  onOpenToolById,
+  onDeleteItem,
+  onClearAll,
+}) => {
+  return (
+    <div className="space-y-6 pb-28">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">History</h1>
+          <p className="mt-1 text-sm text-neutral-500">
+            Recent calculations and conversions. Sensitive passwords, tokens, and vault data are never recorded.
+          </p>
+        </div>
+        {history.length > 0 && (
+          <button type="button" onClick={onClearAll} className={MonoButtonSecondary}>
+            <Trash2 className="w-4 h-4" /> Clear History
+          </button>
+        )}
+      </div>
+
+      {history.length === 0 ? (
+        <div className={`${MonoSurface} text-center py-12 space-y-2`}>
+          <Clock className="w-6 h-6 mx-auto text-neutral-500" />
+          <p className="text-sm text-neutral-500">No tool history recorded yet.</p>
+        </div>
+      ) : (
+        <div className={`${MonoSurface} divide-y divide-black/10 dark:divide-white/10 p-0 overflow-hidden`}>
+          {history.map((item) => (
+            <div key={item.id} className="px-5 py-3.5 flex items-center justify-between gap-4 hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
+              <button
+                type="button"
+                onClick={() => onOpenToolById(item.toolId)}
+                className="flex-1 text-left min-w-0"
+              >
+                <div className="flex items-center gap-2 text-xs text-neutral-500">
+                  <span className="font-medium text-black dark:text-white">{item.toolName}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{new Date(item.timestamp).toLocaleString()}</span>
+                </div>
+                <div className="mt-1 font-mono text-xs sm:text-sm text-neutral-700 dark:text-neutral-300 truncate">
+                  {item.summary}
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => onDeleteItem(item.id)}
+                aria-label="Delete history entry"
+                className="p-2 text-neutral-400 hover:text-black dark:hover:text-white"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+interface ProfileViewProps {
+  prefs: UserPreferences;
+  favoriteCount: number;
+  historyCount: number;
+  onUpdatePrefs: (next: UserPreferences) => void;
+  onWipeData: () => void;
+}
+
+export const ProfileView: React.FC<ProfileViewProps> = ({
+  prefs,
+  favoriteCount,
+  historyCount,
+  onUpdatePrefs,
+  onWipeData,
+}) => {
+  const [confirmWipe, setConfirmWipe] = useState(false);
+
+  return (
+    <div className="max-w-3xl mx-auto space-y-6 pb-28">
+      <div>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Profile & Preferences</h1>
+        <p className="mt-1 text-sm text-neutral-500">
+          Manage appearance and local storage privacy.
+        </p>
+      </div>
+
+      {/* Appearance & Privacy */}
+      <div className={`${MonoSurface} divide-y divide-black/10 dark:divide-white/10`}>
+        <div className="pb-4 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div className="text-sm font-semibold">Theme</div>
+            <div className="text-xs text-neutral-500">Choose between Dark and Light mode.</div>
+          </div>
+          <div className="inline-flex items-center p-1 rounded-xl border border-black/12 dark:border-white/14 bg-black/5 dark:bg-white/5 gap-1">
+            <button
+              type="button"
+              onClick={() => onUpdatePrefs({ ...prefs, theme: 'dark' })}
+              className={`vyc-bounce inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold ${
+                prefs.theme === 'dark'
+                  ? 'bg-black text-white dark:bg-white dark:text-black'
+                  : 'text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white'
+              }`}
+            >
+              <Moon className="w-3.5 h-3.5" />
+              <span>Dark</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onUpdatePrefs({ ...prefs, theme: 'light' })}
+              className={`vyc-bounce inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold ${
+                prefs.theme === 'light'
+                  ? 'bg-black text-white dark:bg-white dark:text-black'
+                  : 'text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white'
+              }`}
+            >
+              <Sun className="w-3.5 h-3.5" />
+              <span>Light</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="py-4 flex items-center justify-between gap-4">
+          <div>
+            <div className="text-sm font-semibold">Save Tool History</div>
+            <div className="text-xs text-neutral-500">Store non-sensitive calculations and conversions on this device.</div>
+          </div>
+          <label className="inline-flex items-center gap-2 text-xs font-mono cursor-pointer">
+            <input
+              type="checkbox"
+              checked={prefs.saveHistory}
+              onChange={(e) => onUpdatePrefs({ ...prefs, saveHistory: e.target.checked })}
+            />
+            <span>{prefs.saveHistory ? 'Enabled' : 'Paused'}</span>
+          </label>
+        </div>
+
+        <div className="pt-4 grid grid-cols-3 gap-3 text-center">
+          <div className="p-3 rounded-xl border border-black/10 dark:border-white/10">
+            <div className="font-mono text-xl font-bold tabular-nums">130</div>
+            <div className="text-xs text-neutral-500">Tools</div>
+          </div>
+          <div className="p-3 rounded-xl border border-black/10 dark:border-white/10">
+            <div className="font-mono text-xl font-bold tabular-nums">{favoriteCount}</div>
+            <div className="text-xs text-neutral-500">Favorites</div>
+          </div>
+          <div className="p-3 rounded-xl border border-black/10 dark:border-white/10">
+            <div className="font-mono text-xl font-bold tabular-nums">{historyCount}</div>
+            <div className="text-xs text-neutral-500">History Logs</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Typography & Separate Fonts (including System Font) */}
+      <div className={`${MonoSurface} space-y-4`}>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold flex items-center gap-2">
+              <Type className="w-4 h-4" />
+              <span>Typography & Fonts</span>
+            </h2>
+            <p className="mt-1 text-xs text-neutral-500">
+              Choose a separate display & interface typeface, or switch to your device&apos;s native System Font.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {FONT_OPTIONS.map((font) => {
+            const active = (prefs.fontFamily || 'modern') === font.id;
+            return (
+              <button
+                key={font.id}
+                type="button"
+                onClick={() => {
+                  onUpdatePrefs({ ...prefs, fontFamily: font.id });
+                  notify({
+                    type: 'info',
+                    title: 'Font Updated',
+                    message: `Now using ${font.name} (${font.subtitle}).`,
+                  });
+                }}
+                className={`vyc-bounce p-3.5 rounded-xl border text-left flex items-center justify-between gap-3 ${
+                  active
+                    ? 'bg-black text-white border-black dark:bg-white dark:text-black dark:border-white'
+                    : 'vyc-glass-card bg-white dark:bg-black/40 border-black/12 dark:border-white/14 hover:border-black/35 dark:hover:border-white/35'
+                }`}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <span
+                    style={{ fontFamily: font.previewFamily }}
+                    className={`w-10 h-10 rounded-lg flex items-center justify-center text-base font-bold shrink-0 ${
+                      active
+                        ? 'bg-white/15 dark:bg-black/15 text-white dark:text-black'
+                        : 'bg-black/5 dark:bg-white/10 text-black dark:text-white'
+                    }`}
+                  >
+                    Aa
+                  </span>
+                  <div className="min-w-0">
+                    <div style={{ fontFamily: font.previewFamily }} className="text-sm font-semibold truncate">
+                      {font.name}
+                    </div>
+                    <div className={`text-[11px] truncate ${active ? 'opacity-75' : 'text-neutral-500'}`}>
+                      {font.subtitle}
+                    </div>
+                  </div>
+                </div>
+                {active && <Check className="w-4 h-4 shrink-0" />}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Local Data Management */}
+      <div className={`${MonoSurface} space-y-4`}>
+        <div>
+          <h2 className="text-base font-semibold">Local Data Controls</h2>
+          <p className="mt-1 text-xs text-neutral-500">
+            Export favorites, history, notes, tasks, and habits as JSON (encrypted Privacy Vault data is excluded).
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => downloadText(storageService.exportAllData(), 'vyc-versa-backup.json', 'application/json')}
+            className={MonoButtonSecondary}
+          >
+            <Download className="w-4 h-4" /> Export Local Data
+          </button>
+
+          {!confirmWipe ? (
+            <button type="button" onClick={() => setConfirmWipe(true)} className={MonoButtonSecondary}>
+              <Trash2 className="w-4 h-4" /> Delete All Local Data
+            </button>
+          ) : (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  onWipeData();
+                  setConfirmWipe(false);
+                }}
+                className={MonoButtonPrimary}
+              >
+                Confirm Wipe
+              </button>
+              <button type="button" onClick={() => setConfirmWipe(false)} className={MonoButtonSecondary}>
+                Cancel
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

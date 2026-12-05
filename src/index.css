@@ -1,0 +1,229 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: var(--vyc-font-display);
+  --font-sans: var(--vyc-font-sans);
+  --font-mono: var(--vyc-font-mono);
+}
+
+@layer base {
+  :root {
+    --vyc-font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    --vyc-font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    --vyc-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    --vyc-bg: #ffffff;
+    --vyc-surface: #f5f5f5;
+    --vyc-surface-elevated: #ececec;
+    --vyc-border: rgba(0, 0, 0, 0.1);
+    --vyc-border-strong: rgba(0, 0, 0, 0.2);
+    --vyc-ink: #000000;
+    --vyc-ink-muted: #525252;
+    --vyc-ink-subtle: #737373;
+    --vyc-glass-bg: rgba(244, 244, 244, 0.78);
+    --vyc-glass-tile: rgba(0, 0, 0, 0.055);
+    --vyc-glass-border: rgba(0, 0, 0, 0.12);
+    --vyc-glass-highlight: rgba(255, 255, 255, 0.9);
+    --vyc-glass-specular: linear-gradient(145deg, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.25) 45%, rgba(0, 0, 0, 0.04) 100%);
+  }
+
+  .dark {
+    --vyc-bg: #000000;
+    --vyc-surface: #0d0d0d;
+    --vyc-surface-elevated: #171717;
+    --vyc-border: rgba(255, 255, 255, 0.1);
+    --vyc-border-strong: rgba(255, 255, 255, 0.22);
+    --vyc-ink: #ffffff;
+    --vyc-ink-muted: #a3a3a3;
+    --vyc-ink-subtle: #737373;
+    --vyc-glass-bg: rgba(18, 18, 18, 0.76);
+    --vyc-glass-tile: rgba(255, 255, 255, 0.075);
+    --vyc-glass-border: rgba(255, 255, 255, 0.16);
+    --vyc-glass-highlight: rgba(255, 255, 255, 0.22);
+    --vyc-glass-specular: linear-gradient(145deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 42%, rgba(255, 255, 255, 0.01) 100%);
+  }
+
+  /* Selectable Font Presets (including Native System Font) */
+  :root[data-font="modern"] {
+    --vyc-font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    --vyc-font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    --vyc-font-mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+
+  :root[data-font="system"] {
+    --vyc-font-display: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    --vyc-font-sans: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    --vyc-font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+
+  :root[data-font="editorial"] {
+    --vyc-font-display: "Fraunces", Georgia, serif;
+    --vyc-font-sans: "Source Serif 4", Georgia, serif;
+    --vyc-font-mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+
+  :root[data-font="geometric"] {
+    --vyc-font-display: "Outfit", -apple-system, BlinkMacSystemFont, sans-serif;
+    --vyc-font-sans: "Manrope", -apple-system, BlinkMacSystemFont, sans-serif;
+    --vyc-font-mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+
+  :root[data-font="mono"] {
+    --vyc-font-display: "JetBrains Mono", ui-monospace, monospace;
+    --vyc-font-sans: "JetBrains Mono", ui-monospace, monospace;
+    --vyc-font-mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+
+  html {
+    font-family: var(--vyc-font-sans);
+    background-color: var(--vyc-bg);
+    color: var(--vyc-ink);
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--vyc-font-display);
+    text-wrap: balance;
+  }
+
+  .dark body {
+    letter-spacing: 0.005em;
+  }
+}
+
+/* Spatial Liquid-Glass Dock & Floating Surfaces (GPU-composited) */
+.vyc-spatial-dock,
+.vyc-glass-dock {
+  background-color: var(--vyc-glass-bg);
+  background-image: var(--vyc-glass-specular);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid var(--vyc-glass-border);
+  box-shadow:
+    inset 0 1px 0 0 var(--vyc-glass-highlight),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.14),
+    0 20px 44px -14px rgba(0, 0, 0, 0.58);
+  transform: translateZ(0);
+}
+
+.vyc-spatial-tile,
+.vyc-glass-tile {
+  background-color: var(--vyc-glass-tile);
+  background-image: linear-gradient(155deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.02) 60%, transparent 100%);
+  border: 1px solid var(--vyc-glass-border);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.14),
+    0 4px 12px -4px rgba(0, 0, 0, 0.25);
+}
+
+.vyc-spatial-toggle {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--vyc-glass-bg);
+  background-image: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.26), transparent 64%);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid var(--vyc-glass-border);
+  box-shadow:
+    inset 0 1.5px 0 0 var(--vyc-glass-highlight),
+    inset 0 -1px 2px 0 rgba(0, 0, 0, 0.22),
+    0 14px 32px -10px rgba(0, 0, 0, 0.55);
+  transform: translateZ(0);
+}
+
+/* Luminous frosted white-glass flash matching video tap glow */
+.vyc-spatial-toggle::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at center, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.55) 65%, rgba(255, 255, 255, 0.28) 100%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.vyc-spatial-toggle:active::after,
+.vyc-spatial-toggle[data-flashing="true"]::after {
+  opacity: 0.78;
+  transition-duration: 45ms;
+}
+
+/* Specular glassy card surface without per-card backdrop-filter jank */
+.vyc-glass-card {
+  position: relative;
+  background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.045) 0%, transparent 55%);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.07),
+    0 8px 20px -16px rgba(0, 0, 0, 0.35);
+}
+
+/* Instant GPU-accelerated elastic bounce on tap/hover */
+.vyc-bounce {
+  transition:
+    transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color 140ms ease,
+    background-color 140ms ease,
+    color 140ms ease,
+    box-shadow 180ms ease;
+  will-change: transform;
+}
+
+.vyc-bounce:active {
+  transform: scale(0.92);
+}
+
+.vyc-bounce-icon {
+  transition:
+    transform 250ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 140ms ease,
+    color 140ms ease,
+    box-shadow 180ms ease;
+  will-change: transform;
+}
+
+.vyc-bounce-icon:active {
+  transform: scale(0.82);
+}
+
+.vyc-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.vyc-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Clean monochrome scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(128, 128, 128, 0.35);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(128, 128, 128, 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

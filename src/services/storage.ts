@@ -1,0 +1,238 @@
+import {
+  HabitItem,
+  HistoryEntry,
+  NoteItem,
+  PlannerEvent,
+  TodoItem,
+  UserPreferences,
+} from '../types/tool';
+
+import { notify } from './notifications';
+
+const KEYS = {
+  FAVORITES: 'vyc_versa_favorites',
+  RECENTS: 'vyc_versa_recents',
+  HISTORY: 'vyc_versa_history',
+  SEARCH_HISTORY: 'vyc_versa_search_history',
+  PREFS: 'vyc_versa_prefs',
+  THEME: 'vyc_versa_theme',
+  FONT: 'vyc_versa_font',
+  TODOS: 'vyc_versa_todos',
+  NOTES: 'vyc_versa_notes',
+  HABITS: 'vyc_versa_habits',
+  EVENTS: 'vyc_versa_events',
+  VAULT: 'vyc_versa_privacy_vault',
+  CURRENCY_CACHE: 'vyc_versa_currency_cache',
+} as const;
+
+const DEFAULT_PREFS: UserPreferences = {
+  theme: 'dark',
+  fontFamily: 'modern',
+  haptics: true,
+  saveHistory: true,
+  compactCards: false,
+};
+
+function safeGet<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function safeSet(key: string, value: unknown): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Storage quota exceeded or unavailable
+  }
+}
+
+export const storageService = {
+  getFavorites: (): string[] => safeGet<string[]>(KEYS.FAVORITES, ['standard-calculator', 'length-converter', 'qr-code-generator', 'json-formatter', 'stopwatch', 'password-generator']),
+  setFavorites: (ids: string[]) => safeSet(KEYS.FAVORITES, ids),
+
+  getRecents: (): string[] => safeGet<string[]>(KEYS.RECENTS, []),
+  addRecent: (toolId: string): string[] => {
+    const current = storageService.getRecents().filter((id) => id !== toolId);
+    const updated = [toolId, ...current].slice(0, 12);
+    safeSet(KEYS.RECENTS, updated);
+    return updated;
+  },
+
+  getHistory: (): HistoryEntry[] => safeGet<HistoryEntry[]>(KEYS.HISTORY, []),
+  addHistory: (entry: Omit<HistoryEntry, 'id' | 'timestamp'>): HistoryEntry[] => {
+    const prefs = storageService.getPreferences();
+    if (!prefs.saveHistory) return storageService.getHistory();
+    const current = storageService.getHistory();
+    const next: HistoryEntry = {
+      ...entry,
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      timestamp: Date.now(),
+    };
+    const updated = [next, ...current].slice(0, 120);
+    safeSet(KEYS.HISTORY, updated);
+    return updated;
+  },
+  clearHistory: (): void => safeSet(KEYS.HISTORY, []),
+  deleteHistoryItem: (id: string): HistoryEntry[] => {
+    const updated = storageService.getHistory().filter((h) => h.id !== id);
+    safeSet(KEYS.HISTORY, updated);
+    return updated;
+  },
+
+  getSearchHistory: (): string[] => safeGet<string[]>(KEYS.SEARCH_HISTORY, []),
+  addSearchQuery: (query: string): string[] => {
+    const q = query.trim();
+    if (q.length < 2) return storageService.getSearchHistory();
+    const existing = storageService.getSearchHistory().filter((item) => item.toLowerCase() !== q.toLowerCase());
+    const updated = [q, ...existing].slice(0, 8);
+    safeSet(KEYS.SEARCH_HISTORY, updated);
+    return updated;
+  },
+  clearSearchHistory: (): void => safeSet(KEYS.SEARCH_HISTORY, []),
+
+  getPreferences: (): UserPreferences => ({
+    ...DEFAULT_PREFS,
+    ...safeGet<Partial<UserPreferences>>(KEYS.PREFS, {}),
+  }),
+  setPreferences: (prefs: UserPreferences) => {
+    safeSet(KEYS.PREFS, prefs);
+    try {
+      localStorage.setItem(KEYS.THEME, prefs.theme);
+      localStorage.setItem(KEYS.FONT, prefs.fontFamily);
+    } catch {
+      // ignore
+    }
+  },
+
+  getTodos: (): TodoItem[] => safeGet<TodoItem[]>(KEYS.TODOS, []),
+  setTodos: (todos: TodoItem[]) => safeSet(KEYS.TODOS, todos),
+
+  getNotes: (): NoteItem[] => safeGet<NoteItem[]>(KEYS.NOTES, []),
+  setNotes: (notes: NoteItem[]) => safeSet(KEYS.NOTES, notes),
+
+  getHabits: (): HabitItem[] => safeGet<HabitItem[]>(KEYS.HABITS, []),
+  setHabits: (habits: HabitItem[]) => safeSet(KEYS.HABITS, habits),
+
+  getEvents: (): PlannerEvent[] => safeGet<PlannerEvent[]>(KEYS.EVENTS, []),
+  setEvents: (events: PlannerEvent[]) => safeSet(KEYS.EVENTS, events),
+
+  getCurrencyCache: (): { base: string; updatedAt: string; rates: Record<string, number> } | null =>
+    safeGet(KEYS.CURRENCY_CACHE, null),
+  setCurrencyCache: (data: { base: string; updatedAt: string; rates: Record<string, number> }) =>
+    safeSet(KEYS.CURRENCY_CACHE, data),
+
+  exportAllData: (): string => {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      app: 'Vyc Versa',
+      favorites: storageService.getFavorites(),
+      recents: storageService.getRecents(),
+      history: storageService.getHistory(),
+      preferences: storageService.getPreferences(),
+      todos: storageService.getTodos(),
+      notes: storageService.getNotes(),
+      habits: storageService.getHabits(),
+      events: storageService.getEvents(),
+    };
+    return JSON.stringify(payload, null, 2);
+  },
+
+  wipeAllLocalData: (): void => {
+    Object.values(KEYS).forEach((k) => {
+      try {
+        localStorage.removeItem(k);
+      } catch {
+        // ignore
+      }
+    });
+  },
+};
+
+export async function copyToClipboard(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    try {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(textarea);
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+}
+
+export async function shareContent(title: string, text: string): Promise<'shared' | 'copied' | 'failed'> {
+  if (typeof navigator !== 'undefined' && navigator.share) {
+    try {
+      await navigator.share({ title, text });
+      return 'shared';
+    } catch {
+      // Fall back to clipboard
+    }
+  }
+  const copied = await copyToClipboard(text);
+  return copied ? 'copied' : 'failed';
+}
+
+function humanSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+export function downloadBlob(blob: Blob, filename: string): void {
+  try {
+    if (!blob || blob.size === 0) {
+      notify({
+        type: 'error',
+        title: 'Download Failed',
+        message: `Generated file "${filename}" was empty.`,
+      });
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    notify({
+      type: 'success',
+      title: 'Download Finished',
+      message: `${filename} (${humanSize(blob.size)}) saved to your device.`,
+    });
+  } catch (err) {
+    notify({
+      type: 'error',
+      title: 'Download Failed',
+      message: err instanceof Error ? err.message : `Could not save ${filename}.`,
+    });
+  }
+}
+
+export function downloadText(content: string, filename: string, mime = 'text/plain;charset=utf-8'): void {
+  if (!content) {
+    notify({
+      type: 'error',
+      title: 'Download Failed',
+      message: 'There is no content to download yet.',
+    });
+    return;
+  }
+  downloadBlob(new Blob([content], { type: mime }), filename);
+}
