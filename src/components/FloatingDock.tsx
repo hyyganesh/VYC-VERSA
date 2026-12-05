@@ -149,7 +149,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
         )}
       </AnimatePresence>
 
-      <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 w-full max-w-[420px] px-4 pointer-events-none">
+      <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 w-full max-w-[420px] px-4 pb-[env(safe-area-inset-bottom)] pointer-events-none">
         <div className="relative flex items-end justify-center gap-3 pointer-events-auto">
           {/* Continuous Morphing Liquid-Glass Bar (Pill Bar <-> 4x3 Menu Panel) */}
           <motion.div

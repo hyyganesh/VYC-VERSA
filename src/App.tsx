@@ -298,7 +298,7 @@ export default function App() {
       <NotificationCenter />
 
       {/* Strict 3-Zone Monochrome Top Bar */}
-      <header className="vyc-glass-header shrink-0 z-30 bg-white/90 dark:bg-black/90 border-b border-black/10 dark:border-white/10">
+      <header className="vyc-glass-header shrink-0 z-30 pt-[env(safe-area-inset-top)] bg-white/90 dark:bg-black/90 border-b border-black/10 dark:border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
           {/* Zone 1: Single-line Brand Wordmark */}
           <button
