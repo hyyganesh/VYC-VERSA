@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Pause, Play, Plus, Trash2 } from 'lucide-react';
 import { MonoButtonPrimary, MonoButtonSecondary, MonoInputClass, MonoSurface, ResultActionBar } from '../components/ToolShell';
+import { notify } from '../services/notifications';
 import { downloadText, storageService } from '../services/storage';
 import { HabitItem, NoteItem, PlannerEvent, TodoItem, ToolRuntimeProps } from '../types/tool';
 
@@ -132,6 +133,12 @@ const CountdownTimerTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
           setRunning(false);
           setDone(true);
           playTone();
+          notify({
+            type: 'success',
+            title: 'Countdown Complete',
+            message: 'Your timer has finished.',
+            source: 'Timer',
+          });
           onLogHistory(`Countdown finished (${Math.round(totalConfigured / 60)}m)`);
           return 0;
         }

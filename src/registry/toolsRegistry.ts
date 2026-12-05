@@ -1477,67 +1477,78 @@ export function getToolsByCategory(categoryId: string): ToolDefinition[] {
   return TOOLS_REGISTRY.filter((t) => t.category === categoryId);
 }
 
+const SEARCH_INDEX = TOOLS_REGISTRY.map((tool) => ({
+  tool,
+  name: tool.name.toLowerCase(),
+  desc: tool.description.toLowerCase(),
+  cat: (CATEGORY_MAP[tool.category]?.name || '').toLowerCase(),
+  keywords: tool.keywords.map((k) => k.toLowerCase()),
+}));
+
 export function searchTools(query: string, favoriteIds: string[] = []): ToolDefinition[] {
   const q = query.trim().toLowerCase();
   if (!q) return [];
   const tokens = q.split(/\s+/).filter(Boolean);
+  const compiledTokens = tokens.map((token) => ({
+    token,
+    isShort: token.length <= 2,
+    wordBoundaryRe: new RegExp(`\\b${token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`),
+  }));
   const favSet = new Set(favoriteIds);
 
-  const scored = TOOLS_REGISTRY.map((tool) => {
-    const name = tool.name.toLowerCase();
-    const desc = tool.description.toLowerCase();
-    const cat = CATEGORY_MAP[tool.category]?.name.toLowerCase() || '';
-    const keywords = tool.keywords.map((k) => k.toLowerCase());
+  const scored: Array<{ tool: ToolDefinition; score: number }> = [];
 
+  for (const item of SEARCH_INDEX) {
     let score = 0;
-    for (const token of tokens) {
-      let matchedToken = false;
-      const isShort = token.length <= 2;
-      const wordBoundaryRe = new RegExp(`\\b${token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
+    let allMatched = true;
 
-      if (name === token) {
+    for (const { token, isShort, wordBoundaryRe } of compiledTokens) {
+      let matchedToken = false;
+
+      if (item.name === token) {
         score += 150;
         matchedToken = true;
-      } else if (name.startsWith(token)) {
+      } else if (item.name.startsWith(token)) {
         score += 95;
         matchedToken = true;
-      } else if (isShort ? wordBoundaryRe.test(name) : name.includes(token)) {
+      } else if (isShort ? wordBoundaryRe.test(item.name) : item.name.includes(token)) {
         score += 55;
         matchedToken = true;
       }
 
-      if (keywords.some((k) => k === token)) {
+      if (item.keywords.some((k) => k === token)) {
         score += 140;
         matchedToken = true;
-      } else if (keywords.some((k) => k.startsWith(token))) {
+      } else if (item.keywords.some((k) => k.startsWith(token))) {
         score += 55;
         matchedToken = true;
-      } else if (!isShort && keywords.some((k) => k.includes(token))) {
+      } else if (!isShort && item.keywords.some((k) => k.includes(token))) {
         score += 30;
         matchedToken = true;
       }
 
-      if (isShort ? wordBoundaryRe.test(cat) : cat.includes(token)) {
+      if (isShort ? wordBoundaryRe.test(item.cat) : item.cat.includes(token)) {
         score += 30;
         matchedToken = true;
       }
 
-      if (isShort ? wordBoundaryRe.test(desc) : desc.includes(token)) {
+      if (isShort ? wordBoundaryRe.test(item.desc) : item.desc.includes(token)) {
         score += 14;
         matchedToken = true;
       }
 
       if (!matchedToken) {
-        return { tool, score: 0 };
+        allMatched = false;
+        break;
       }
     }
 
-    if (score > 0 && favSet.has(tool.id)) score += 12;
-    if (score > 0 && tool.popular) score += 6;
-    return { tool, score };
-  })
-    .filter((entry) => entry.score > 0)
-    .sort((a, b) => b.score - a.score || a.tool.name.localeCompare(b.tool.name));
+    if (!allMatched || score <= 0) continue;
+    if (favSet.has(item.tool.id)) score += 12;
+    if (item.tool.popular) score += 6;
+    scored.push({ tool: item.tool, score });
+  }
 
+  scored.sort((a, b) => b.score - a.score || a.tool.name.localeCompare(b.tool.name));
   return scored.map((entry) => entry.tool);
 }

@@ -306,11 +306,21 @@ const LiveCodeScanner: React.FC<ToolRuntimeProps & { mode: 'qr' | 'barcode' }> =
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const rafRef = useRef<number | null>(null);
+  const timerRef = useRef<number | null>(null);
+  const sessionRef = useRef(0);
   const zxingControlsRef = useRef<{ stop: () => void } | null>(null);
 
   const stopCamera = () => {
+    sessionRef.current += 1;
     setScanning(false);
-    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
     if (zxingControlsRef.current) {
       zxingControlsRef.current.stop();
       zxingControlsRef.current = null;
@@ -325,25 +335,41 @@ const LiveCodeScanner: React.FC<ToolRuntimeProps & { mode: 'qr' | 'barcode' }> =
 
   const startCamera = async () => {
     stopCamera();
+    const mySession = sessionRef.current;
+    if (!navigator.mediaDevices?.getUserMedia) {
+      const msg = 'Live camera scanning is unavailable on this device/context. Upload an image instead.';
+      setStatus(msg);
+      notify({ type: 'error', title: 'Camera Unavailable', message: msg });
+      return;
+    }
     setStatus('Requesting camera access...');
     try {
       if (mode === 'qr') {
         const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        if (sessionRef.current !== mySession) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
         streamRef.current = stream;
         setScanning(true);
         setStatus('Point camera steadily at a QR code...');
-        setTimeout(() => {
-          if (!videoRef.current) return;
+        timerRef.current = window.setTimeout(() => {
+          if (sessionRef.current !== mySession || !videoRef.current) return;
           videoRef.current.srcObject = stream;
-          videoRef.current.play();
+          void videoRef.current.play();
           const canvas = document.createElement('canvas');
           const ctx = canvas.getContext('2d', { willReadFrequently: true });
-          const scanFrame = () => {
-            if (!videoRef.current || !streamRef.current) return;
-            if (videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA && ctx) {
-              canvas.width = videoRef.current.videoWidth;
-              canvas.height = videoRef.current.videoHeight;
-              ctx.drawImage(videoRef.current, 0, 0);
+          let lastScanAt = 0;
+          const scanFrame = (ts: number) => {
+            if (sessionRef.current !== mySession || !videoRef.current || !streamRef.current) return;
+            if (ts - lastScanAt >= 120 && videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA && ctx) {
+              lastScanAt = ts;
+              const vw = videoRef.current.videoWidth;
+              const vh = videoRef.current.videoHeight;
+              const scale = Math.min(1, 640 / Math.max(vw, vh));
+              canvas.width = Math.max(1, Math.round(vw * scale));
+              canvas.height = Math.max(1, Math.round(vh * scale));
+              ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
               const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
               const code = jsQR(imgData.data, imgData.width, imgData.height);
               if (code?.data) {
@@ -363,10 +389,11 @@ const LiveCodeScanner: React.FC<ToolRuntimeProps & { mode: 'qr' | 'barcode' }> =
         setScanning(true);
         setStatus('Point camera at a barcode...');
         const reader = new BrowserMultiFormatReader();
-        setTimeout(async () => {
-          if (!videoRef.current) return;
+        timerRef.current = window.setTimeout(async () => {
+          if (sessionRef.current !== mySession || !videoRef.current) return;
           try {
             const controls = await reader.decodeFromVideoDevice(undefined, videoRef.current, (res) => {
+              if (sessionRef.current !== mySession) return;
               if (res) {
                 const text = res.getText();
                 setDecoded(text);
@@ -376,6 +403,10 @@ const LiveCodeScanner: React.FC<ToolRuntimeProps & { mode: 'qr' | 'barcode' }> =
                 stopCamera();
               }
             });
+            if (sessionRef.current !== mySession) {
+              controls.stop();
+              return;
+            }
             zxingControlsRef.current = controls;
           } catch (e) {
             const msg = e instanceof Error ? e.message : 'Camera barcode scanning unavailable.';

@@ -1,8 +1,35 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { MonoButtonPrimary, MonoInputClass, MonoSurface, ResultActionBar } from '../components/ToolShell';
 import { notify } from '../services/notifications';
 import { ToolRuntimeProps } from '../types/tool';
+
+function normalizeHost(raw: string): string {
+  return raw.trim().replace(/^https?:\/\//i, '').split('/')[0].split(':')[0];
+}
+
+async function tryLocalApiJson(path: string, signal: AbortSignal): Promise<Record<string, unknown> | null> {
+  try {
+    const res = await fetch(path, { signal });
+    const ct = res.headers.get('content-type') || '';
+    if (!ct.includes('application/json')) return null;
+    const json = (await res.json()) as Record<string, unknown>;
+    if (!res.ok) {
+      throw new Error(typeof json.error === 'string' ? json.error : `HTTP ${res.status}`);
+    }
+    return json;
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') throw err;
+    // If local server returned a structured error, rethrow it; otherwise fall back to direct API
+    if (err instanceof Error && !err.message.includes('Failed to fetch') && !err.message.includes('Unexpected token')) {
+      // Only rethrow explicit HTTP errors from our backend, otherwise allow fallback
+      if (/^HTTP \d+/.test(err.message) || /not permitted|Invalid|valid public/i.test(err.message)) {
+        throw err;
+      }
+    }
+    return null;
+  }
+}
 
 export const NetworkToolsView: React.FC<ToolRuntimeProps> = ({ tool, isOnline, onLogHistory }) => {
   const [query, setQuery] = useState(
@@ -11,71 +38,227 @@ export const NetworkToolsView: React.FC<ToolRuntimeProps> = ({ tool, isOnline, o
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [data, setData] = useState<Record<string, unknown> | null>(null);
-
-  // Speed test state
   const [speedResult, setSpeedResult] = useState<{ latencyMs: number; downloadMbps: number; uploadMbps: number } | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
-  const runLookup = async () => {
+  const runLookup = useCallback(async () => {
     if (!isOnline && tool.id !== 'network-information') {
       setError('You are currently offline. Connect to the internet to run live network checks.');
       return;
     }
+
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const { signal } = controller;
+
     setLoading(true);
     setError('');
     setData(null);
 
     try {
+      const host = normalizeHost(query);
+
       if (tool.id === 'public-ip-checker') {
-        const res = await fetch('/api/net/ip');
-        const json = await res.json();
-        if (!res.ok) throw new Error(json.error || 'IP check failed');
+        let json = await tryLocalApiJson('/api/net/ip', signal);
+        if (!json) {
+          const direct = await fetch('https://ipwho.is/', { signal });
+          if (!direct.ok) throw new Error(`IP lookup failed (HTTP ${direct.status})`);
+          const geo = (await direct.json()) as Record<string, unknown>;
+          const conn = geo.connection as Record<string, unknown> | undefined;
+          const tz = geo.timezone as Record<string, unknown> | undefined;
+          json = {
+            ip: typeof geo.ip === 'string' ? geo.ip : 'Unavailable',
+            type: typeof geo.type === 'string' ? geo.type : 'IPv4',
+            city: typeof geo.city === 'string' ? geo.city : null,
+            region: typeof geo.region === 'string' ? geo.region : null,
+            country: typeof geo.country === 'string' ? geo.country : null,
+            isp: conn && typeof conn.isp === 'string' ? conn.isp : null,
+            asn: conn && typeof conn.asn === 'number' ? `AS${conn.asn}` : null,
+            timezone: tz && typeof tz.id === 'string' ? tz.id : null,
+            checkedAt: new Date().toISOString(),
+          };
+        }
         setData(json);
         onLogHistory(`Checked Public IP: ${json.ip}`);
       } else if (tool.id === 'dns-lookup') {
-        const res = await fetch(`/api/net/dns?domain=${encodeURIComponent(query.trim())}`);
-        const json = await res.json();
-        if (!res.ok) throw new Error(json.error || 'DNS query failed');
+        if (!host) throw new Error('Enter a valid domain name (e.g. cloudflare.com).');
+        let json = await tryLocalApiJson(`/api/net/dns?domain=${encodeURIComponent(host)}`, signal);
+        if (!json) {
+          const types = ['A', 'AAAA', 'MX', 'TXT', 'NS', 'CNAME', 'SOA'] as const;
+          const results = await Promise.all(
+            types.map(async (type) => {
+              const r = await fetch(
+                `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(host)}&type=${type}`,
+                { headers: { Accept: 'application/dns-json' }, signal }
+              );
+              if (!r.ok) return [];
+              const d = (await r.json()) as { Answer?: Array<{ data: string }> };
+              return (d.Answer || []).map((ans) => ans.data);
+            })
+          );
+          json = {
+            domain: host,
+            checkedAt: new Date().toISOString(),
+            resolver: 'Cloudflare DoH',
+            records: {
+              A: results[0],
+              AAAA: results[1],
+              MX: results[2],
+              TXT: results[3],
+              NS: results[4],
+              CNAME: results[5],
+              SOA: results[6][0] || null,
+            },
+          };
+        }
         setData(json);
         onLogHistory(`DNS Lookup: ${json.domain}`);
       } else if (tool.id === 'domain-lookup') {
-        const res = await fetch(`/api/net/domain?domain=${encodeURIComponent(query.trim())}`);
-        const json = await res.json();
-        if (!res.ok) throw new Error(json.error || 'Domain lookup failed');
+        if (!host) throw new Error('Enter a valid domain name (e.g. cloudflare.com).');
+        let json = await tryLocalApiJson(`/api/net/domain?domain=${encodeURIComponent(host)}`, signal);
+        if (!json) {
+          const tld = host.split('.').pop()?.toLowerCase() || '';
+          const url =
+            tld === 'com'
+              ? `https://rdap.verisign.com/com/v1/domain/${encodeURIComponent(host)}`
+              : tld === 'net'
+                ? `https://rdap.verisign.com/net/v1/domain/${encodeURIComponent(host)}`
+                : `https://rdap.org/domain/${encodeURIComponent(host)}`;
+          const direct = await fetch(url, { headers: { Accept: 'application/rdap+json, application/json' }, signal });
+          if (!direct.ok) throw new Error(`RDAP lookup returned HTTP ${direct.status}`);
+          const raw = (await direct.json()) as {
+            ldhName?: string;
+            handle?: string;
+            status?: string[];
+            events?: Array<{ eventAction?: string; eventDate?: string }>;
+            nameservers?: Array<{ ldhName?: string }>;
+          };
+          const findEv = (action: string) =>
+            raw.events?.find((e) => e.eventAction?.toLowerCase().includes(action))?.eventDate || null;
+          json = {
+            domain: raw.ldhName || host,
+            handle: raw.handle || null,
+            status: raw.status || [],
+            registeredAt: findEv('registration'),
+            expiresAt: findEv('expiration'),
+            lastChangedAt: findEv('last changed'),
+            nameservers: (raw.nameservers || []).map((n) => n.ldhName).filter(Boolean),
+          };
+        }
         setData(json);
         onLogHistory(`Domain RDAP: ${json.domain}`);
       } else if (tool.id === 'ping-test') {
-        const res = await fetch(`/api/net/ping?host=${encodeURIComponent(query.trim())}`);
-        const json = await res.json();
-        if (!res.ok) throw new Error(json.error || 'Ping failed');
+        if (!host) throw new Error('Enter a valid hostname (e.g. cloudflare.com).');
+        let json = await tryLocalApiJson(`/api/net/ping?host=${encodeURIComponent(host)}`, signal);
+        if (!json) {
+          const samples: number[] = [];
+          for (let i = 0; i < 4; i++) {
+            const start = performance.now();
+            await fetch(`https://${host}/`, { mode: 'no-cors', cache: 'no-store', signal });
+            samples.push(Math.round(performance.now() - start));
+          }
+          const min = Math.min(...samples);
+          const max = Math.max(...samples);
+          const avg = Math.round(samples.reduce((a, b) => a + b, 0) / samples.length);
+          const jitter = Math.round(
+            samples.reduce((acc, s) => acc + Math.abs(s - avg), 0) / samples.length
+          );
+          json = {
+            host,
+            probe: 'HTTPS RTT (4 samples)',
+            min,
+            avg,
+            max,
+            jitter,
+            samples,
+          };
+        }
         setData(json);
         onLogHistory(`Ping ${json.host}: avg ${json.avg} ms`);
       } else if (tool.id === 'http-header-checker') {
-        const res = await fetch(`/api/net/headers?url=${encodeURIComponent(query.trim())}`);
-        const json = await res.json();
-        if (!res.ok) throw new Error(json.error || 'Header check failed');
+        const target = /^https?:\/\//i.test(query.trim()) ? query.trim() : `https://${query.trim()}`;
+        let json = await tryLocalApiJson(`/api/net/headers?url=${encodeURIComponent(target)}`, signal);
+        if (!json) {
+          try {
+            const direct = await fetch(target, { method: 'HEAD', signal });
+            const headers: Record<string, string> = {};
+            direct.headers.forEach((val, key) => {
+              headers[key] = val;
+            });
+            json = {
+              url: target,
+              status: direct.status,
+              statusText: direct.statusText,
+              headers,
+              note: Object.keys(headers).length === 0 ? 'Remote server limited exposed headers via CORS.' : undefined,
+            };
+          } catch {
+            throw new Error(`Unable to inspect headers directly from ${target} due to remote CORS policy.`);
+          }
+        }
         setData(json);
-        onLogHistory(`HTTP ${json.status} · ${query.trim()}`);
+        onLogHistory(`HTTP ${json.status} · ${target}`);
       } else if (tool.id === 'ssl-certificate-checker') {
-        const res = await fetch(`/api/net/ssl?domain=${encodeURIComponent(query.trim())}`);
-        const json = await res.json();
-        if (!res.ok) throw new Error(json.error || 'SSL check failed');
+        if (!host) throw new Error('Enter a valid domain name (e.g. cloudflare.com).');
+        let json = await tryLocalApiJson(`/api/net/ssl?domain=${encodeURIComponent(host)}`, signal);
+        if (!json) {
+          const ctRes = await fetch(`https://crt.sh/?q=${encodeURIComponent(host)}&output=json`, { signal });
+          if (!ctRes.ok) throw new Error(`Certificate lookup failed (HTTP ${ctRes.status})`);
+          const entries = (await ctRes.json()) as Array<{
+            issuer_name?: string;
+            common_name?: string;
+            not_before?: string;
+            not_after?: string;
+          }>;
+          const latest = entries[0];
+          if (!latest) throw new Error(`No public SSL certificate logs found for ${host}.`);
+          const expiresMs = latest.not_after ? Date.parse(latest.not_after) : NaN;
+          const daysRemaining = Number.isFinite(expiresMs)
+            ? Math.max(0, Math.round((expiresMs - Date.now()) / 86_400_000))
+            : null;
+          json = {
+            host,
+            commonName: latest.common_name || host,
+            issuer: latest.issuer_name || 'Unknown CA',
+            validFrom: latest.not_before || null,
+            validTo: latest.not_after || null,
+            daysRemaining,
+            source: 'crt.sh Certificate Transparency',
+          };
+        }
         setData(json);
-        onLogHistory(`SSL ${json.host}: ${json.daysRemaining}d remaining`);
+        onLogHistory(`SSL ${json.host}: ${json.daysRemaining ?? '?'}d remaining`);
       } else if (tool.id === 'internet-speed-test') {
+        let useDirect = false;
         const pingStart = performance.now();
-        await fetch('/api/net/speed-download?bytes=65536', { cache: 'no-store' });
-        const latencyMs = Math.round(performance.now() - pingStart);
+        const probeRes = await fetch('/api/net/speed-download?bytes=65536', { cache: 'no-store', signal }).catch(() => null);
+        if (!probeRes || !probeRes.ok || (probeRes.headers.get('content-type') || '').includes('text/html')) {
+          useDirect = true;
+        }
+        let latencyMs = Math.round(performance.now() - pingStart);
+        if (useDirect) {
+          const p2 = performance.now();
+          await fetch('https://speed.cloudflare.com/__down?bytes=32768', { cache: 'no-store', signal });
+          latencyMs = Math.round(performance.now() - p2);
+        }
 
         const dlBytes = 2 * 1024 * 1024;
         const dlStart = performance.now();
-        const dlRes = await fetch(`/api/net/speed-download?bytes=${dlBytes}`, { cache: 'no-store' });
+        const dlUrl = useDirect
+          ? `https://speed.cloudflare.com/__down?bytes=${dlBytes}`
+          : `/api/net/speed-download?bytes=${dlBytes}`;
+        const dlRes = await fetch(dlUrl, { cache: 'no-store', signal });
+        if (!dlRes.ok) throw new Error(`Download probe failed (HTTP ${dlRes.status})`);
         const dlBuf = await dlRes.arrayBuffer();
         const dlSec = Math.max(0.001, (performance.now() - dlStart) / 1000);
         const downloadMbps = Math.round(((dlBuf.byteLength * 8) / dlSec / 1_000_000) * 100) / 100;
 
-        const ulPayload = new Uint8Array(1024 * 1024);
+        const ulPayload = new Uint8Array(512 * 1024);
         const ulStart = performance.now();
-        await fetch('/api/net/speed-upload', { method: 'POST', body: ulPayload });
+        const ulUrl = useDirect ? 'https://speed.cloudflare.com/__up' : '/api/net/speed-upload';
+        const ulRes = await fetch(ulUrl, { method: 'POST', body: ulPayload, signal });
+        if (!ulRes.ok) throw new Error(`Upload probe failed (HTTP ${ulRes.status})`);
         const ulSec = Math.max(0.001, (performance.now() - ulStart) / 1000);
         const uploadMbps = Math.round(((ulPayload.byteLength * 8) / ulSec / 1_000_000) * 100) / 100;
 
@@ -88,6 +271,7 @@ export const NetworkToolsView: React.FC<ToolRuntimeProps> = ({ tool, isOnline, o
           message: `${downloadMbps} Mbps down · ${uploadMbps} Mbps up · ${latencyMs} ms RTT`,
         });
       }
+
       if (tool.id !== 'internet-speed-test' && tool.id !== 'public-ip-checker') {
         notify({
           type: 'success',
@@ -96,6 +280,7 @@ export const NetworkToolsView: React.FC<ToolRuntimeProps> = ({ tool, isOnline, o
         });
       }
     } catch (e) {
+      if (e instanceof DOMException && e.name === 'AbortError') return;
       const msg = e instanceof Error ? e.message : 'Network request failed.';
       setError(msg);
       notify({
@@ -106,15 +291,19 @@ export const NetworkToolsView: React.FC<ToolRuntimeProps> = ({ tool, isOnline, o
     } finally {
       setLoading(false);
     }
-  };
+  }, [isOnline, onLogHistory, query, tool.id, tool.name]);
 
   useEffect(() => {
     setData(null);
     setError('');
     setSpeedResult(null);
+    setQuery(tool.id === 'http-header-checker' ? 'https://example.com' : 'cloudflare.com');
     if (tool.id === 'public-ip-checker') {
-      runLookup();
+      void runLookup();
     }
+    return () => {
+      abortRef.current?.abort();
+    };
   }, [tool.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (tool.id === 'network-information') {
@@ -157,13 +346,13 @@ export const NetworkToolsView: React.FC<ToolRuntimeProps> = ({ tool, isOnline, o
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') runLookup();
+              if (e.key === 'Enter') void runLookup();
             }}
             placeholder={tool.id === 'http-header-checker' ? 'https://example.com' : 'example.com'}
             className={`${MonoInputClass} font-mono`}
           />
         )}
-        <button type="button" onClick={runLookup} disabled={loading || !isOnline} className={MonoButtonPrimary}>
+        <button type="button" onClick={() => void runLookup()} disabled={loading || !isOnline} className={MonoButtonPrimary}>
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           <span>{loading ? 'Testing...' : tool.id === 'internet-speed-test' ? 'Run Speed Test' : tool.id === 'public-ip-checker' ? 'Refresh IP' : 'Run Lookup'}</span>
         </button>

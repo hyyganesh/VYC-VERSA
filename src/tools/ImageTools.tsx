@@ -406,12 +406,19 @@ export const ImageToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHistory 
         const [tr, tg, tb] = bgTarget;
         const tol = bgTolerance * 1.8;
         const feather = tol + 24;
+        const tolSq = tol * tol;
+        const featherSq = feather * feather;
+        const featherSpan = feather - tol;
         for (let i = 0; i < data.length; i += 4) {
-          const dist = Math.hypot(data[i] - tr, data[i + 1] - tg, data[i + 2] - tb);
-          if (dist <= tol) {
+          const dr = data[i] - tr;
+          const dg = data[i + 1] - tg;
+          const db = data[i + 2] - tb;
+          const distSq = dr * dr + dg * dg + db * db;
+          if (distSq <= tolSq) {
             data[i + 3] = 0;
-          } else if (dist < feather) {
-            data[i + 3] = Math.round(((dist - tol) / (feather - tol)) * data[i + 3]);
+          } else if (distSq < featherSq) {
+            const dist = Math.sqrt(distSq);
+            data[i + 3] = Math.round(((dist - tol) / featherSpan) * data[i + 3]);
           }
         }
         ctx.putImageData(imgData, 0, 0);
@@ -435,20 +442,8 @@ export const ImageToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHistory 
     if (!separatePdfs.length) return;
     separatePdfs.forEach((item, index) => {
       setTimeout(() => {
-        const url = URL.createObjectURL(item.blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = item.name;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        downloadBlob(item.blob, item.name);
       }, index * 240);
-    });
-    notify({
-      type: 'success',
-      title: 'Downloads Started',
-      message: `Downloading ${separatePdfs.length} separate PDF files individually.`,
     });
   };
 

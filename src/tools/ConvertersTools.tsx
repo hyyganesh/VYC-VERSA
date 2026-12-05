@@ -494,9 +494,37 @@ const CurrencyConverter: React.FC<ToolRuntimeProps> = ({ isOnline, onLogHistory 
     setError(null);
     setIsCachedFallback(false);
     try {
-      const res = await fetch(`/api/currency?base=${encodeURIComponent(baseCode)}`);
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to fetch live exchange rates.');
+      let data: { rates: Record<string, number>; updatedAt: string } | null = null;
+      try {
+        const res = await fetch(`/api/currency?base=${encodeURIComponent(baseCode)}`);
+        const ct = res.headers.get('content-type') || '';
+        if (res.ok && ct.includes('application/json')) {
+          data = await res.json();
+        }
+      } catch {
+        // Fall through to direct public exchange rate API (works in standalone APK / static preview)
+      }
+
+      if (!data) {
+        const upstream = await fetch(
+          `https://open.er-api.com/v6/latest/${encodeURIComponent(baseCode)}`,
+          { signal: AbortSignal.timeout(8000) }
+        );
+        if (!upstream.ok) throw new Error(`Exchange rate provider returned HTTP ${upstream.status}`);
+        const json = (await upstream.json()) as {
+          result?: string;
+          time_last_update_utc?: string;
+          rates?: Record<string, number>;
+        };
+        if (json.result !== 'success' || !json.rates) {
+          throw new Error('Failed to fetch live exchange rates.');
+        }
+        data = {
+          rates: json.rates,
+          updatedAt: json.time_last_update_utc || new Date().toUTCString(),
+        };
+      }
+
       setRates(data.rates);
       setUpdatedAt(data.updatedAt);
       storageService.setCurrencyCache({ base: baseCode, updatedAt: data.updatedAt, rates: data.rates });

@@ -57,6 +57,20 @@ export default function App() {
   const scrollPositionsRef = useRef<Map<string, number>>(new Map());
   const subBackHandlersRef = useRef<Array<{ id: string; handler: SubBackHandler }>>([]);
   const lastBackTimeRef = useRef<number>(0);
+  const prevOnlineRef = useRef<boolean>(isOnline);
+
+  useEffect(() => {
+    if (prevOnlineRef.current === isOnline) return;
+    prevOnlineRef.current = isOnline;
+    notify({
+      type: isOnline ? 'success' : 'info',
+      title: isOnline ? 'Back Online' : 'Offline Mode Active',
+      message: isOnline
+        ? 'Live network tools and currency rates are active.'
+        : 'All 120+ offline tools remain ready on your device.',
+      source: 'Network',
+    });
+  }, [isOnline]);
 
   const currentRoute = navStack[navStack.length - 1] ?? INITIAL_STACK[0];
   const activeToolId = currentRoute.kind === 'tool' ? currentRoute.toolId : null;
@@ -234,9 +248,17 @@ export default function App() {
   );
 
   const toggleFavorite = useCallback((toolId: string) => {
+    const toolName = getToolById(toolId)?.name ?? 'Tool';
     setFavoriteIds((prev) => {
-      const next = prev.includes(toolId) ? prev.filter((id) => id !== toolId) : [toolId, ...prev];
+      const removing = prev.includes(toolId);
+      const next = removing ? prev.filter((id) => id !== toolId) : [toolId, ...prev];
       storageService.setFavorites(next);
+      notify({
+        type: removing ? 'info' : 'success',
+        title: removing ? 'Removed from Favorites' : 'Saved to Favorites',
+        message: toolName,
+        source: 'Favorites',
+      });
       return next;
     });
   }, []);
@@ -328,6 +350,28 @@ export default function App() {
       type: 'info',
       title: `Preset: ${VISUAL_PRESETS[preset].label}`,
       message: VISUAL_PRESETS[preset].shortTag,
+      source: 'Visual',
+    });
+  }, []);
+
+  const handleCyclePreset = useCallback(() => {
+    const order: VisualPreset[] = ['realistic', 'natural', 'soft'];
+    setPrefs((prev) => {
+      const idx = order.indexOf(prev.visualExperience.preset);
+      const next = order[(idx + 1) % order.length];
+      notify({
+        type: 'info',
+        title: `Visual Mode: ${VISUAL_PRESETS[next].label}`,
+        message: VISUAL_PRESETS[next].shortTag,
+        source: 'Visual',
+      });
+      return {
+        ...prev,
+        visualExperience: {
+          ...prev.visualExperience,
+          preset: next,
+        },
+      };
     });
   }, []);
 
@@ -391,7 +435,7 @@ export default function App() {
   return (
     <NavigationProvider value={navContextValue}>
     <div className="h-dvh flex flex-col overflow-hidden bg-white text-black dark:bg-black dark:text-white transition-colors duration-150">
-      <NotificationCenter />
+      <NotificationCenter animationsEnabled={prefs.visualExperience.animationsEnabled} />
 
       {/* Strict 3-Zone Monochrome Top Bar */}
       <header className="vyc-glass-header shrink-0 z-30 pt-[env(safe-area-inset-top)] bg-white/90 dark:bg-black/90 border-b border-black/10 dark:border-white/10">
@@ -506,6 +550,10 @@ export default function App() {
               onSelectCategory={handleSelectCategory}
               onGoExplore={() => handleSelectTab('explore')}
               onGoFavorites={() => handleSelectTab('favorites')}
+              visualPreset={prefs.visualExperience.preset}
+              animationsEnabled={prefs.visualExperience.animationsEnabled}
+              onCyclePreset={handleCyclePreset}
+              onOpenVisualSettings={() => handleOpenVisualExperience(true)}
             />
             <ExploreView
               selectedCategory={selectedCategory}
@@ -572,15 +620,7 @@ export default function App() {
                   isVisualExperienceOpen={isVisualExperienceOpen}
                   isPreviewFavorite={favoriteIds.includes('image-cropper')}
                   onSetVisualExperienceOpen={handleOpenVisualExperience}
-                  onTogglePreviewFavorite={() => {
-                    const willFav = !favoriteIds.includes('image-cropper');
-                    toggleFavorite('image-cropper');
-                    notify({
-                      type: 'success',
-                      title: willFav ? 'Added to Favorites' : 'Removed from Favorites',
-                      message: 'Image Cropper shortcut updated in Favorites.',
-                    });
-                  }}
+                  onTogglePreviewFavorite={() => toggleFavorite('image-cropper')}
                   onOpenSearch={() => setIsQuickSearchOpen(true)}
                   onOpenImageLab={() => openToolById('image-cropper')}
                   onUpdatePrefs={setPrefs}

@@ -356,20 +356,8 @@ export const PdfToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHistory })
     if (!separatePdfs.length) return;
     separatePdfs.forEach((item, index) => {
       setTimeout(() => {
-        const url = URL.createObjectURL(item.blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = item.name;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        downloadBlob(item.blob, item.name);
       }, index * 240);
-    });
-    notify({
-      type: 'success',
-      title: 'Downloads Started',
-      message: `Saving ${separatePdfs.length} separate PDF files individually.`,
     });
   };
 

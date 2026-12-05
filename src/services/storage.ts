@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import {
   HabitItem,
   HistoryEntry,
@@ -211,6 +212,19 @@ function humanSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      const comma = result.indexOf(',');
+      resolve(comma >= 0 ? result.slice(comma + 1) : result);
+    };
+    reader.onerror = () => reject(new Error('Failed to encode file for saving.'));
+    reader.readAsDataURL(blob);
+  });
+}
+
 export function downloadBlob(blob: Blob, filename: string): void {
   try {
     if (!blob || blob.size === 0) {
@@ -221,6 +235,45 @@ export function downloadBlob(blob: Blob, filename: string): void {
       });
       return;
     }
+
+    const win = window as unknown as {
+      VycDownloadBridge?: { saveFile: (b64: string, name: string, mime: string) => string };
+    };
+
+    if (Capacitor.isNativePlatform() && win.VycDownloadBridge) {
+      void blobToBase64(blob)
+        .then((b64) => {
+          const res = win.VycDownloadBridge!.saveFile(
+            b64,
+            filename,
+            blob.type || 'application/octet-stream'
+          );
+          if (res.startsWith('OK:')) {
+            notify({
+              type: 'success',
+              title: 'Saved to Device',
+              message: `${res.slice(3)} (${humanSize(blob.size)})`,
+              source: 'Downloads',
+            });
+          } else {
+            notify({
+              type: 'error',
+              title: 'Save Failed',
+              message: res.replace(/^ERROR:/, '') || `Could not save ${filename}.`,
+              source: 'Downloads',
+            });
+          }
+        })
+        .catch((err) => {
+          notify({
+            type: 'error',
+            title: 'Save Failed',
+            message: err instanceof Error ? err.message : `Could not save ${filename}.`,
+          });
+        });
+      return;
+    }
+
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;

@@ -435,28 +435,77 @@ const OFFLINE_COUNTRIES: CountryRecord[] = [
   { name: { common: 'Germany', official: 'Federal Republic of Germany' }, cca2: 'DE', capital: ['Berlin'], region: 'Europe', population: 84482267, area: 357114, timezones: ['UTC+01:00'], currencies: { EUR: { name: 'Euro', symbol: '€' } }, languages: { deu: 'German' }, idd: { root: '+4', suffixes: ['9'] } },
 ];
 
+const COUNTRIES_CACHE_KEY = 'vyc_versa_countries_cache';
+
 const CountryInfoTool: React.FC<ToolRuntimeProps> = ({ isOnline }) => {
-  const [countries, setCountries] = useState<CountryRecord[]>(OFFLINE_COUNTRIES);
+  const [countries, setCountries] = useState<CountryRecord[]>(() => {
+    try {
+      const raw = localStorage.getItem(COUNTRIES_CACHE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as CountryRecord[];
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {
+      // ignore
+    }
+    return OFFLINE_COUNTRIES;
+  });
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<CountryRecord>(OFFLINE_COUNTRIES[1]);
   const [sourceNote, setSourceNote] = useState('Loading live directory...');
 
   useEffect(() => {
+    let cancelled = false;
     if (!isOnline) {
-      setSourceNote('Offline core index');
+      setSourceNote(countries.length > OFFLINE_COUNTRIES.length ? `Cached directory · ${countries.length} countries` : 'Offline core index');
       return;
     }
-    fetch('/api/countries')
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('Unavailable'))))
-      .then((list: CountryRecord[]) => {
-        if (Array.isArray(list) && list.length > 0) {
+
+    const loadCountries = async () => {
+      try {
+        let list: CountryRecord[] | null = null;
+        try {
+          const r = await fetch('/api/countries');
+          const ct = r.headers.get('content-type') || '';
+          if (r.ok && ct.includes('application/json')) {
+            list = (await r.json()) as CountryRecord[];
+          }
+        } catch {
+          // Fallback to public RestCountries endpoint for Capacitor APK / static preview
+        }
+
+        if (!list) {
+          const direct = await fetch(
+            'https://restcountries.com/v3.1/all?fields=name,cca2,cca3,capital,region,subregion,population,area,currencies,languages,timezones,idd',
+            { signal: AbortSignal.timeout(9000) }
+          );
+          if (direct.ok) {
+            list = (await direct.json()) as CountryRecord[];
+          }
+        }
+
+        if (!cancelled && Array.isArray(list) && list.length > 0) {
           const sorted = list.sort((a, b) => a.name.common.localeCompare(b.name.common));
           setCountries(sorted);
           setSourceNote(`Live directory · ${sorted.length} countries`);
+          try {
+            localStorage.setItem(COUNTRIES_CACHE_KEY, JSON.stringify(sorted));
+          } catch {
+            // ignore quota errors
+          }
         }
-      })
-      .catch(() => setSourceNote('Offline core index'));
-  }, [isOnline]);
+      } catch {
+        if (!cancelled) {
+          setSourceNote(countries.length > OFFLINE_COUNTRIES.length ? `Cached directory · ${countries.length} countries` : 'Offline core index');
+        }
+      }
+    };
+
+    void loadCountries();
+    return () => {
+      cancelled = true;
+    };
+  }, [isOnline]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const filtered = useMemo(
     () =>
