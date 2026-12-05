@@ -7,3 +7,6 @@ coverage/
 .env*
 !.env.example
 .aistudio/
+*.jks
+*.keystore
+android/keystore.properties
