@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import JSZip from 'jszip';
-import { Download, FileText, Trash2, Upload } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Download, FileText, Folder, FolderOpen, Trash2, Upload } from 'lucide-react';
 import { MonoButtonPrimary, MonoButtonSecondary, MonoInputClass, MonoSurface, ResultActionBar } from '../components/ToolShell';
+import { useSubBackHandler } from '../services/navigationStack';
 import { notify } from '../services/notifications';
 import { downloadBlob } from '../services/storage';
 import { ToolRuntimeProps } from '../types/tool';
@@ -36,9 +37,25 @@ const MAGIC_SIGNATURES: Array<{ hex: string; type: string; ext: string }> = [
   { hex: '7F454C46', type: 'ELF Executable', ext: '.elf' },
 ];
 
+type BrowserNode =
+  | { kind: 'folder'; path: string; title: string; archiveZip?: JSZip }
+  | {
+      kind: 'file';
+      path: string;
+      name: string;
+      size: number;
+      type: string;
+      modified: number;
+      sha256?: string;
+      file?: File;
+      zipEntry?: JSZip.JSZipObject;
+      archiveZip?: JSZip;
+    };
+
 export const FileArchiveToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHistory }) => {
   const [files, setFiles] = useState<File[]>([]);
   const [search, setSearch] = useState('');
+  const [browserStack, setBrowserStack] = useState<BrowserNode[]>([{ kind: 'folder', path: '', title: 'File List' }]);
   const [zipEntries, setZipEntries] = useState<Array<{ name: string; dir: boolean; size: number; file: JSZip.JSZipObject }>>([]);
   const [fileInfo, setFileInfo] = useState<{ name: string; size: number; type: string; modified: string; sha256: string } | null>(null);
   const [duplicates, setDuplicates] = useState<Array<{ hash: string; files: File[] }>>([]);
@@ -48,6 +65,16 @@ export const FileArchiveToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHi
 
   const multiSelect = ['file-browser', 'zip-creator', 'file-size-analyzer', 'duplicate-file-finder'].includes(tool.id);
 
+  useSubBackHandler(
+    'file-browser-stack',
+    tool.id === 'file-browser' && browserStack.length > 1,
+    () => {
+      if (browserStack.length <= 1) return false;
+      setBrowserStack((prev) => (prev.length > 1 ? prev.slice(0, -1) : prev));
+      return true;
+    }
+  );
+
   const handleSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const picked = Array.from(e.target.files || []);
     if (!picked.length) return;
@@ -56,6 +83,9 @@ export const FileArchiveToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHi
     if (multiSelect) {
       const next = tool.id === 'zip-creator' ? [...files, ...picked] : picked;
       setFiles(next);
+      if (tool.id === 'file-browser') {
+        setBrowserStack([{ kind: 'folder', path: '', title: 'File List' }]);
+      }
       if (tool.id === 'duplicate-file-finder') {
         setStatus('Computing SHA-256 content hashes...');
         const map = new Map<string, File[]>();
@@ -169,53 +199,307 @@ export const FileArchiveToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHi
 
   const sortedBySize = useMemo(() => [...files].sort((a, b) => b.size - a.size), [files]);
   const totalBytes = useMemo(() => files.reduce((a, f) => a + f.size, 0), [files]);
-  const filteredBrowser = useMemo(
-    () => files.filter((f) => f.name.toLowerCase().includes(search.toLowerCase())),
-    [files, search]
-  );
+
+  const currentBrowserFrame = browserStack[browserStack.length - 1] ?? { kind: 'folder', path: '', title: 'File List' };
+
+  const activeArchiveZip = useMemo(() => {
+    for (let i = browserStack.length - 1; i >= 0; i--) {
+      const node = browserStack[i];
+      if (node.archiveZip) return node.archiveZip;
+    }
+    return undefined;
+  }, [browserStack]);
+
+  const browserItems = useMemo(() => {
+    if (currentBrowserFrame.kind !== 'folder') {
+      return { folders: [] as Array<{ name: string; path: string; count: number }>, entries: [] as BrowserNode[] };
+    }
+    const prefix = currentBrowserFrame.path ? `${currentBrowserFrame.path.replace(/\/+$/, '')}/` : '';
+    const folderCounts = new Map<string, number>();
+    const entries: BrowserNode[] = [];
+    const q = search.trim().toLowerCase();
+
+    if (activeArchiveZip) {
+      activeArchiveZip.forEach((relPath, zipObj) => {
+        const clean = relPath.replace(/^\/+|\/+$/g, '');
+        if (!clean || (prefix && !clean.startsWith(prefix))) return;
+        const remainder = clean.slice(prefix.length);
+        if (!remainder) return;
+        const slashIdx = remainder.indexOf('/');
+        if (slashIdx >= 0 || zipObj.dir) {
+          const folderName = slashIdx >= 0 ? remainder.slice(0, slashIdx) : remainder;
+          if (!q || folderName.toLowerCase().includes(q)) {
+            folderCounts.set(folderName, (folderCounts.get(folderName) || 0) + (zipObj.dir ? 0 : 1));
+          }
+        } else if (!q || remainder.toLowerCase().includes(q)) {
+          const internal = zipObj as unknown as { _data?: { uncompressedSize?: number } };
+          entries.push({
+            kind: 'file',
+            path: clean,
+            name: remainder,
+            size: internal._data?.uncompressedSize || 0,
+            type: 'Archive Entry',
+            modified: zipObj.date?.getTime() || Date.now(),
+            zipEntry: zipObj,
+            archiveZip: activeArchiveZip,
+          });
+        }
+      });
+    } else {
+      for (const f of files) {
+        const rel = ((f as File & { webkitRelativePath?: string }).webkitRelativePath || f.name).replace(/^\/+/, '');
+        if (prefix && !rel.startsWith(prefix)) continue;
+        const remainder = rel.slice(prefix.length);
+        if (!remainder) continue;
+        const slashIdx = remainder.indexOf('/');
+        if (slashIdx >= 0) {
+          const folderName = remainder.slice(0, slashIdx);
+          if (!q || folderName.toLowerCase().includes(q)) {
+            folderCounts.set(folderName, (folderCounts.get(folderName) || 0) + 1);
+          }
+        } else if (!q || remainder.toLowerCase().includes(q)) {
+          entries.push({
+            kind: 'file',
+            path: rel,
+            name: remainder,
+            size: f.size,
+            type: f.type || 'Unknown MIME',
+            modified: f.lastModified,
+            file: f,
+          });
+        }
+      }
+    }
+
+    const folders = [...folderCounts.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([name, count]) => ({ name, path: `${prefix}${name}`, count }));
+
+    return { folders, entries };
+  }, [activeArchiveZip, currentBrowserFrame, files, search]);
+
+  const openFileDetails = async (node: Extract<BrowserNode, { kind: 'file' }>) => {
+    let sha256: string | undefined;
+    let archiveZip = node.archiveZip;
+    try {
+      if (node.file) {
+        const buf = await node.file.arrayBuffer();
+        sha256 = await sha256Hex(buf);
+        if (node.name.toLowerCase().endsWith('.zip')) {
+          archiveZip = await JSZip.loadAsync(buf);
+        }
+      } else if (node.zipEntry) {
+        const buf = await node.zipEntry.async('arraybuffer');
+        sha256 = await sha256Hex(buf);
+      }
+    } catch {
+      // Ignore hash/archive errors for preview
+    }
+    setBrowserStack((prev) => [...prev, { ...node, sha256, archiveZip }]);
+  };
 
   return (
     <div className={`${MonoSurface} space-y-5`}>
-      <label className="flex flex-col items-center justify-center p-7 rounded-2xl border border-dashed border-black/25 dark:border-white/25 cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
-        <Upload className="w-6 h-6 mb-2 text-neutral-500" />
-        <span className="text-sm font-medium">
-          {tool.id === 'zip-extractor'
-            ? 'Select a .zip archive to extract'
-            : multiSelect
-              ? 'Select multiple files from your device'
-              : 'Select a file to inspect'}
-        </span>
-        <span className="text-xs text-neutral-500 mt-1">100% local processing · Files never leave your device</span>
-        <input
-          type="file"
-          multiple={multiSelect}
-          accept={tool.id === 'zip-extractor' ? '.zip,application/zip' : undefined}
-          onChange={handleSelect}
-          className="hidden"
-        />
-      </label>
+      <div className={tool.id === 'file-browser' ? 'grid grid-cols-1 sm:grid-cols-2 gap-3' : ''}>
+        <label className="flex flex-col items-center justify-center p-7 rounded-2xl border border-dashed border-black/25 dark:border-white/25 cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
+          <Upload className="w-6 h-6 mb-2 text-neutral-500" />
+          <span className="text-sm font-medium text-center">
+            {tool.id === 'zip-extractor'
+              ? 'Select a .zip archive to extract'
+              : multiSelect
+                ? 'Select multiple files from your device'
+                : 'Select a file to inspect'}
+          </span>
+          <span className="text-xs text-neutral-500 mt-1 text-center">100% local processing · Files never leave your device</span>
+          <input
+            type="file"
+            multiple={multiSelect}
+            accept={tool.id === 'zip-extractor' ? '.zip,application/zip' : undefined}
+            onChange={handleSelect}
+            className="hidden"
+          />
+        </label>
+
+        {tool.id === 'file-browser' && (
+          <label className="flex flex-col items-center justify-center p-7 rounded-2xl border border-dashed border-black/25 dark:border-white/25 cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
+            <FolderOpen className="w-6 h-6 mb-2 text-neutral-500" />
+            <span className="text-sm font-medium text-center">Select a folder with subfolders</span>
+            <span className="text-xs text-neutral-500 mt-1 text-center">Browse folders, subfolders & file details</span>
+            <input
+              type="file"
+              multiple
+              {...({ webkitdirectory: '', directory: '' } as Record<string, string>)}
+              onChange={handleSelect}
+              className="hidden"
+            />
+          </label>
+        )}
+      </div>
 
       {status && <p className="text-xs font-mono text-neutral-500">{status}</p>}
 
       {tool.id === 'file-browser' && files.length > 0 && (
         <div className="space-y-3">
-          <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Filter loaded files..." className={MonoInputClass} />
-          <div className="divide-y divide-black/10 dark:divide-white/10">
-            {filteredBrowser.map((f, idx) => (
-              <div key={`${f.name}-${idx}`} className="py-2.5 flex items-center justify-between gap-3 text-sm">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <FileText className="w-4 h-4 shrink-0 text-neutral-500" />
+          {/* Hierarchical Breadcrumb / Nested Back Bar */}
+          {browserStack.length > 1 && (
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-black/10 dark:border-white/10">
+              <button
+                type="button"
+                onClick={() => setBrowserStack((prev) => (prev.length > 1 ? prev.slice(0, -1) : prev))}
+                className="vyc-bounce inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-xl border border-black/12 dark:border-white/14 text-xs font-semibold text-black dark:text-white hover:bg-black/5 dark:hover:bg-white/8"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back</span>
+              </button>
+              <div className="text-xs font-mono text-neutral-500 truncate">
+                {browserStack.map((n) => (n.kind === 'folder' ? n.title : n.name)).join(' / ')}
+              </div>
+            </div>
+          )}
+
+          {currentBrowserFrame.kind === 'file' ? (
+            <div className="space-y-4">
+              <div className="p-4 rounded-2xl border border-black/12 dark:border-white/14 bg-black/[0.02] dark:bg-white/[0.03] divide-y divide-black/10 dark:divide-white/10 text-sm">
+                <div className="pb-3 flex items-center gap-3">
+                  <span className="vyc-spatial-tile w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
+                    <FileText className="w-5 h-5" />
+                  </span>
                   <div className="min-w-0">
-                    <div className="truncate font-medium">{f.name}</div>
-                    <div className="text-xs font-mono text-neutral-500">{fmtSize(f.size)} · {f.type || 'Unknown MIME'}</div>
+                    <div className="font-semibold truncate">{currentBrowserFrame.name}</div>
+                    <div className="text-xs font-mono text-neutral-500 truncate">{currentBrowserFrame.path}</div>
                   </div>
                 </div>
-                <button type="button" onClick={() => downloadBlob(f, f.name)} className={MonoButtonSecondary}>
-                  <Download className="w-3.5 h-3.5" /> Save
-                </button>
+                <div className="py-2.5 flex justify-between gap-4">
+                  <span className="text-neutral-500">Size</span>
+                  <span className="font-mono">{fmtSize(currentBrowserFrame.size)} ({currentBrowserFrame.size.toLocaleString()} bytes)</span>
+                </div>
+                <div className="py-2.5 flex justify-between gap-4">
+                  <span className="text-neutral-500">Type</span>
+                  <span className="font-mono truncate">{currentBrowserFrame.type}</span>
+                </div>
+                <div className="py-2.5 flex justify-between gap-4">
+                  <span className="text-neutral-500">Modified</span>
+                  <span className="font-mono text-xs sm:text-sm">{new Date(currentBrowserFrame.modified).toLocaleString()}</span>
+                </div>
+                {currentBrowserFrame.sha256 && (
+                  <div className="pt-2.5 flex flex-col gap-1">
+                    <span className="text-neutral-500">SHA-256</span>
+                    <span className="font-mono text-xs break-all">{currentBrowserFrame.sha256}</span>
+                  </div>
+                )}
               </div>
-            ))}
-          </div>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (currentBrowserFrame.file) {
+                      downloadBlob(currentBrowserFrame.file, currentBrowserFrame.name);
+                    } else if (currentBrowserFrame.zipEntry) {
+                      const blob = await currentBrowserFrame.zipEntry.async('blob');
+                      downloadBlob(blob, currentBrowserFrame.name);
+                    }
+                  }}
+                  className={MonoButtonPrimary}
+                >
+                  <Download className="w-4 h-4" /> Save File
+                </button>
+
+                {currentBrowserFrame.archiveZip && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setBrowserStack((prev) => [
+                        ...prev,
+                        {
+                          kind: 'folder',
+                          path: '',
+                          title: `${currentBrowserFrame.name} Contents`,
+                          archiveZip: currentBrowserFrame.archiveZip,
+                        },
+                      ])
+                    }
+                    className={MonoButtonSecondary}
+                  >
+                    <FolderOpen className="w-4 h-4" /> Open Subfolder Contents
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : (
+            <>
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Filter current folder..."
+                className={MonoInputClass}
+              />
+              <div className="divide-y divide-black/10 dark:divide-white/10">
+                {browserItems.folders.map((folder) => (
+                  <button
+                    key={folder.path}
+                    type="button"
+                    onClick={() =>
+                      setBrowserStack((prev) => [
+                        ...prev,
+                        {
+                          kind: 'folder',
+                          path: folder.path,
+                          title: folder.name,
+                          archiveZip: activeArchiveZip,
+                        },
+                      ])
+                    }
+                    className="w-full py-3 flex items-center justify-between gap-3 text-left text-sm hover:bg-black/5 dark:hover:bg-white/5 px-1 rounded-xl transition-colors"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Folder className="w-4 h-4 shrink-0 text-black dark:text-white" />
+                      <div className="min-w-0">
+                        <div className="truncate font-semibold">{folder.name}</div>
+                        <div className="text-xs font-mono text-neutral-500">
+                          Subfolder · {folder.count} item{folder.count === 1 ? '' : 's'}
+                        </div>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-neutral-400 shrink-0" />
+                  </button>
+                ))}
+
+                {browserItems.entries.map((item, idx) => {
+                  if (item.kind !== 'file') return null;
+                  return (
+                    <div key={`${item.path}-${idx}`} className="py-2.5 flex items-center justify-between gap-3 text-sm">
+                      <button
+                        type="button"
+                        onClick={() => void openFileDetails(item)}
+                        className="flex-1 flex items-center gap-2.5 min-w-0 text-left hover:opacity-80"
+                      >
+                        <FileText className="w-4 h-4 shrink-0 text-neutral-500" />
+                        <div className="min-w-0">
+                          <div className="truncate font-medium">{item.name}</div>
+                          <div className="text-xs font-mono text-neutral-500">
+                            {fmtSize(item.size)} · {item.type}
+                          </div>
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void openFileDetails(item)}
+                        className={MonoButtonSecondary}
+                      >
+                        Details
+                      </button>
+                    </div>
+                  );
+                })}
+
+                {browserItems.folders.length === 0 && browserItems.entries.length === 0 && (
+                  <p className="py-6 text-center text-xs text-neutral-500">No files or subfolders matched.</p>
+                )}
+              </div>
+            </>
+          )}
         </div>
       )}
 
@@ -361,6 +645,7 @@ export const FileArchiveToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHi
         shareTitle={tool.name}
         onReset={() => {
           setFiles([]);
+          setBrowserStack([{ kind: 'folder', path: '', title: 'File List' }]);
           setZipEntries([]);
           setFileInfo(null);
           setDuplicates([]);

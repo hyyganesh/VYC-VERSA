@@ -1,5 +1,8 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { App as CapacitorApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
 import { Moon, Sun, User, WifiOff } from 'lucide-react';
+import { ExitConfirmModal } from './components/ExitConfirmModal';
 import { FloatingDock } from './components/FloatingDock';
 import { NotificationCenter } from './components/NotificationCenter';
 import { QuickSearchModal } from './components/QuickSearchModal';
@@ -8,6 +11,14 @@ import { ToolErrorBoundary } from './components/ToolErrorBoundary';
 import { ToolShell } from './components/ToolShell';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { getToolById } from './registry/toolsRegistry';
+import {
+  AppScreenRoute,
+  NavigationProvider,
+  routeKey,
+  routesEqual,
+  SubBackHandler,
+  SwipeNavTab,
+} from './services/navigationStack';
 import { notify } from './services/notifications';
 import { storageService } from './services/storage';
 import { applyGlobalVisualTheme, VISUAL_PRESETS } from './services/visualPresets';
@@ -15,23 +26,15 @@ import { ToolRenderer } from './tools/ToolRenderer';
 import { HistoryEntry, NavTab, ToolCategoryId, ToolDefinition, UserPreferences, VisualPreset } from './types/tool';
 import { ExploreView, FavoritesView, HistoryView, HomeView, ProfileView } from './views/MainViews';
 
-interface VycHistoryState {
-  vycNav: true;
-  tab: NavTab;
-  toolId: string | null;
-  drawer: boolean;
-  visualExperience?: boolean;
-}
+const INITIAL_STACK: AppScreenRoute[] = [{ kind: 'tab', tab: 'home' }];
 
 export default function App() {
   const isOnline = useOnlineStatus();
-  const [activeTab, setActiveTab] = useState<NavTab>('home');
-  const [lastDockTab, setLastDockTab] = useState<NavTab>('home');
-  const [activeToolId, setActiveToolId] = useState<string | null>(null);
+  const [navStack, setNavStack] = useState<AppScreenRoute[]>(INITIAL_STACK);
   const [selectedCategory, setSelectedCategory] = useState<ToolCategoryId | 'all'>('all');
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [isVisualExperienceOpen, setIsVisualExperienceOpen] = useState(false);
   const [isQuickSearchOpen, setIsQuickSearchOpen] = useState(false);
+  const [isExitDialogOpen, setIsExitDialogOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [scrollToTopSignal, setScrollToTopSignal] = useState<{ tab: NavTab; nonce: number } | null>(null);
 
@@ -41,80 +44,151 @@ export default function App() {
   const [history, setHistory] = useState<HistoryEntry[]>(() => storageService.getHistory());
   const [recentSearches, setRecentSearches] = useState<string[]>(() => storageService.getSearchHistory());
 
-  const activeTabRef = useRef<NavTab>(activeTab);
-  activeTabRef.current = activeTab;
-  const activeToolIdRef = useRef<string | null>(activeToolId);
-  activeToolIdRef.current = activeToolId;
-  const overlayScrollRef = useRef<HTMLDivElement | null>(null);
+  const navStackRef = useRef<AppScreenRoute[]>(navStack);
+  navStackRef.current = navStack;
+  const isDrawerOpenRef = useRef(isDrawerOpen);
+  isDrawerOpenRef.current = isDrawerOpen;
+  const isQuickSearchOpenRef = useRef(isQuickSearchOpen);
+  isQuickSearchOpenRef.current = isQuickSearchOpen;
+  const isExitDialogOpenRef = useRef(isExitDialogOpen);
+  isExitDialogOpenRef.current = isExitDialogOpen;
 
-  const pushNavHistory = useCallback(
-    (tab: NavTab, toolId: string | null, drawer: boolean, visualExperience = false) => {
-      try {
-        const current = window.history.state as Partial<VycHistoryState> | null;
-        if (
-          current?.vycNav &&
-          current.tab === tab &&
-          current.toolId === toolId &&
-          current.drawer === drawer &&
-          Boolean(current.visualExperience) === visualExperience
-        ) {
-          return;
-        }
-        const nextState: VycHistoryState = {
-          vycNav: true,
-          tab,
-          toolId,
-          drawer,
-          visualExperience,
-        };
-        window.history.pushState(nextState, '');
-      } catch {
-        // Ignore restricted history APIs
-      }
+  const overlayScrollRef = useRef<HTMLDivElement | null>(null);
+  const scrollPositionsRef = useRef<Map<string, number>>(new Map());
+  const subBackHandlersRef = useRef<Array<{ id: string; handler: SubBackHandler }>>([]);
+  const lastBackTimeRef = useRef<number>(0);
+
+  const currentRoute = navStack[navStack.length - 1] ?? INITIAL_STACK[0];
+  const activeToolId = currentRoute.kind === 'tool' ? currentRoute.toolId : null;
+  const isVisualExperienceOpen =
+    currentRoute.kind === 'profile' && currentRoute.subView === 'visual-experience';
+
+  const lastTabInStack = useMemo<SwipeNavTab>(() => {
+    for (let i = navStack.length - 1; i >= 0; i--) {
+      const r = navStack[i];
+      if (r.kind === 'tab') return r.tab;
+    }
+    return 'home';
+  }, [navStack]);
+
+  const activeTab: NavTab = currentRoute.kind === 'profile' ? 'profile' : lastTabInStack;
+  const pagerTab: SwipeNavTab = lastTabInStack;
+
+  const saveCurrentOverlayScroll = useCallback((stack: AppScreenRoute[]) => {
+    const top = stack[stack.length - 1];
+    if (!top || top.kind === 'tab') return;
+    const scrollTop = overlayScrollRef.current?.scrollTop ?? 0;
+    scrollPositionsRef.current.set(`${stack.length - 1}:${routeKey(top)}`, scrollTop);
+  }, []);
+
+  const restoreOverlayScroll = useCallback((route: AppScreenRoute, index: number) => {
+    if (route.kind === 'tab') return;
+    const saved = scrollPositionsRef.current.get(`${index}:${routeKey(route)}`) ?? 0;
+    requestAnimationFrame(() => {
+      overlayScrollRef.current?.scrollTo({ top: saved, behavior: 'auto' });
+    });
+  }, []);
+
+  const pushRoute = useCallback(
+    (nextRoute: AppScreenRoute) => {
+      setNavStack((prev) => {
+        const top = prev[prev.length - 1];
+        if (routesEqual(top, nextRoute)) return prev;
+        saveCurrentOverlayScroll(prev);
+        return [...prev, nextRoute];
+      });
     },
-    []
+    [saveCurrentOverlayScroll]
   );
 
-  // Android / browser hardware back-button support
-  useEffect(() => {
-    try {
-      if (!window.history.state?.vycNav) {
-        const initialState: VycHistoryState = {
-          vycNav: true,
-          tab: 'home',
-          toolId: null,
-          drawer: false,
-          visualExperience: false,
-        };
-        window.history.replaceState(initialState, '');
+  const registerSubBackHandler = useCallback((id: string, handler: SubBackHandler) => {
+    subBackHandlersRef.current = [
+      ...subBackHandlersRef.current.filter((entry) => entry.id !== id),
+      { id, handler },
+    ];
+    return () => {
+      subBackHandlersRef.current = subBackHandlersRef.current.filter((entry) => entry.id !== id);
+    };
+  }, []);
+
+  const goBack = useCallback(
+    (fromHardwareOrGesture = false) => {
+      if (fromHardwareOrGesture) {
+        const now = Date.now();
+        if (now - lastBackTimeRef.current < 220) return;
+        lastBackTimeRef.current = now;
       }
+
+      if (isExitDialogOpenRef.current) {
+        setIsExitDialogOpen(false);
+        return;
+      }
+
+      if (isQuickSearchOpenRef.current) {
+        setIsQuickSearchOpen(false);
+        return;
+      }
+
+      if (isDrawerOpenRef.current) {
+        setIsDrawerOpen(false);
+        return;
+      }
+
+      const handlers = subBackHandlersRef.current;
+      for (let i = handlers.length - 1; i >= 0; i--) {
+        if (handlers[i].handler()) {
+          return;
+        }
+      }
+
+      const stack = navStackRef.current;
+      if (stack.length > 1) {
+        const poppedIndex = stack.length - 1;
+        const poppedRoute = stack[poppedIndex];
+        scrollPositionsRef.current.delete(`${poppedIndex}:${routeKey(poppedRoute)}`);
+        const nextStack = stack.slice(0, -1);
+        const parentRoute = nextStack[nextStack.length - 1];
+        setNavStack(nextStack);
+        restoreOverlayScroll(parentRoute, nextStack.length - 1);
+        return;
+      }
+
+      // Root Home screen: show Exit Confirmation instead of closing immediately
+      setIsExitDialogOpen(true);
+    },
+    [restoreOverlayScroll]
+  );
+
+  // Native Android hardware & gesture back via @capacitor/app + browser popstate fallback
+  useEffect(() => {
+    if (Capacitor.isNativePlatform()) {
+      const listenerPromise = CapacitorApp.addListener('backButton', () => {
+        goBack(true);
+      });
+      return () => {
+        void listenerPromise.then((handle) => handle.remove());
+      };
+    }
+
+    try {
+      window.history.replaceState({ vycRoot: true }, '');
+      window.history.pushState({ vycSentinel: true }, '');
     } catch {
       // Ignore restricted history APIs
     }
 
-    const onPopState = (e: PopStateEvent) => {
-      const state = e.state as Partial<VycHistoryState> | null;
-      if (state?.vycNav) {
-        const nextTab = state.tab ?? 'home';
-        setIsDrawerOpen(Boolean(state.drawer));
-        setActiveToolId(state.toolId ?? null);
-        setActiveTab(nextTab);
-        setIsVisualExperienceOpen(Boolean(state.visualExperience));
-        if (SWIPE_TABS.includes(nextTab)) {
-          setLastDockTab(nextTab);
-        }
-      } else {
-        setIsDrawerOpen(false);
-        setActiveToolId(null);
-        setActiveTab('home');
-        setLastDockTab('home');
-        setIsVisualExperienceOpen(false);
+    const onPopState = () => {
+      goBack(true);
+      try {
+        window.history.pushState({ vycSentinel: true }, '');
+      } catch {
+        // Ignore restricted history APIs
       }
     };
 
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, []);
+  }, [goBack]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -132,20 +206,23 @@ export default function App() {
   }, [prefs]);
 
   const activeTool = activeToolId ? getToolById(activeToolId) : undefined;
-  const isOverlayOpen = Boolean(activeTool) || activeTab === 'profile';
+  const isOverlayOpen = Boolean(activeTool) || currentRoute.kind === 'profile';
 
   const openTool = useCallback(
     (tool: ToolDefinition, fromQuery?: string) => {
-      setActiveToolId(tool.id);
       setIsDrawerOpen(false);
+      setIsQuickSearchOpen(false);
+      setIsExitDialogOpen(false);
       setRecentIds(storageService.addRecent(tool.id));
       if (fromQuery && fromQuery.trim()) {
         setRecentSearches(storageService.addSearchQuery(fromQuery));
       }
-      pushNavHistory(activeTabRef.current, tool.id, false);
-      overlayScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+      pushRoute({ kind: 'tool', toolId: tool.id });
+      requestAnimationFrame(() => {
+        overlayScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+      });
     },
-    [pushNavHistory]
+    [pushRoute]
   );
 
   const openToolById = useCallback(
@@ -180,48 +257,63 @@ export default function App() {
 
   const handleSelectTab = useCallback(
     (tab: NavTab, source: 'tap' | 'swipe' = 'tap') => {
-      const wasSameTab = !activeToolIdRef.current && activeTabRef.current === tab;
-      setActiveToolId(null);
-      setActiveTab(tab);
       setIsDrawerOpen(false);
-      if (tab !== 'profile') {
-        setIsVisualExperienceOpen(false);
-      }
-      if (SWIPE_TABS.includes(tab)) {
-        setLastDockTab(tab);
+      setIsExitDialogOpen(false);
+
+      const top = navStackRef.current[navStackRef.current.length - 1];
+
+      if (tab === 'profile') {
+        if (top?.kind === 'profile' && top.subView === 'main') {
+          if (source === 'tap') {
+            overlayScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+          return;
+        }
+        if (top?.kind === 'profile' && top.subView === 'visual-experience') {
+          goBack(false);
+          return;
+        }
+        pushRoute({ kind: 'profile', subView: 'main' });
+        requestAnimationFrame(() => {
+          overlayScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+        });
+        return;
       }
 
-      if (wasSameTab && source === 'tap') {
-        if (SWIPE_TABS.includes(tab)) {
-          setScrollToTopSignal({ tab, nonce: Date.now() });
-        } else {
-          if (tab === 'profile' && isVisualExperienceOpen) {
-            setIsVisualExperienceOpen(false);
-            pushNavHistory('profile', null, false, false);
-          }
-          overlayScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+      const swipeTab = tab as SwipeNavTab;
+      if (top?.kind === 'tab' && top.tab === swipeTab) {
+        if (source === 'tap') {
+          setScrollToTopSignal({ tab: swipeTab, nonce: Date.now() });
         }
         return;
       }
 
-      if (tab === 'profile') {
-        overlayScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+      if (swipeTab === 'home') {
+        setNavStack(INITIAL_STACK);
+        return;
       }
-      pushNavHistory(tab, null, false, false);
+
+      pushRoute({ kind: 'tab', tab: swipeTab });
     },
-    [isVisualExperienceOpen, pushNavHistory]
+    [goBack, pushRoute]
   );
 
   const handleOpenVisualExperience = useCallback(
     (open: boolean) => {
-      setActiveToolId(null);
-      setActiveTab('profile');
       setIsDrawerOpen(false);
-      setIsVisualExperienceOpen(open);
-      overlayScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
-      pushNavHistory('profile', null, false, open);
+      if (open) {
+        pushRoute({ kind: 'profile', subView: 'visual-experience' });
+        requestAnimationFrame(() => {
+          overlayScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+        });
+      } else {
+        const top = navStackRef.current[navStackRef.current.length - 1];
+        if (top?.kind === 'profile' && top.subView === 'visual-experience') {
+          goBack(false);
+        }
+      }
     },
-    [pushNavHistory]
+    [goBack, pushRoute]
   );
 
   const handleSelectPreset = useCallback((preset: VisualPreset) => {
@@ -253,33 +345,33 @@ export default function App() {
     [handleSelectTab]
   );
 
-  const handleToggleDrawer = useCallback(
-    (open: boolean) => {
-      setIsDrawerOpen(open);
-      if (open) {
-        pushNavHistory(activeTabRef.current, activeToolIdRef.current, true);
-      }
-    },
-    [pushNavHistory]
-  );
+  const handleToggleDrawer = useCallback((open: boolean) => {
+    setIsDrawerOpen(open);
+  }, []);
 
   const handleSelectCategory = useCallback(
     (cat: ToolCategoryId) => {
       setSelectedCategory(cat);
-      setActiveToolId(null);
-      setActiveTab('explore');
-      setLastDockTab('explore');
       setIsDrawerOpen(false);
+      setIsExitDialogOpen(false);
+      pushRoute({ kind: 'tab', tab: 'explore' });
       setScrollToTopSignal({ tab: 'explore', nonce: Date.now() });
-      pushNavHistory('explore', null, false);
     },
-    [pushNavHistory]
+    [pushRoute]
   );
 
   const handleCloseTool = useCallback(() => {
-    setActiveToolId(null);
-    pushNavHistory(activeTabRef.current, null, false);
-  }, [pushNavHistory]);
+    goBack(false);
+  }, [goBack]);
+
+  const handleConfirmExit = useCallback(() => {
+    setIsExitDialogOpen(false);
+    if (Capacitor.isNativePlatform()) {
+      void CapacitorApp.exitApp();
+    } else {
+      window.close();
+    }
+  }, []);
 
   const handleWipeData = () => {
     storageService.wipeAllLocalData();
@@ -288,12 +380,16 @@ export default function App() {
     setRecentIds([]);
     setHistory([]);
     setRecentSearches([]);
-    setIsVisualExperienceOpen(false);
+    setNavStack(INITIAL_STACK);
   };
 
-  const pagerTab = SWIPE_TABS.includes(activeTab) ? activeTab : lastDockTab;
+  const navContextValue = useMemo(
+    () => ({ registerSubBackHandler, goBack: () => goBack(false) }),
+    [registerSubBackHandler, goBack]
+  );
 
   return (
+    <NavigationProvider value={navContextValue}>
     <div className="h-dvh flex flex-col overflow-hidden bg-white text-black dark:bg-black dark:text-white transition-colors duration-150">
       <NotificationCenter />
 
@@ -516,6 +612,14 @@ export default function App() {
         onOpenTool={openToolById}
         onSelectCategory={handleSelectCategory}
       />
+
+      <ExitConfirmModal
+        open={isExitDialogOpen}
+        animationsEnabled={prefs.visualExperience.animationsEnabled}
+        onCancel={() => setIsExitDialogOpen(false)}
+        onConfirmExit={handleConfirmExit}
+      />
     </div>
+    </NavigationProvider>
   );
 }

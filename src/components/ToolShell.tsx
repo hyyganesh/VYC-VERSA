@@ -115,13 +115,13 @@ export const ToolShell: React.FC<ToolShellProps> = ({
             key="tool-floating-glass-toolbar"
             initial={
               visualSettings.animationsEnabled
-                ? { opacity: 0, y: 12, scale: 0.94 }
+                ? { opacity: 0, x: 14, scale: 0.94 }
                 : { opacity: 1 }
             }
-            animate={{ opacity: 1, y: 0, scale: 1 }}
+            animate={{ opacity: 1, x: 0, scale: 1 }}
             exit={
               visualSettings.animationsEnabled
-                ? { opacity: 0, y: 10, scale: 0.94 }
+                ? { opacity: 0, x: 12, scale: 0.94 }
                 : { opacity: 0 }
             }
             transition={
@@ -129,7 +129,7 @@ export const ToolShell: React.FC<ToolShellProps> = ({
                 ? { type: 'spring', stiffness: 460, damping: 26 }
                 : { duration: 0 }
             }
-            className="fixed bottom-[90px] left-1/2 -translate-x-1/2 z-30 pointer-events-none"
+            className="fixed right-[19px] sm:right-6 bottom-[calc(94px+env(safe-area-inset-bottom,0px))] z-30 pointer-events-none"
           >
             <div className="pointer-events-auto">
               <FloatingGlassToolbar

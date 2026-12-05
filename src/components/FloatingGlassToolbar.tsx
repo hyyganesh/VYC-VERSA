@@ -8,7 +8,6 @@ import {
   Plus,
   Search,
   SlidersHorizontal,
-  Sparkles,
   Sun,
   X,
 } from 'lucide-react';
@@ -111,25 +110,24 @@ export const FloatingGlassToolbar: React.FC<FloatingGlassToolbarProps> = ({
     setQuickMenuOpen((prev) => !prev);
   };
 
-  const pillHeight = compact ? 'h-[46px]' : 'h-[52px]';
-  const actionSize = compact ? 'w-[46px] h-[46px]' : 'w-[52px] h-[52px]';
-  const btnSize = compact ? 'min-w-[40px] min-h-[40px]' : 'min-w-[44px] min-h-[44px]';
+  const btnSize = compact ? 'w-[40px] h-[40px]' : 'w-[44px] h-[44px]';
   const iconSize = compact ? 'w-[18px] h-[18px]' : 'w-[19px] h-[19px]';
+  const pillPadding = compact ? 'p-1.5 gap-1.5' : 'p-1.5 gap-2';
 
   const tapMotion = animated ? { scale: 0.84 } : undefined;
   const hoverMotion = animated ? { scale: 1.07 } : undefined;
   const springOrInstant = animated ? BOUNCE_SPRING : INSTANT_TRANSITION;
 
   return (
-    <div ref={containerRef} className={`relative inline-flex flex-col items-center ${className}`}>
-      {/* Expandable Glass Quick-Action Popover (Reference-Video Inspired) */}
+    <div ref={containerRef} className={`relative inline-flex items-end ${className}`}>
+      {/* Expandable Glass Quick-Action Popover opening cleanly to the left of the right-side vertical pill */}
       <AnimatePresence>
         {quickMenuOpen && (
           <motion.div
             key="floating-quick-menu"
-            initial={animated ? { opacity: 0, scale: 0.9, y: 12 } : { opacity: 1, scale: 1, y: 0 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={animated ? { opacity: 0, scale: 0.92, y: 10 } : { opacity: 0 }}
+            initial={animated ? { opacity: 0, scale: 0.9, x: 10 } : { opacity: 1, scale: 1, x: 0 }}
+            animate={{ opacity: 1, scale: 1, x: 0 }}
+            exit={animated ? { opacity: 0, scale: 0.92, x: 8 } : { opacity: 0 }}
             transition={animated ? PANEL_SPRING : INSTANT_TRANSITION}
             style={{
               ...glassStyle,
@@ -137,9 +135,9 @@ export const FloatingGlassToolbar: React.FC<FloatingGlassToolbarProps> = ({
             }}
             role="menu"
             aria-label="Quick visual actions"
-            className="absolute bottom-[calc(100%+10px)] right-0 z-30 w-[248px] rounded-[24px] border p-3 text-white overflow-hidden"
+            className="absolute bottom-0 right-[calc(100%+10px)] z-30 w-[238px] max-w-[calc(100vw-88px)] rounded-[24px] border p-3 text-white overflow-hidden"
           >
-            {/* Subtle top glass specular line */}
+            {/* Specular top highlight rim */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-white/50 to-transparent"
@@ -253,85 +251,90 @@ export const FloatingGlassToolbar: React.FC<FloatingGlassToolbarProps> = ({
         )}
       </AnimatePresence>
 
-      {/* Main Floating Pill Toolbar + Separate Circular Quick-Action Button */}
-      <div className="flex items-center gap-2.5">
-        {/* Rounded Pill-Shaped Glass Container */}
+      {/* Vertical Floating Rounded Pill-Shaped Glass Container (Heart -> Edit -> Search -> Plus) */}
+      <div
+        style={glassStyle}
+        role="toolbar"
+        aria-orientation="vertical"
+        aria-label="Floating visual controls"
+        className={`relative rounded-full border flex flex-col items-center ${pillPadding} overflow-hidden`}
+      >
+        {/* Top & left subtle liquid-glass specular reflections */}
         <div
-          style={glassStyle}
-          role="toolbar"
-          aria-label="Floating visual controls"
-          className={`relative ${pillHeight} px-2 rounded-full border flex items-center gap-1 overflow-hidden`}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-2.5 top-0 h-px bg-gradient-to-r from-transparent via-white/55 to-transparent"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-4 left-0 w-px bg-gradient-to-b from-white/30 via-white/10 to-transparent"
+        />
+
+        {/* 1. Favorites (Heart) */}
+        <motion.button
+          type="button"
+          whileHover={hoverMotion}
+          whileTap={tapMotion}
+          transition={springOrInstant}
+          onClick={onToggleFavorite}
+          aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+          aria-pressed={isFavorite}
+          title={isFavorite ? 'Favourited' : 'Favourite'}
+          className={`${btnSize} rounded-full flex items-center justify-center text-white transition-colors ${
+            isFavorite ? 'bg-white/22' : 'hover:bg-white/14'
+          } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80`}
         >
-          {/* Specular top highlight rim */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-white/55 to-transparent"
+          <Heart
+            className={iconSize}
+            strokeWidth={1.9}
+            fill={isFavorite ? 'currentColor' : 'none'}
           />
+        </motion.button>
 
-          {/* 1. Favourite Button */}
-          <motion.button
-            type="button"
-            whileHover={hoverMotion}
-            whileTap={tapMotion}
-            transition={springOrInstant}
-            onClick={onToggleFavorite}
-            aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
-            aria-pressed={isFavorite}
-            title={isFavorite ? 'Favourited' : 'Favourite'}
-            className={`${btnSize} rounded-full flex items-center justify-center text-white transition-colors ${
-              isFavorite ? 'bg-white/22' : 'hover:bg-white/14'
-            } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80`}
-          >
-            <Heart
-              className={iconSize}
-              strokeWidth={1.9}
-              fill={isFavorite ? 'currentColor' : 'none'}
-            />
-          </motion.button>
+        {/* 2. Edit (Pencil) */}
+        <motion.button
+          type="button"
+          whileHover={hoverMotion}
+          whileTap={tapMotion}
+          transition={springOrInstant}
+          onClick={onEdit}
+          aria-label="Edit visual preset and controls"
+          title="Edit"
+          className={`${btnSize} rounded-full flex items-center justify-center text-white hover:bg-white/14 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80`}
+        >
+          <Pencil className={iconSize} strokeWidth={1.9} />
+        </motion.button>
 
-          {/* 2. Edit Button */}
-          <motion.button
-            type="button"
-            whileHover={hoverMotion}
-            whileTap={tapMotion}
-            transition={springOrInstant}
-            onClick={onEdit}
-            aria-label="Edit visual preset and controls"
-            title="Edit"
-            className={`${btnSize} rounded-full flex items-center justify-center text-white hover:bg-white/14 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80`}
-          >
-            <Pencil className={iconSize} strokeWidth={1.9} />
-          </motion.button>
+        {/* 3. Search */}
+        <motion.button
+          type="button"
+          whileHover={hoverMotion}
+          whileTap={tapMotion}
+          transition={springOrInstant}
+          onClick={onSearch}
+          aria-label="Search tools"
+          title="Search"
+          className={`${btnSize} rounded-full flex items-center justify-center text-white hover:bg-white/14 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80`}
+        >
+          <Search className={iconSize} strokeWidth={1.9} />
+        </motion.button>
 
-          {/* 3. Search Button */}
-          <motion.button
-            type="button"
-            whileHover={hoverMotion}
-            whileTap={tapMotion}
-            transition={springOrInstant}
-            onClick={onSearch}
-            aria-label="Search tools"
-            title="Search"
-            className={`${btnSize} rounded-full flex items-center justify-center text-white hover:bg-white/14 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80`}
-          >
-            <Search className={iconSize} strokeWidth={1.9} />
-          </motion.button>
-        </div>
-
-        {/* 4. Separate Circular Quick-Action Button */}
+        {/* 4. Add (Plus) — slightly prominent with subtle white glow on touch */}
         <motion.button
           type="button"
           data-flashing={animated && isFlashing}
-          style={glassStyle}
           whileHover={hoverMotion}
           whileTap={tapMotion}
           animate={animated ? { scale: isFlashing ? 1.07 : 1 } : { scale: 1 }}
           transition={springOrInstant}
           onClick={handleToggleQuickMenu}
-          aria-label={quickMenuOpen ? 'Close quick actions' : 'Open quick actions'}
+          aria-label={quickMenuOpen ? 'Close quick actions' : 'Add or quick actions'}
           aria-expanded={quickMenuOpen}
-          title="Quick Actions"
-          className={`vyc-glass-flash relative shrink-0 ${actionSize} rounded-full border flex items-center justify-center text-white overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80`}
+          title="Add"
+          className={`vyc-glass-flash relative ${btnSize} rounded-full flex items-center justify-center text-white border transition-colors overflow-hidden ${
+            quickMenuOpen
+              ? 'bg-white/24 border-white/40 shadow-[0_0_16px_rgba(255,255,255,0.22)]'
+              : 'bg-white/14 border-white/22 hover:bg-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]'
+          } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80`}
         >
           <motion.span
             animate={animated ? { rotate: quickMenuOpen ? 90 : 0 } : { rotate: 0 }}
@@ -340,10 +343,8 @@ export const FloatingGlassToolbar: React.FC<FloatingGlassToolbarProps> = ({
           >
             {quickMenuOpen ? (
               <X className={iconSize} strokeWidth={2.2} />
-            ) : onSelectPreset ? (
-              <Plus className={iconSize} strokeWidth={2.1} />
             ) : (
-              <Sparkles className={iconSize} strokeWidth={1.9} />
+              <Plus className={iconSize} strokeWidth={2.2} />
             )}
           </motion.span>
         </motion.button>

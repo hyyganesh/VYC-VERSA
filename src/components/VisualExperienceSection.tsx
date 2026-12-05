@@ -388,15 +388,15 @@ export const VisualExperiencePanel: React.FC<VisualExperiencePanelProps> = ({
             </div>
           </div>
 
-          {/* Floating Glass Toolbar Positioned Over Preview */}
-          <div className="absolute inset-x-0 bottom-4 z-20 flex justify-center px-4 pointer-events-none">
+          {/* Vertical Floating Glass Toolbar Positioned on Right Side Over Preview */}
+          <div className="absolute right-3.5 sm:right-4 bottom-4 z-20 flex items-end justify-end pointer-events-none">
             <AnimatePresence mode="wait">
               {settings.floatingControlsEnabled ? (
                 <motion.div
                   key="floating-toolbar-visible"
-                  initial={animated ? { opacity: 0, y: 14, scale: 0.94 } : { opacity: 1 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={animated ? { opacity: 0, y: 12, scale: 0.94 } : { opacity: 0 }}
+                  initial={animated ? { opacity: 0, x: 14, scale: 0.94 } : { opacity: 1 }}
+                  animate={{ opacity: 1, x: 0, scale: 1 }}
+                  exit={animated ? { opacity: 0, x: 12, scale: 0.94 } : { opacity: 0 }}
                   transition={
                     animated
                       ? { type: 'spring', stiffness: 440, damping: 26 }
@@ -405,6 +405,7 @@ export const VisualExperiencePanel: React.FC<VisualExperiencePanelProps> = ({
                   className="pointer-events-auto"
                 >
                   <FloatingGlassToolbar
+                    compact
                     settings={settings}
                     isFavorite={isPreviewFavorite}
                     onToggleFavorite={onTogglePreviewFavorite}
