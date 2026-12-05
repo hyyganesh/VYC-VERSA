@@ -1,0 +1,301 @@
+import { VisualExperienceSettings, VisualPreset } from '../types/tool';
+
+export interface VisualPresetMeta {
+  id: VisualPreset;
+  label: string;
+  shortTag: string;
+  description: string;
+  filterCss: string;
+  softness: number;
+  overlayTint: string;
+  borderAlpha: number;
+  // Global glass & surface multipliers per preset
+  glassAlphaScale: number;
+  blurScale: number;
+  blurOffset: number;
+  saturation: number;
+  darkBorderAlpha: number;
+  lightBorderAlpha: number;
+  darkHighlightAlpha: number;
+  lightHighlightAlpha: number;
+  darkDockShadow: string;
+  lightDockShadow: string;
+  darkToggleShadow: string;
+  lightToggleShadow: string;
+  darkActiveBg: string;
+  lightActiveBg: string;
+  darkActiveShadow: string;
+  lightActiveShadow: string;
+  darkCardShadow: string;
+  lightCardShadow: string;
+}
+
+export const VISUAL_PRESETS: Record<VisualPreset, VisualPresetMeta> = {
+  realistic: {
+    id: 'realistic',
+    label: 'Realistic',
+    shortTag: 'Sharp · True Detail',
+    description: 'Natural appearance, sharp details and original image quality.',
+    filterCss: 'contrast(1) saturate(1) brightness(1)',
+    softness: 0,
+    overlayTint: 'rgba(0, 0, 0, 0)',
+    borderAlpha: 0.24,
+    glassAlphaScale: 1.0,
+    blurScale: 1.0,
+    blurOffset: 0,
+    saturation: 150,
+    darkBorderAlpha: 0.18,
+    lightBorderAlpha: 0.14,
+    darkHighlightAlpha: 0.26,
+    lightHighlightAlpha: 0.92,
+    darkDockShadow:
+      'inset 0 1px 0 0 rgba(255, 255, 255, 0.26), inset 0 -1px 0 0 rgba(0, 0, 0, 0.2), 0 20px 44px -14px rgba(0, 0, 0, 0.64)',
+    lightDockShadow:
+      'inset 0 1px 0 0 rgba(255, 255, 255, 0.92), inset 0 -1px 0 0 rgba(0, 0, 0, 0.08), 0 18px 38px -14px rgba(0, 0, 0, 0.22)',
+    darkToggleShadow:
+      'inset 0 1.5px 0 0 rgba(255, 255, 255, 0.28), inset 0 -1px 2px 0 rgba(0, 0, 0, 0.26), 0 14px 32px -10px rgba(0, 0, 0, 0.6)',
+    lightToggleShadow:
+      'inset 0 1.5px 0 0 rgba(255, 255, 255, 0.95), inset 0 -1px 2px 0 rgba(0, 0, 0, 0.1), 0 12px 28px -10px rgba(0, 0, 0, 0.2)',
+    darkActiveBg: 'rgba(255, 255, 255, 0.2)',
+    lightActiveBg: 'rgba(0, 0, 0, 0.14)',
+    darkActiveShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.36)',
+    lightActiveShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.6)',
+    darkCardShadow:
+      'inset 0 1px 0 0 rgba(255, 255, 255, 0.08), 0 8px 20px -16px rgba(0, 0, 0, 0.45)',
+    lightCardShadow:
+      'inset 0 1px 0 0 rgba(255, 255, 255, 0.8), 0 8px 20px -16px rgba(0, 0, 0, 0.16)',
+  },
+  natural: {
+    id: 'natural',
+    label: 'Natural',
+    shortTag: 'Balanced · Soft Contrast',
+    description: 'Balanced appearance with soft contrast and natural lighting.',
+    filterCss: 'contrast(0.94) saturate(0.92) brightness(1.03)',
+    softness: 0.3,
+    overlayTint: 'rgba(255, 250, 242, 0.045)',
+    borderAlpha: 0.28,
+    glassAlphaScale: 0.9,
+    blurScale: 1.05,
+    blurOffset: 2,
+    saturation: 140,
+    darkBorderAlpha: 0.15,
+    lightBorderAlpha: 0.11,
+    darkHighlightAlpha: 0.21,
+    lightHighlightAlpha: 0.85,
+    darkDockShadow:
+      'inset 0 1px 0 0 rgba(255, 255, 255, 0.21), inset 0 -1px 0 0 rgba(0, 0, 0, 0.14), 0 18px 40px -15px rgba(0, 0, 0, 0.5)',
+    lightDockShadow:
+      'inset 0 1px 0 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 0 rgba(0, 0, 0, 0.05), 0 16px 34px -15px rgba(0, 0, 0, 0.15)',
+    darkToggleShadow:
+      'inset 0 1.5px 0 0 rgba(255, 255, 255, 0.22), inset 0 -1px 2px 0 rgba(0, 0, 0, 0.18), 0 12px 28px -10px rgba(0, 0, 0, 0.48)',
+    lightToggleShadow:
+      'inset 0 1.5px 0 0 rgba(255, 255, 255, 0.88), inset 0 -1px 2px 0 rgba(0, 0, 0, 0.07), 0 10px 24px -10px rgba(0, 0, 0, 0.14)',
+    darkActiveBg: 'rgba(255, 255, 255, 0.16)',
+    lightActiveBg: 'rgba(0, 0, 0, 0.1)',
+    darkActiveShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.28)',
+    lightActiveShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.5)',
+    darkCardShadow:
+      'inset 0 1px 0 0 rgba(255, 255, 255, 0.065), 0 10px 24px -16px rgba(0, 0, 0, 0.36)',
+    lightCardShadow:
+      'inset 0 1px 0 0 rgba(255, 255, 255, 0.72), 0 10px 24px -16px rgba(0, 0, 0, 0.11)',
+  },
+  soft: {
+    id: 'soft',
+    label: 'Soft',
+    shortTag: 'Smooth · Gentle Glow',
+    description: 'Smooth appearance with subtle blur, softer contrast and gentle visual effects.',
+    filterCss: 'blur(0.75px) contrast(0.88) saturate(0.84) brightness(1.05)',
+    softness: 0.7,
+    overlayTint: 'rgba(255, 255, 255, 0.075)',
+    borderAlpha: 0.34,
+    glassAlphaScale: 0.78,
+    blurScale: 1.25,
+    blurOffset: 6,
+    saturation: 165,
+    darkBorderAlpha: 0.12,
+    lightBorderAlpha: 0.08,
+    darkHighlightAlpha: 0.18,
+    lightHighlightAlpha: 0.78,
+    darkDockShadow:
+      'inset 0 1px 0 0 rgba(255, 255, 255, 0.18), 0 22px 52px -14px rgba(0, 0, 0, 0.38), 0 0 24px -10px rgba(255, 255, 255, 0.12)',
+    lightDockShadow:
+      'inset 0 1px 0 0 rgba(255, 255, 255, 0.78), 0 20px 46px -14px rgba(0, 0, 0, 0.1)',
+    darkToggleShadow:
+      'inset 0 1.5px 0 0 rgba(255, 255, 255, 0.2), 0 16px 36px -10px rgba(0, 0, 0, 0.36), 0 0 20px -8px rgba(255, 255, 255, 0.14)',
+    lightToggleShadow:
+      'inset 0 1.5px 0 0 rgba(255, 255, 255, 0.85), 0 14px 32px -10px rgba(0, 0, 0, 0.09)',
+    darkActiveBg: 'rgba(255, 255, 255, 0.14)',
+    lightActiveBg: 'rgba(0, 0, 0, 0.075)',
+    darkActiveShadow:
+      'inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 0 14px rgba(255, 255, 255, 0.12)',
+    lightActiveShadow:
+      'inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 2px 10px rgba(0, 0, 0, 0.06)',
+    darkCardShadow:
+      'inset 0 1px 0 0 rgba(255, 255, 255, 0.055), 0 14px 30px -16px rgba(0, 0, 0, 0.28)',
+    lightCardShadow:
+      'inset 0 1px 0 0 rgba(255, 255, 255, 0.65), 0 12px 28px -16px rgba(0, 0, 0, 0.08)',
+  },
+};
+
+export const VISUAL_PRESET_LIST: VisualPresetMeta[] = [
+  VISUAL_PRESETS.realistic,
+  VISUAL_PRESETS.natural,
+  VISUAL_PRESETS.soft,
+];
+
+function computeNormalizedGlassParams(settings: VisualExperienceSettings) {
+  const presetMeta = VISUAL_PRESETS[settings.preset] ?? VISUAL_PRESETS.realistic;
+  const clampedTransparency = Math.max(15, Math.min(90, settings.transparency));
+  const clampedBlur = Math.max(0, Math.min(36, settings.blurIntensity));
+
+  const baseFillAlpha = (100 - clampedTransparency) / 100;
+  const fillAlpha = Number(
+    Math.max(0.08, Math.min(0.86, baseFillAlpha * presetMeta.glassAlphaScale)).toFixed(2)
+  );
+
+  // Respect 0px sharp setting when user sets blurIntensity to 0, otherwise blend preset diffusion
+  const effectiveBlur =
+    clampedBlur === 0
+      ? Math.round(presetMeta.blurOffset * 0.5)
+      : Math.min(44, Math.round(clampedBlur * presetMeta.blurScale + presetMeta.blurOffset));
+
+  return {
+    presetMeta,
+    fillAlpha,
+    effectiveBlur,
+    backdropCss: `blur(${effectiveBlur}px) saturate(${presetMeta.saturation}%)`,
+  };
+}
+
+/**
+ * Applies the selected Visual Preset + glass tuning globally via CSS custom
+ * properties on `:root` so the bottom navigation dock, `+` button, active
+ * indicators, cards, floating toolbars, and image surfaces stay synchronized.
+ */
+export function applyGlobalVisualTheme(
+  settings: VisualExperienceSettings,
+  theme: 'dark' | 'light'
+): void {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  const { presetMeta, fillAlpha, effectiveBlur, backdropCss } =
+    computeNormalizedGlassParams(settings);
+  const isDark = theme === 'dark';
+
+  root.setAttribute('data-visual-preset', settings.preset);
+  root.setAttribute('data-visual-animations', settings.animationsEnabled ? 'on' : 'off');
+
+  // Higher-legibility fill for main app dock & surfaces while tracking transparency slider
+  const dockAlpha = Number(Math.max(0.14, Math.min(0.92, fillAlpha + 0.14)).toFixed(2));
+  const darkBase =
+    settings.preset === 'soft'
+      ? `rgba(28, 28, 32, ${dockAlpha})`
+      : settings.preset === 'natural'
+        ? `rgba(22, 22, 24, ${dockAlpha})`
+        : `rgba(16, 16, 18, ${dockAlpha})`;
+  const lightBase =
+    settings.preset === 'soft'
+      ? `rgba(250, 250, 252, ${dockAlpha})`
+      : settings.preset === 'natural'
+        ? `rgba(247, 246, 243, ${dockAlpha})`
+        : `rgba(244, 244, 244, ${dockAlpha})`;
+
+  root.style.setProperty('--vyc-glass-bg', isDark ? darkBase : lightBase);
+  root.style.setProperty('--vyc-glass-backdrop', backdropCss);
+  root.style.setProperty(
+    '--vyc-header-backdrop',
+    `blur(${Math.max(8, Math.round(effectiveBlur * 0.65))}px) saturate(${presetMeta.saturation}%)`
+  );
+
+  root.style.setProperty(
+    '--vyc-glass-border',
+    isDark
+      ? `rgba(255, 255, 255, ${presetMeta.darkBorderAlpha})`
+      : `rgba(0, 0, 0, ${presetMeta.lightBorderAlpha})`
+  );
+  root.style.setProperty(
+    '--vyc-glass-highlight',
+    isDark
+      ? `rgba(255, 255, 255, ${presetMeta.darkHighlightAlpha})`
+      : `rgba(255, 255, 255, ${presetMeta.lightHighlightAlpha})`
+  );
+
+  const tileAlpha =
+    settings.preset === 'soft'
+      ? isDark
+        ? 0.095
+        : 0.045
+      : settings.preset === 'natural'
+        ? isDark
+          ? 0.08
+          : 0.05
+        : isDark
+          ? 0.075
+          : 0.055;
+  root.style.setProperty(
+    '--vyc-glass-tile',
+    isDark ? `rgba(255, 255, 255, ${tileAlpha})` : `rgba(0, 0, 0, ${tileAlpha})`
+  );
+
+  root.style.setProperty(
+    '--vyc-glass-specular',
+    isDark
+      ? settings.preset === 'soft'
+        ? 'linear-gradient(145deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.05) 50%, rgba(255, 255, 255, 0.015) 100%)'
+        : 'linear-gradient(145deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 42%, rgba(255, 255, 255, 0.01) 100%)'
+      : settings.preset === 'soft'
+        ? 'linear-gradient(145deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.35) 55%, rgba(0, 0, 0, 0.02) 100%)'
+        : 'linear-gradient(145deg, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.25) 45%, rgba(0, 0, 0, 0.04) 100%)'
+  );
+
+  root.style.setProperty(
+    '--vyc-glass-shadow',
+    isDark ? presetMeta.darkDockShadow : presetMeta.lightDockShadow
+  );
+  root.style.setProperty(
+    '--vyc-toggle-shadow',
+    isDark ? presetMeta.darkToggleShadow : presetMeta.lightToggleShadow
+  );
+  root.style.setProperty(
+    '--vyc-dock-active-bg',
+    isDark ? presetMeta.darkActiveBg : presetMeta.lightActiveBg
+  );
+  root.style.setProperty(
+    '--vyc-dock-active-shadow',
+    isDark ? presetMeta.darkActiveShadow : presetMeta.lightActiveShadow
+  );
+  root.style.setProperty(
+    '--vyc-card-shadow',
+    isDark ? presetMeta.darkCardShadow : presetMeta.lightCardShadow
+  );
+  root.style.setProperty('--vyc-visual-filter', presetMeta.filterCss);
+}
+
+/**
+ * Computes inline dark-glass styling for FloatingGlassToolbar over previews
+ * and tools so white icons remain crisp while obeying the active global preset.
+ */
+export function computeGlassSurfaceStyle(settings: VisualExperienceSettings): {
+  backgroundColor: string;
+  backdropFilter: string;
+  WebkitBackdropFilter: string;
+  borderColor: string;
+  boxShadow: string;
+} {
+  const { presetMeta, fillAlpha, backdropCss } = computeNormalizedGlassParams(settings);
+
+  const bgRgb =
+    settings.preset === 'soft'
+      ? '26, 26, 30'
+      : settings.preset === 'natural'
+        ? '20, 20, 22'
+        : '14, 14, 16';
+
+  return {
+    backgroundColor: `rgba(${bgRgb}, ${fillAlpha})`,
+    backdropFilter: backdropCss,
+    WebkitBackdropFilter: backdropCss,
+    borderColor: `rgba(255, 255, 255, ${presetMeta.borderAlpha})`,
+    boxShadow: presetMeta.darkDockShadow,
+  };
+}

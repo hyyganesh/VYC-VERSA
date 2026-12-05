@@ -43,6 +43,19 @@
           if (font) {
             document.documentElement.setAttribute('data-font', font);
           }
+          var rawPrefs = localStorage.getItem('vyc_versa_prefs');
+          if (rawPrefs) {
+            var parsed = JSON.parse(rawPrefs);
+            if (parsed && parsed.visualExperience) {
+              if (parsed.visualExperience.preset) {
+                document.documentElement.setAttribute('data-visual-preset', parsed.visualExperience.preset);
+              }
+              document.documentElement.setAttribute(
+                'data-visual-animations',
+                parsed.visualExperience.animationsEnabled === false ? 'off' : 'on'
+              );
+            }
+          }
         } catch (e) {}
       })();
     </script>

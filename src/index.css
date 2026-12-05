@@ -26,6 +26,13 @@
     --vyc-glass-border: rgba(0, 0, 0, 0.12);
     --vyc-glass-highlight: rgba(255, 255, 255, 0.9);
     --vyc-glass-specular: linear-gradient(145deg, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.25) 45%, rgba(0, 0, 0, 0.04) 100%);
+    --vyc-glass-backdrop: blur(22px) saturate(150%);
+    --vyc-header-backdrop: blur(14px) saturate(150%);
+    --vyc-glass-shadow: inset 0 1px 0 0 var(--vyc-glass-highlight), inset 0 -1px 0 0 rgba(0, 0, 0, 0.08), 0 18px 38px -14px rgba(0, 0, 0, 0.22);
+    --vyc-toggle-shadow: inset 0 1.5px 0 0 var(--vyc-glass-highlight), inset 0 -1px 2px 0 rgba(0, 0, 0, 0.1), 0 12px 28px -10px rgba(0, 0, 0, 0.2);
+    --vyc-dock-active-bg: rgba(0, 0, 0, 0.14);
+    --vyc-dock-active-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    --vyc-card-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.8), 0 8px 20px -16px rgba(0, 0, 0, 0.16);
   }
 
   .dark {
@@ -42,6 +49,13 @@
     --vyc-glass-border: rgba(255, 255, 255, 0.16);
     --vyc-glass-highlight: rgba(255, 255, 255, 0.22);
     --vyc-glass-specular: linear-gradient(145deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 42%, rgba(255, 255, 255, 0.01) 100%);
+    --vyc-glass-backdrop: blur(22px) saturate(150%);
+    --vyc-header-backdrop: blur(14px) saturate(150%);
+    --vyc-glass-shadow: inset 0 1px 0 0 var(--vyc-glass-highlight), inset 0 -1px 0 0 rgba(0, 0, 0, 0.14), 0 20px 44px -14px rgba(0, 0, 0, 0.58);
+    --vyc-toggle-shadow: inset 0 1.5px 0 0 var(--vyc-glass-highlight), inset 0 -1px 2px 0 rgba(0, 0, 0, 0.22), 0 14px 32px -10px rgba(0, 0, 0, 0.55);
+    --vyc-dock-active-bg: rgba(255, 255, 255, 0.18);
+    --vyc-dock-active-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34);
+    --vyc-card-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.07), 0 8px 20px -16px rgba(0, 0, 0, 0.35);
   }
 
   /* Selectable Font Presets (including Native System Font) */
@@ -93,19 +107,28 @@
   }
 }
 
-/* Spatial Liquid-Glass Dock & Floating Surfaces (GPU-composited) */
+/* Spatial Liquid-Glass Dock & Floating Surfaces (GPU-composited, globally preset-synchronized) */
+.vyc-glass-header {
+  backdrop-filter: var(--vyc-header-backdrop);
+  -webkit-backdrop-filter: var(--vyc-header-backdrop);
+  border-color: var(--vyc-glass-border);
+}
+
 .vyc-spatial-dock,
 .vyc-glass-dock {
   background-color: var(--vyc-glass-bg);
   background-image: var(--vyc-glass-specular);
-  backdrop-filter: blur(22px) saturate(150%);
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: var(--vyc-glass-backdrop);
+  -webkit-backdrop-filter: var(--vyc-glass-backdrop);
   border: 1px solid var(--vyc-glass-border);
-  box-shadow:
-    inset 0 1px 0 0 var(--vyc-glass-highlight),
-    inset 0 -1px 0 0 rgba(0, 0, 0, 0.14),
-    0 20px 44px -14px rgba(0, 0, 0, 0.58);
+  box-shadow: var(--vyc-glass-shadow);
+  transition: background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease, backdrop-filter 200ms ease;
   transform: translateZ(0);
+}
+
+.vyc-dock-tab-active {
+  background-color: var(--vyc-dock-active-bg);
+  box-shadow: var(--vyc-dock-active-shadow);
 }
 
 .vyc-spatial-tile,
@@ -116,6 +139,7 @@
   box-shadow:
     inset 0 1px 0 0 rgba(255, 255, 255, 0.14),
     0 4px 12px -4px rgba(0, 0, 0, 0.25);
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
 }
 
 .vyc-spatial-toggle {
@@ -123,13 +147,11 @@
   overflow: hidden;
   background-color: var(--vyc-glass-bg);
   background-image: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.26), transparent 64%);
-  backdrop-filter: blur(22px) saturate(150%);
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: var(--vyc-glass-backdrop);
+  -webkit-backdrop-filter: var(--vyc-glass-backdrop);
   border: 1px solid var(--vyc-glass-border);
-  box-shadow:
-    inset 0 1.5px 0 0 var(--vyc-glass-highlight),
-    inset 0 -1px 2px 0 rgba(0, 0, 0, 0.22),
-    0 14px 32px -10px rgba(0, 0, 0, 0.55);
+  box-shadow: var(--vyc-toggle-shadow);
+  transition: background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease, backdrop-filter 200ms ease;
   transform: translateZ(0);
 }
 
@@ -151,13 +173,60 @@
   transition-duration: 45ms;
 }
 
+/* Luminous white tap flash for FloatingGlassToolbar circular quick-action button */
+.vyc-glass-flash::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at center, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.45) 65%, rgba(255, 255, 255, 0.2) 100%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.vyc-glass-flash:active::after,
+.vyc-glass-flash[data-flashing="true"]::after {
+  opacity: 0.75;
+  transition-duration: 40ms;
+}
+
+:root[data-visual-animations="off"] .vyc-glass-flash::after,
+:root[data-visual-animations="off"] .vyc-spatial-toggle::after {
+  display: none;
+}
+
+:root[data-visual-animations="off"] .vyc-bounce,
+:root[data-visual-animations="off"] .vyc-bounce-icon,
+:root[data-visual-animations="off"] .vyc-spatial-dock,
+:root[data-visual-animations="off"] .vyc-spatial-toggle,
+:root[data-visual-animations="off"] .vyc-spatial-tile {
+  transition-duration: 0ms !important;
+}
+
+.vyc-visual-surface {
+  filter: var(--vyc-visual-filter, none);
+  transition: filter 220ms ease;
+}
+
+:root[data-visual-animations="off"] .vyc-visual-surface {
+  transition: none;
+}
+
 /* Specular glassy card surface without per-card backdrop-filter jank */
 .vyc-glass-card {
   position: relative;
   background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.045) 0%, transparent 55%);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.07),
-    0 8px 20px -16px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--vyc-card-shadow);
+}
+
+:root[data-visual-preset="natural"] .vyc-glass-card {
+  background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.035) 0%, transparent 60%);
+}
+
+:root[data-visual-preset="soft"] .vyc-glass-card {
+  background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.015) 65%, transparent 100%);
+  border-color: var(--vyc-glass-border);
 }
 
 /* Instant GPU-accelerated elastic bounce on tap/hover */

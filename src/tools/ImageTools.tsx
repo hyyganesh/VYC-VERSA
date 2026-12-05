@@ -669,7 +669,7 @@ export const ImageToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHistory 
                 <canvas
                   ref={pickerCanvasRef}
                   onClick={handleCanvasClick}
-                  className="max-w-full rounded-xl border border-black/15 dark:border-white/15 cursor-crosshair mx-auto"
+                  className="vyc-visual-surface max-w-full rounded-xl border border-black/15 dark:border-white/15 cursor-crosshair mx-auto"
                 />
                 {tool.id === 'background-remover' && (
                   <div className="flex flex-wrap items-center gap-4">
@@ -784,7 +784,7 @@ export const ImageToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHistory 
                   Result: {formatBytes(outputBlob.size)} (Original: {formatBytes(file.size)})
                 </div>
                 <div className="p-4 rounded-xl border border-black/10 dark:border-white/10 bg-[repeating-conic-gradient(#80808022_0%_25%,transparent_0%_50%)] bg-[length:16px_16px] flex justify-center">
-                  <img src={outputUrl} alt="Processed result" className="max-h-72 object-contain rounded-lg" />
+                  <img src={outputUrl} alt="Processed result" className="vyc-visual-surface max-h-72 object-contain rounded-lg" />
                 </div>
               </div>
             )}

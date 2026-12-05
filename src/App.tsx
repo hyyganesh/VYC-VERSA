@@ -2,14 +2,17 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Moon, Sun, User, WifiOff } from 'lucide-react';
 import { FloatingDock } from './components/FloatingDock';
 import { NotificationCenter } from './components/NotificationCenter';
+import { QuickSearchModal } from './components/QuickSearchModal';
 import { SWIPE_TABS, SwipeTabPager } from './components/SwipeTabPager';
 import { ToolErrorBoundary } from './components/ToolErrorBoundary';
 import { ToolShell } from './components/ToolShell';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { getToolById } from './registry/toolsRegistry';
+import { notify } from './services/notifications';
 import { storageService } from './services/storage';
+import { applyGlobalVisualTheme, VISUAL_PRESETS } from './services/visualPresets';
 import { ToolRenderer } from './tools/ToolRenderer';
-import { HistoryEntry, NavTab, ToolCategoryId, ToolDefinition, UserPreferences } from './types/tool';
+import { HistoryEntry, NavTab, ToolCategoryId, ToolDefinition, UserPreferences, VisualPreset } from './types/tool';
 import { ExploreView, FavoritesView, HistoryView, HomeView, ProfileView } from './views/MainViews';
 
 interface VycHistoryState {
@@ -17,6 +20,7 @@ interface VycHistoryState {
   tab: NavTab;
   toolId: string | null;
   drawer: boolean;
+  visualExperience?: boolean;
 }
 
 export default function App() {
@@ -26,6 +30,8 @@ export default function App() {
   const [activeToolId, setActiveToolId] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<ToolCategoryId | 'all'>('all');
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [isVisualExperienceOpen, setIsVisualExperienceOpen] = useState(false);
+  const [isQuickSearchOpen, setIsQuickSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [scrollToTopSignal, setScrollToTopSignal] = useState<{ tab: NavTab; nonce: number } | null>(null);
 
@@ -41,23 +47,33 @@ export default function App() {
   activeToolIdRef.current = activeToolId;
   const overlayScrollRef = useRef<HTMLDivElement | null>(null);
 
-  const pushNavHistory = useCallback((tab: NavTab, toolId: string | null, drawer: boolean) => {
-    try {
-      const current = window.history.state as Partial<VycHistoryState> | null;
-      if (
-        current?.vycNav &&
-        current.tab === tab &&
-        current.toolId === toolId &&
-        current.drawer === drawer
-      ) {
-        return;
+  const pushNavHistory = useCallback(
+    (tab: NavTab, toolId: string | null, drawer: boolean, visualExperience = false) => {
+      try {
+        const current = window.history.state as Partial<VycHistoryState> | null;
+        if (
+          current?.vycNav &&
+          current.tab === tab &&
+          current.toolId === toolId &&
+          current.drawer === drawer &&
+          Boolean(current.visualExperience) === visualExperience
+        ) {
+          return;
+        }
+        const nextState: VycHistoryState = {
+          vycNav: true,
+          tab,
+          toolId,
+          drawer,
+          visualExperience,
+        };
+        window.history.pushState(nextState, '');
+      } catch {
+        // Ignore restricted history APIs
       }
-      const nextState: VycHistoryState = { vycNav: true, tab, toolId, drawer };
-      window.history.pushState(nextState, '');
-    } catch {
-      // Ignore restricted history APIs
-    }
-  }, []);
+    },
+    []
+  );
 
   // Android / browser hardware back-button support
   useEffect(() => {
@@ -68,6 +84,7 @@ export default function App() {
           tab: 'home',
           toolId: null,
           drawer: false,
+          visualExperience: false,
         };
         window.history.replaceState(initialState, '');
       }
@@ -82,6 +99,7 @@ export default function App() {
         setIsDrawerOpen(Boolean(state.drawer));
         setActiveToolId(state.toolId ?? null);
         setActiveTab(nextTab);
+        setIsVisualExperienceOpen(Boolean(state.visualExperience));
         if (SWIPE_TABS.includes(nextTab)) {
           setLastDockTab(nextTab);
         }
@@ -90,6 +108,7 @@ export default function App() {
         setActiveToolId(null);
         setActiveTab('home');
         setLastDockTab('home');
+        setIsVisualExperienceOpen(false);
       }
     };
 
@@ -105,6 +124,8 @@ export default function App() {
       root.classList.remove('dark');
     }
     root.setAttribute('data-font', prefs.fontFamily || 'modern');
+    applyGlobalVisualTheme(prefs.visualExperience, prefs.theme);
+
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', prefs.theme === 'dark' ? '#000000' : '#FFFFFF');
     storageService.setPreferences(prefs);
@@ -163,6 +184,9 @@ export default function App() {
       setActiveToolId(null);
       setActiveTab(tab);
       setIsDrawerOpen(false);
+      if (tab !== 'profile') {
+        setIsVisualExperienceOpen(false);
+      }
       if (SWIPE_TABS.includes(tab)) {
         setLastDockTab(tab);
       }
@@ -171,6 +195,10 @@ export default function App() {
         if (SWIPE_TABS.includes(tab)) {
           setScrollToTopSignal({ tab, nonce: Date.now() });
         } else {
+          if (tab === 'profile' && isVisualExperienceOpen) {
+            setIsVisualExperienceOpen(false);
+            pushNavHistory('profile', null, false, false);
+          }
           overlayScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
         }
         return;
@@ -179,10 +207,44 @@ export default function App() {
       if (tab === 'profile') {
         overlayScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
       }
-      pushNavHistory(tab, null, false);
+      pushNavHistory(tab, null, false, false);
+    },
+    [isVisualExperienceOpen, pushNavHistory]
+  );
+
+  const handleOpenVisualExperience = useCallback(
+    (open: boolean) => {
+      setActiveToolId(null);
+      setActiveTab('profile');
+      setIsDrawerOpen(false);
+      setIsVisualExperienceOpen(open);
+      overlayScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+      pushNavHistory('profile', null, false, open);
     },
     [pushNavHistory]
   );
+
+  const handleSelectPreset = useCallback((preset: VisualPreset) => {
+    setPrefs((prev) => ({
+      ...prev,
+      visualExperience: {
+        ...prev.visualExperience,
+        preset,
+      },
+    }));
+    notify({
+      type: 'info',
+      title: `Preset: ${VISUAL_PRESETS[preset].label}`,
+      message: VISUAL_PRESETS[preset].shortTag,
+    });
+  }, []);
+
+  const handleToggleTheme = useCallback(() => {
+    setPrefs((prev) => ({
+      ...prev,
+      theme: prev.theme === 'dark' ? 'light' : 'dark',
+    }));
+  }, []);
 
   const handleSwipeChangeTab = useCallback(
     (tab: NavTab) => {
@@ -221,10 +283,12 @@ export default function App() {
 
   const handleWipeData = () => {
     storageService.wipeAllLocalData();
+    setPrefs(storageService.getPreferences());
     setFavoriteIds(storageService.getFavorites());
     setRecentIds([]);
     setHistory([]);
     setRecentSearches([]);
+    setIsVisualExperienceOpen(false);
   };
 
   const pagerTab = SWIPE_TABS.includes(activeTab) ? activeTab : lastDockTab;
@@ -234,7 +298,7 @@ export default function App() {
       <NotificationCenter />
 
       {/* Strict 3-Zone Monochrome Top Bar */}
-      <header className="shrink-0 z-30 bg-white/90 dark:bg-black/90 backdrop-blur-md border-b border-black/10 dark:border-white/10">
+      <header className="vyc-glass-header shrink-0 z-30 bg-white/90 dark:bg-black/90 border-b border-black/10 dark:border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
           {/* Zone 1: Single-line Brand Wordmark */}
           <button
@@ -387,6 +451,13 @@ export default function App() {
                   isOnline={isOnline}
                   onBack={handleCloseTool}
                   onToggleFavorite={toggleFavorite}
+                  visualSettings={prefs.visualExperience}
+                  theme={prefs.theme}
+                  onToggleTheme={handleToggleTheme}
+                  onSelectPreset={handleSelectPreset}
+                  onOpenVisualSettings={() => handleOpenVisualExperience(true)}
+                  onOpenSearch={() => setIsQuickSearchOpen(true)}
+                  onOpenImageLab={() => openToolById('image-cropper')}
                 >
                   <ToolErrorBoundary key={activeTool.id} toolName={activeTool.name}>
                     <ToolRenderer
@@ -402,6 +473,20 @@ export default function App() {
                   prefs={prefs}
                   favoriteCount={favoriteIds.length}
                   historyCount={history.length}
+                  isVisualExperienceOpen={isVisualExperienceOpen}
+                  isPreviewFavorite={favoriteIds.includes('image-cropper')}
+                  onSetVisualExperienceOpen={handleOpenVisualExperience}
+                  onTogglePreviewFavorite={() => {
+                    const willFav = !favoriteIds.includes('image-cropper');
+                    toggleFavorite('image-cropper');
+                    notify({
+                      type: 'success',
+                      title: willFav ? 'Added to Favorites' : 'Removed from Favorites',
+                      message: 'Image Cropper shortcut updated in Favorites.',
+                    });
+                  }}
+                  onOpenSearch={() => setIsQuickSearchOpen(true)}
+                  onOpenImageLab={() => openToolById('image-cropper')}
                   onUpdatePrefs={setPrefs}
                   onWipeData={handleWipeData}
                 />
@@ -411,11 +496,21 @@ export default function App() {
         )}
       </main>
 
-      {/* Signature Floating Monochrome Liquid-Glass Morphing Dock (Unchanged) */}
+      <QuickSearchModal
+        open={isQuickSearchOpen}
+        favoriteIds={favoriteIds}
+        animationsEnabled={prefs.visualExperience.animationsEnabled}
+        onClose={() => setIsQuickSearchOpen(false)}
+        onSelectTool={openTool}
+        onToggleFavorite={toggleFavorite}
+      />
+
+      {/* Signature Floating Monochrome Liquid-Glass Morphing Dock */}
       <FloatingDock
         activeTab={activeTab}
         activeToolId={activeToolId}
         isDrawerOpen={isDrawerOpen}
+        animationsEnabled={prefs.visualExperience.animationsEnabled}
         onToggleDrawer={handleToggleDrawer}
         onSelectTab={(tab) => handleSelectTab(tab, 'tap')}
         onOpenTool={openToolById}

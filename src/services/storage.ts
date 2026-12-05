@@ -5,6 +5,7 @@ import {
   PlannerEvent,
   TodoItem,
   UserPreferences,
+  VisualExperienceSettings,
 } from '../types/tool';
 
 import { notify } from './notifications';
@@ -25,12 +26,21 @@ const KEYS = {
   CURRENCY_CACHE: 'vyc_versa_currency_cache',
 } as const;
 
+export const DEFAULT_VISUAL_EXPERIENCE: VisualExperienceSettings = {
+  floatingControlsEnabled: true,
+  preset: 'realistic',
+  transparency: 68,
+  blurIntensity: 20,
+  animationsEnabled: true,
+};
+
 const DEFAULT_PREFS: UserPreferences = {
   theme: 'dark',
   fontFamily: 'modern',
   haptics: true,
   saveHistory: true,
   compactCards: false,
+  visualExperience: DEFAULT_VISUAL_EXPERIENCE,
 };
 
 function safeGet<T>(key: string, fallback: T): T {
@@ -95,10 +105,18 @@ export const storageService = {
   },
   clearSearchHistory: (): void => safeSet(KEYS.SEARCH_HISTORY, []),
 
-  getPreferences: (): UserPreferences => ({
-    ...DEFAULT_PREFS,
-    ...safeGet<Partial<UserPreferences>>(KEYS.PREFS, {}),
-  }),
+  getPreferences: (): UserPreferences => {
+    const saved = safeGet<Partial<UserPreferences>>(KEYS.PREFS, {});
+    return {
+      ...DEFAULT_PREFS,
+      ...saved,
+      visualExperience: {
+        ...DEFAULT_VISUAL_EXPERIENCE,
+        ...(saved.visualExperience || {}),
+      },
+    };
+  },
+  getDefaultVisualExperience: (): VisualExperienceSettings => ({ ...DEFAULT_VISUAL_EXPERIENCE }),
   setPreferences: (prefs: UserPreferences) => {
     safeSet(KEYS.PREFS, prefs);
     try {

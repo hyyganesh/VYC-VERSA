@@ -19,6 +19,7 @@ import {
 import { ToolIcon } from '../components/ToolIcon';
 import { MonoButtonPrimary, MonoButtonSecondary, MonoInputClass, MonoSurface } from '../components/ToolShell';
 import { UniversalSearch } from '../components/UniversalSearch';
+import { VisualExperienceEntryCard, VisualExperiencePanel } from '../components/VisualExperienceSection';
 import { CATEGORY_MAP, TOOL_CATEGORIES, TOOL_MAP, TOOLS_REGISTRY } from '../registry/toolsRegistry';
 import { notify } from '../services/notifications';
 import { downloadText, storageService } from '../services/storage';
@@ -648,6 +649,12 @@ interface ProfileViewProps {
   prefs: UserPreferences;
   favoriteCount: number;
   historyCount: number;
+  isVisualExperienceOpen: boolean;
+  isPreviewFavorite: boolean;
+  onSetVisualExperienceOpen: (open: boolean) => void;
+  onTogglePreviewFavorite: () => void;
+  onOpenSearch: () => void;
+  onOpenImageLab: () => void;
   onUpdatePrefs: (next: UserPreferences) => void;
   onWipeData: () => void;
 }
@@ -656,10 +663,37 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   prefs,
   favoriteCount,
   historyCount,
+  isVisualExperienceOpen,
+  isPreviewFavorite,
+  onSetVisualExperienceOpen,
+  onTogglePreviewFavorite,
+  onOpenSearch,
+  onOpenImageLab,
   onUpdatePrefs,
   onWipeData,
 }) => {
   const [confirmWipe, setConfirmWipe] = useState(false);
+
+  if (isVisualExperienceOpen) {
+    return (
+      <VisualExperiencePanel
+        settings={prefs.visualExperience}
+        theme={prefs.theme}
+        isPreviewFavorite={isPreviewFavorite}
+        onUpdate={(visualExperience) => onUpdatePrefs({ ...prefs, visualExperience })}
+        onBack={() => onSetVisualExperienceOpen(false)}
+        onTogglePreviewFavorite={onTogglePreviewFavorite}
+        onOpenSearch={onOpenSearch}
+        onOpenImageLab={onOpenImageLab}
+        onToggleTheme={() =>
+          onUpdatePrefs({
+            ...prefs,
+            theme: prefs.theme === 'dark' ? 'light' : 'dark',
+          })
+        }
+      />
+    );
+  }
 
   return (
     <div className="max-w-3xl mx-auto space-y-6 pb-28">
@@ -669,6 +703,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           Manage appearance and local storage privacy.
         </p>
       </div>
+
+      {/* Visual Experience Settings Section */}
+      <VisualExperienceEntryCard
+        settings={prefs.visualExperience}
+        onOpen={() => onSetVisualExperienceOpen(true)}
+      />
 
       {/* Appearance & Privacy */}
       <div className={`${MonoSurface} divide-y divide-black/10 dark:divide-white/10`}>

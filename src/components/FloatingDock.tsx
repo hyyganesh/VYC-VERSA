@@ -47,6 +47,7 @@ interface FloatingDockProps {
   activeTab: NavTab;
   activeToolId: string | null;
   isDrawerOpen: boolean;
+  animationsEnabled?: boolean;
   onToggleDrawer: (open: boolean) => void;
   onSelectTab: (tab: NavTab) => void;
   onOpenTool: (toolId: string) => void;
@@ -83,6 +84,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
   activeTab,
   activeToolId,
   isDrawerOpen,
+  animationsEnabled = true,
   onToggleDrawer,
   onSelectTab,
   onOpenTool,
@@ -90,6 +92,10 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
 }) => {
   const [isFlashing, setIsFlashing] = useState(false);
   const flashTimerRef = useRef<number | null>(null);
+  const morphTransition = animationsEnabled ? MORPH_SPRING : { duration: 0 };
+  const bounceTransition = animationsEnabled ? BOUNCE_SPRING : { duration: 0 };
+  const tapMotion = animationsEnabled ? { scale: 0.8 } : undefined;
+  const hoverMotion = animationsEnabled ? { scale: 1.09 } : undefined;
 
   useEffect(() => {
     return () => {
@@ -107,9 +113,11 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
   }, [isDrawerOpen, onToggleDrawer]);
 
   const triggerFlashAndToggle = () => {
-    setIsFlashing(true);
-    if (flashTimerRef.current !== null) window.clearTimeout(flashTimerRef.current);
-    flashTimerRef.current = window.setTimeout(() => setIsFlashing(false), 210);
+    if (animationsEnabled) {
+      setIsFlashing(true);
+      if (flashTimerRef.current !== null) window.clearTimeout(flashTimerRef.current);
+      flashTimerRef.current = window.setTimeout(() => setIsFlashing(false), 210);
+    }
     onToggleDrawer(!isDrawerOpen);
   };
 
@@ -150,7 +158,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
               height: isDrawerOpen ? 276 : 58,
               borderRadius: isDrawerOpen ? 28 : 29,
             }}
-            transition={MORPH_SPRING}
+            transition={morphTransition}
             style={{ transformOrigin: 'bottom right', willChange: 'height, border-radius' }}
             className="vyc-spatial-dock relative flex-1 overflow-hidden"
           >
@@ -168,7 +176,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
                   ? { opacity: 0, scale: 0.9, y: 8, pointerEvents: 'none' as const }
                   : { opacity: 1, scale: 1, y: 0, pointerEvents: 'auto' as const }
               }
-              transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+              transition={animationsEnabled ? { duration: 0.14, ease: [0.22, 1, 0.36, 1] } : { duration: 0 }}
               aria-label="Primary navigation"
               aria-hidden={isDrawerOpen}
               className="absolute inset-x-0 bottom-0 h-[58px] px-2.5 grid grid-cols-4 items-center gap-1"
@@ -180,16 +188,16 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
                   <motion.button
                     key={tab.id}
                     type="button"
-                    whileHover={{ scale: 1.09 }}
-                    whileTap={{ scale: 0.8 }}
-                    transition={BOUNCE_SPRING}
+                    whileHover={hoverMotion}
+                    whileTap={tapMotion}
+                    transition={bounceTransition}
                     onClick={() => onSelectTab(tab.id)}
                     aria-label={tab.label}
                     aria-current={isActive ? 'page' : undefined}
                     title={tab.label}
                     className={`relative min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white transition-colors duration-150 ${
                       isActive
-                        ? 'bg-black/14 dark:bg-white/18 text-black dark:text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.34)]'
+                        ? 'vyc-dock-tab-active text-black dark:text-white'
                         : 'text-neutral-500 dark:text-neutral-400 hover:text-black dark:hover:text-white'
                     }`}
                   >
@@ -207,7 +215,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
                   ? { opacity: 1, scale: 1, y: 0, pointerEvents: 'auto' as const }
                   : { opacity: 0, scale: 0.9, y: 16, pointerEvents: 'none' as const }
               }
-              transition={MORPH_SPRING}
+              transition={morphTransition}
               role="menu"
               aria-label="Quick launch tools and categories"
               aria-hidden={!isDrawerOpen}
@@ -227,12 +235,16 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
                           ? { opacity: 1, scale: 1, y: 0 }
                           : { opacity: 0, scale: 0.78, y: 12 }
                       }
-                      transition={{
-                        ...BOUNCE_SPRING,
-                        delay: isDrawerOpen ? Math.min(index * 0.012, 0.1) : 0,
-                      }}
-                      whileHover={{ scale: 1.07, y: -2 }}
-                      whileTap={{ scale: 0.84 }}
+                      transition={
+                        animationsEnabled
+                          ? {
+                              ...BOUNCE_SPRING,
+                              delay: isDrawerOpen ? Math.min(index * 0.012, 0.1) : 0,
+                            }
+                          : { duration: 0 }
+                      }
+                      whileHover={animationsEnabled ? { scale: 1.07, y: -2 } : undefined}
+                      whileTap={animationsEnabled ? { scale: 0.84 } : undefined}
                       onClick={() => handleShortcutClick(tile)}
                       className="group flex flex-col items-center justify-center gap-1.5 py-1 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
                     >
@@ -252,19 +264,19 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
           {/* Right Spatial Circular Glass Toggle (+ morphs into X with frosted tap flash & elastic bounce) */}
           <motion.button
             type="button"
-            data-flashing={isFlashing}
-            whileHover={{ scale: 1.07 }}
-            whileTap={{ scale: 0.82 }}
-            animate={{ scale: isFlashing ? 1.06 : 1 }}
-            transition={BOUNCE_SPRING}
+            data-flashing={animationsEnabled && isFlashing}
+            whileHover={animationsEnabled ? { scale: 1.07 } : undefined}
+            whileTap={animationsEnabled ? { scale: 0.82 } : undefined}
+            animate={animationsEnabled ? { scale: isFlashing ? 1.06 : 1 } : { scale: 1 }}
+            transition={bounceTransition}
             onClick={triggerFlashAndToggle}
             aria-label={isDrawerOpen ? 'Close quick launch menu' : 'Open quick launch menu'}
             aria-expanded={isDrawerOpen}
             className="vyc-spatial-toggle relative shrink-0 w-[58px] h-[58px] rounded-full flex items-center justify-center text-black dark:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
           >
             <motion.span
-              animate={{ rotate: isDrawerOpen ? 90 : 0, scale: isFlashing ? 1.1 : 1 }}
-              transition={BOUNCE_SPRING}
+              animate={animationsEnabled ? { rotate: isDrawerOpen ? 90 : 0, scale: isFlashing ? 1.1 : 1 } : { rotate: 0, scale: 1 }}
+              transition={bounceTransition}
               className="relative z-10 flex items-center justify-center"
             >
               {isDrawerOpen ? (

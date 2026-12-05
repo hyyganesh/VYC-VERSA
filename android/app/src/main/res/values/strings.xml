@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Vyc Versa</string>
+    <string name="title_activity_main">Vyc Versa</string>
+    <string name="package_name">com.vycversa.app</string>
+    <string name="custom_url_scheme">com.vycversa.app</string>
+</resources>

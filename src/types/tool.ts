@@ -48,12 +48,23 @@ export interface HistoryEntry {
 
 export type FontPreset = 'modern' | 'system' | 'editorial' | 'geometric' | 'mono';
 
+export type VisualPreset = 'realistic' | 'natural' | 'soft';
+
+export interface VisualExperienceSettings {
+  floatingControlsEnabled: boolean;
+  preset: VisualPreset;
+  transparency: number; // 15 to 90 (%)
+  blurIntensity: number; // 0 to 36 (px)
+  animationsEnabled: boolean;
+}
+
 export interface UserPreferences {
   theme: 'dark' | 'light';
   fontFamily: FontPreset;
   haptics: boolean;
   saveHistory: boolean;
   compactCards: boolean;
+  visualExperience: VisualExperienceSettings;
 }
 
 export interface TodoItem {
