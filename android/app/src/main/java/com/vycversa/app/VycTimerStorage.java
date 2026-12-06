@@ -90,9 +90,10 @@ public final class VycTimerStorage {
             JSONObject obj = map.optJSONObject(key);
             if (obj == null) continue;
             String status = obj.optString("status", "");
+            String type = obj.optString("type", "timer");
             if ("running".equals(status)) {
                 long endTs = obj.optLong("endTimestamp", 0L);
-                if (endTs > 0 && endTs <= now) {
+                if (!"stopwatch".equals(type) && endTs > 0 && endTs <= now) {
                     try {
                         obj.put("status", "completed");
                         obj.put("remainingMs", 0L);
@@ -137,8 +138,9 @@ public final class VycTimerStorage {
             JSONObject obj = map.optJSONObject(key);
             if (obj == null) continue;
             if ("running".equals(obj.optString("status"))) {
+                String type = obj.optString("type", "timer");
                 long endTs = obj.optLong("endTimestamp", 0L);
-                if (endTs > 0 && endTs <= now) {
+                if (!"stopwatch".equals(type) && endTs > 0 && endTs <= now) {
                     try {
                         obj.put("status", "completed");
                         obj.put("remainingMs", 0L);
@@ -185,6 +187,7 @@ public final class VycTimerStorage {
             caps.put("osVersion", Build.VERSION.RELEASE != null ? Build.VERSION.RELEASE : "Unknown");
             caps.put("sdkInt", Build.VERSION.SDK_INT);
             caps.put("isVivo", isVivo);
+            caps.put("supportsOriginIsland", isVivo);
             caps.put("supportsLiveUpdates", supportsLiveUpdates);
             caps.put("supportsFloatingOverlay", true);
             caps.put("overlayGranted", overlayGranted);
@@ -192,11 +195,13 @@ public final class VycTimerStorage {
             caps.put("notificationsGranted", notificationsGranted);
             caps.put(
                 "activeMode",
-                supportsLiveUpdates
-                    ? "android-live-updates"
-                    : (isOverlayEnabled(context) && overlayGranted
-                        ? "external-floating-island"
-                        : "ongoing-chronometer-notification")
+                isVivo
+                    ? "vivo-origin-island"
+                    : supportsLiveUpdates
+                        ? "android-live-updates"
+                        : (isOverlayEnabled(context) && overlayGranted
+                            ? "external-floating-island"
+                            : "ongoing-chronometer-notification")
             );
         } catch (Exception ignored) {
         }
@@ -218,7 +223,7 @@ public final class VycTimerStorage {
         List<JSONObject> active = getActiveTimers(context);
         long now = System.currentTimeMillis();
         for (JSONObject obj : active) {
-            if ("running".equals(obj.optString("status"))) {
+            if ("running".equals(obj.optString("status")) && !"stopwatch".equals(obj.optString("type"))) {
                 String id = obj.optString("id", "");
                 String title = obj.optString("title", "Timer Completed!");
                 String toolId = obj.optString("toolId", "countdown-timer");

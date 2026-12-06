@@ -1,7 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 
-export const APP_VERSION = '2.2.1';
-export const APP_BUILD_CODE = 5;
+export const APP_VERSION = '2.2.2';
+export const APP_BUILD_CODE = 6;
 export const SUPPORT_EMAIL = 'vycversa07@gmail.com';
 
 // Secure server endpoint for feedback submission (no credentials or API keys stored client-side).

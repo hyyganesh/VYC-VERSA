@@ -143,8 +143,27 @@ async function runTests() {
   assert.equal(popped.shouldConfirmExit, true);
   assert.equal(popped.nextStack.length, 1);
 
+  // Stopwatch count-up activity tests
+  const sw = activityManager.startStopwatch({
+    id: 'test-stopwatch',
+    taskName: 'Stopwatch',
+    toolId: 'stopwatch',
+    elapsedMs: 5000,
+  });
+  assert.equal(sw.type, 'stopwatch');
+  assert.equal(sw.status, 'running');
+  activityManager.pauseActivity('test-stopwatch');
+  snap = activityManager.getSnapshot();
+  assert.equal(snap.activities.find((a) => a.id === 'test-stopwatch')?.status, 'paused');
+  activityManager.resumeActivity('test-stopwatch');
+  snap = activityManager.getSnapshot();
+  assert.equal(snap.activities.find((a) => a.id === 'test-stopwatch')?.status, 'running');
+  activityManager.stopActivity('test-stopwatch');
+  snap = activityManager.getSnapshot();
+  assert.equal(snap.activities.some((a) => a.id === 'test-stopwatch'), false);
+
   activityManager.clearTestReset();
-  console.log('All VycVersa v2.2.1 navigation, activity & feedback tests passed.');
+  console.log('All VycVersa v2.2.2 navigation, activity & feedback tests passed.');
 }
 
 void runTests().catch((err) => {

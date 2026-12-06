@@ -2,6 +2,14 @@
 
 All notable changes to **VycVersa** will be documented in this file.
 
+## [v2.2.2] - 2026-12-06
+
+### New Features
+- **Vivo Origin Island Integration (`com.vycversa.app`)**: Added dedicated OriginOS (`com.vivo.musicwidgetmix`) integration via `VycOriginIslandBridge` and `VycOriginIslandBrowserService` (`com.vivo.musicwidgetmix.support.service`) without adding music playback or modifying the package ID.
+- Supported VycVersa live tools on Vivo Origin Island & lock-screen card: **Countdown Timer**, **Pomodoro Focus**, **Stopwatch** (count-up laps & live elapsed tracking), and **Background Conversion / Download Progress** (`VycBackgroundTaskService`).
+- Added `android.permission.POST_PROMOTED_NOTIFICATIONS` alongside Android 16+ Live Updates promotion and OriginOS `vivomusicmix.extra.lrc_change` live status line resends (`4_000ms`) with direct Pause/Resume/Stop controls.
+- Auto-tucks the in-app Vertical Mini Bar (`FloatingGlassToolbar`) to the right edge automatically when a timer reaches completion (`00:00`), and displays a dedicated **Back (`←`)** header on Level-2 Category screens.
+
 ## [v2.2.1] - 2026-12-06
 
 ### New Features

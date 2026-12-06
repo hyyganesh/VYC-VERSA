@@ -25,37 +25,55 @@ public class VycTimerActionReceiver extends BroadcastReceiver {
         }
 
         long now = System.currentTimeMillis();
+        String type = timer.optString("type", "timer");
+        boolean isStopwatch = "stopwatch".equals(type);
         try {
             if (ACTION_PAUSE.equals(action)) {
-                long endTs = timer.optLong("endTimestamp", now);
-                long rem = Math.max(0L, endTs - now);
-                timer.put("status", "paused");
-                timer.put("remainingMs", rem);
-                timer.put("endTimestamp", 0L);
+                if (isStopwatch) {
+                    long startTs = timer.optLong("startTimestamp", now);
+                    long elapsed = Math.max(0L, now - startTs);
+                    timer.put("status", "paused");
+                    timer.put("remainingMs", elapsed);
+                } else {
+                    long endTs = timer.optLong("endTimestamp", now);
+                    long rem = Math.max(0L, endTs - now);
+                    timer.put("status", "paused");
+                    timer.put("remainingMs", rem);
+                    timer.put("endTimestamp", 0L);
+                    VycNotificationHelper.cancelScheduledNotification(context, "timer:" + timerId);
+                }
                 VycTimerStorage.upsertTimer(context, timer);
-                VycNotificationHelper.cancelScheduledNotification(context, "timer:" + timerId);
             } else if (ACTION_RESUME.equals(action)) {
-                long rem = Math.max(1000L, timer.optLong("remainingMs", 0L));
-                long endTs = now + rem;
-                timer.put("status", "running");
-                timer.put("endTimestamp", endTs);
+                if (isStopwatch) {
+                    long pausedElapsed = Math.max(0L, timer.optLong("remainingMs", 0L));
+                    timer.put("status", "running");
+                    timer.put("startTimestamp", now - pausedElapsed);
+                    timer.put("endTimestamp", 0L);
+                } else {
+                    long rem = Math.max(1000L, timer.optLong("remainingMs", 0L));
+                    long endTs = now + rem;
+                    timer.put("status", "running");
+                    timer.put("endTimestamp", endTs);
+                    VycNotificationHelper.scheduleNotification(
+                        context,
+                        "timer:" + timerId,
+                        "Timer Completed!",
+                        "Your timer has finished. Tap to open Vyc Versa.",
+                        endTs,
+                        false,
+                        timer.optString("title", "Timer"),
+                        "timers",
+                        timer.optString("toolId", "countdown-timer")
+                    );
+                }
                 VycTimerStorage.upsertTimer(context, timer);
-                VycNotificationHelper.scheduleNotification(
-                    context,
-                    "timer:" + timerId,
-                    "Timer Completed!",
-                    "Your timer has finished. Tap to open Vyc Versa.",
-                    endTs,
-                    false,
-                    timer.optString("title", "Timer"),
-                    "timers",
-                    timer.optString("toolId", "countdown-timer")
-                );
             } else if (ACTION_STOP.equals(action)) {
                 timer.put("status", "stopped");
                 timer.put("endTimestamp", 0L);
                 VycTimerStorage.upsertTimer(context, timer);
-                VycNotificationHelper.cancelScheduledNotification(context, "timer:" + timerId);
+                if (!isStopwatch) {
+                    VycNotificationHelper.cancelScheduledNotification(context, "timer:" + timerId);
+                }
             }
         } catch (Exception ignored) {
         }

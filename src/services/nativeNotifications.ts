@@ -27,6 +27,7 @@ export interface LiveIslandCapabilities {
   osVersion?: string;
   sdkInt?: number;
   isVivo?: boolean;
+  supportsOriginIsland?: boolean;
   supportsLiveUpdates: boolean;
   supportsFloatingOverlay: boolean;
   supportsIosLiveActivities?: boolean;
@@ -34,6 +35,7 @@ export interface LiveIslandCapabilities {
   overlayEnabled: boolean;
   notificationsGranted: boolean;
   activeMode:
+    | 'vivo-origin-island'
     | 'android-live-updates'
     | 'external-floating-island'
     | 'ongoing-chronometer-notification'

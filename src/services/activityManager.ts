@@ -5,7 +5,7 @@ import {
   scheduleTimerCompletionNotification,
 } from './notifications';
 
-export type ActivityType = 'timer' | 'pomodoro' | 'conversion' | 'download' | 'session';
+export type ActivityType = 'timer' | 'pomodoro' | 'stopwatch' | 'conversion' | 'download' | 'session';
 export type ActivityStatus = 'running' | 'paused' | 'completed' | 'stopped';
 
 export interface ManagedActivity {
@@ -78,6 +78,12 @@ export function formatActivityMs(ms: number): string {
 }
 
 export function computeRemainingMs(activity: ManagedActivity, now = Date.now()): number {
+  if (activity.type === 'stopwatch') {
+    if (activity.status === 'running') {
+      return Math.max(0, now - activity.startTimestamp);
+    }
+    return Math.max(0, activity.remainingMs);
+  }
   if (activity.status === 'running' && activity.endTimestamp !== null) {
     return Math.max(0, activity.endTimestamp - now);
   }
@@ -122,7 +128,7 @@ function pushPrevious(entry: ManagedActivity): void {
 }
 
 function syncSingleNativeTimer(activity: ManagedActivity): void {
-  if (activity.type !== 'timer' && activity.type !== 'pomodoro') return;
+  if (activity.type !== 'timer' && activity.type !== 'pomodoro' && activity.type !== 'stopwatch') return;
   void nativeNotifications.syncTimerActivity({
     id: activity.id,
     title: activity.taskName,
@@ -281,13 +287,39 @@ export const activityManager = {
     return record;
   },
 
+  startStopwatch(options: {
+    id: string;
+    taskName: string;
+    toolId: string;
+    elapsedMs?: number;
+  }): ManagedActivity {
+    const now = Date.now();
+    const initialElapsed = Math.max(0, options.elapsedMs ?? 0);
+    const record: ManagedActivity = {
+      id: options.id,
+      taskName: options.taskName,
+      type: 'stopwatch',
+      toolId: options.toolId,
+      startTimestamp: now - initialElapsed,
+      endTimestamp: null,
+      durationMs: initialElapsed,
+      remainingMs: initialElapsed,
+      status: 'running',
+    };
+    activities = [record, ...activities.filter((a) => a.id !== options.id)];
+    selectedActivityId = record.id;
+    syncSingleNativeTimer(record);
+    persistAndEmit();
+    return record;
+  },
+
   pauseActivity(id: string): void {
     const now = Date.now();
     const existing = activities.find((a) => a.id === id);
     if (!existing || existing.status !== 'running') return;
 
     const rem = computeRemainingMs(existing, now);
-    if (rem <= 0) {
+    if (existing.type !== 'stopwatch' && rem <= 0) {
       completeActivityInternal(id, now);
       return;
     }
@@ -300,7 +332,9 @@ export const activityManager = {
     };
     activities = activities.map((a) => (a.id === id ? updated : a));
     syncSingleNativeTimer(updated);
-    void cancelBackgroundNotification(`timer:${id}`);
+    if (existing.type !== 'stopwatch') {
+      void cancelBackgroundNotification(`timer:${id}`);
+    }
     persistAndEmit();
   },
 
@@ -308,6 +342,22 @@ export const activityManager = {
     const now = Date.now();
     const existing = activities.find((a) => a.id === id);
     if (!existing || existing.status !== 'paused') return;
+
+    if (existing.type === 'stopwatch') {
+      const pausedElapsed = Math.max(0, existing.remainingMs);
+      const updated: ManagedActivity = {
+        ...existing,
+        status: 'running',
+        startTimestamp: now - pausedElapsed,
+        endTimestamp: null,
+        remainingMs: pausedElapsed,
+      };
+      activities = activities.map((a) => (a.id === id ? updated : a));
+      selectedActivityId = id;
+      syncSingleNativeTimer(updated);
+      persistAndEmit();
+      return;
+    }
 
     const rem = Math.max(1000, existing.remainingMs);
     const updated: ManagedActivity = {
@@ -342,7 +392,10 @@ export const activityManager = {
       remainingMs: rem,
       endTimestamp: null,
       completedAt: now,
-      previousValueSummary: `${existing.taskName} · ${formatActivityMs(existing.durationMs - rem)} elapsed`,
+      previousValueSummary:
+        existing.type === 'stopwatch'
+          ? `${existing.taskName} · ${formatActivityMs(rem)} elapsed`
+          : `${existing.taskName} · ${formatActivityMs(existing.durationMs - rem)} elapsed`,
     };
 
     activities = activities.filter((a) => a.id !== id);
@@ -351,7 +404,9 @@ export const activityManager = {
       selectedActivityId = activities[0]?.id ?? null;
     }
     syncSingleNativeTimer(stoppedRecord);
-    void cancelBackgroundNotification(`timer:${id}`);
+    if (existing.type !== 'stopwatch') {
+      void cancelBackgroundNotification(`timer:${id}`);
+    }
     persistAndEmit();
   },
 
@@ -403,13 +458,25 @@ export const activityManager = {
         const mapped: ManagedActivity = {
           id: nt.id,
           taskName: nt.title,
-          type: nt.type === 'pomodoro' ? 'pomodoro' : 'timer',
+          type:
+            nt.type === 'pomodoro'
+              ? 'pomodoro'
+              : nt.type === 'stopwatch'
+                ? 'stopwatch'
+                : 'timer',
           toolId: nt.toolId || 'countdown-timer',
           startTimestamp: nt.startTimestamp,
-          endTimestamp: nt.status === 'running' ? nt.endTimestamp : null,
+          endTimestamp:
+            nt.type === 'stopwatch'
+              ? null
+              : nt.status === 'running'
+                ? nt.endTimestamp
+                : null,
           durationMs: nt.durationMs,
           remainingMs:
-            nt.status === 'running' ? Math.max(0, nt.endTimestamp - now) : nt.remainingMs,
+            nt.type === 'stopwatch'
+              ? (nt.status === 'running' ? Math.max(0, now - nt.startTimestamp) : nt.remainingMs)
+              : (nt.status === 'running' ? Math.max(0, nt.endTimestamp - now) : nt.remainingMs),
           status: nt.status,
         };
         if (idx >= 0) {

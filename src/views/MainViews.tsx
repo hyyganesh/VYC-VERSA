@@ -948,13 +948,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <p className="mt-1.5 text-[11px] font-mono text-neutral-500 dark:text-neutral-400">
                 Detected OS: {islandCaps.manufacturer}
                 {islandCaps.sdkInt ? ` (Android API ${islandCaps.sdkInt})` : ''} · Mode:{' '}
-                {islandCaps.activeMode === 'android-live-updates'
-                  ? 'Android Live Updates'
-                  : islandCaps.activeMode === 'external-floating-island'
-                    ? 'External Floating Capsule'
-                    : islandCaps.activeMode === 'ios-live-activities'
-                      ? 'iOS Live Activities'
-                      : 'Ongoing Timer Notification'}
+                {islandCaps.activeMode === 'vivo-origin-island'
+                  ? 'Vivo Origin Island (com.vycversa.app)'
+                  : islandCaps.activeMode === 'android-live-updates'
+                    ? 'Android Live Updates'
+                    : islandCaps.activeMode === 'external-floating-island'
+                      ? 'External Floating Capsule'
+                      : islandCaps.activeMode === 'ios-live-activities'
+                        ? 'iOS Live Activities'
+                        : 'Ongoing Timer Notification'}
               </p>
             )}
           </div>

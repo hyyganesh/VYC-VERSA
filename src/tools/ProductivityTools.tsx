@@ -35,12 +35,27 @@ export function formatStopwatch(ms: number): string {
   return hr > 0 ? `${pad(hr)}:${pad(min)}:${pad(sec)}.${pad(cs)}` : `${pad(min)}:${pad(sec)}.${pad(cs)}`;
 }
 
+const STOPWATCH_ACTIVITY_ID = 'stopwatch-main';
+
 const StopwatchTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
   const [elapsed, setElapsed] = useState(0);
   const [running, setRunning] = useState(false);
   const [laps, setLaps] = useState<Array<{ num: number; total: number; split: number }>>([]);
   const startRef = useRef(0);
   const rafRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const syncFromSnap = (snap: ActivitySnapshot) => {
+      const act = snap.activities.find((a) => a.id === STOPWATCH_ACTIVITY_ID);
+      if (!act) {
+        setRunning(false);
+        return;
+      }
+      setRunning(act.status === 'running');
+      setElapsed(act.remainingMs);
+    };
+    return activityManager.subscribe(syncFromSnap);
+  }, []);
 
   useEffect(() => {
     if (!running) return;
@@ -60,7 +75,28 @@ const StopwatchTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
     setLaps((prev) => [{ num: prev.length + 1, total: elapsed, split: elapsed - prevTotal }, ...prev]);
   };
 
+  const toggleRun = () => {
+    if (running) {
+      activityManager.pauseActivity(STOPWATCH_ACTIVITY_ID);
+      setRunning(false);
+      return;
+    }
+    const existing = activityManager.getSnapshot().activities.find((a) => a.id === STOPWATCH_ACTIVITY_ID);
+    if (existing?.status === 'paused') {
+      activityManager.resumeActivity(STOPWATCH_ACTIVITY_ID);
+    } else {
+      activityManager.startStopwatch({
+        id: STOPWATCH_ACTIVITY_ID,
+        taskName: 'Stopwatch',
+        toolId: 'stopwatch',
+        elapsedMs: elapsed,
+      });
+    }
+    setRunning(true);
+  };
+
   const reset = () => {
+    activityManager.stopActivity(STOPWATCH_ACTIVITY_ID);
     setRunning(false);
     setElapsed(0);
     setLaps([]);
@@ -75,7 +111,7 @@ const StopwatchTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
       </div>
 
       <div className="flex flex-wrap justify-center gap-3">
-        <button type="button" onClick={() => setRunning((r) => !r)} className={MonoButtonPrimary}>
+        <button type="button" onClick={toggleRun} className={MonoButtonPrimary}>
           {running ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
           <span>{running ? 'Pause' : elapsed > 0 ? 'Resume' : 'Start'}</span>
         </button>
