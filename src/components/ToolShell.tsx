@@ -1,7 +1,22 @@
 import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowLeft, Bookmark, Check, Copy, RotateCcw, Share2, WifiOff } from 'lucide-react';
+import {
+  ArrowLeft,
+  Bookmark,
+  Check,
+  CheckCircle2,
+  ChevronRight,
+  Copy,
+  ExternalLink,
+  FileText,
+  Loader2,
+  RotateCcw,
+  Share2,
+  WifiOff,
+} from 'lucide-react';
 import { CATEGORY_MAP } from '../registry/toolsRegistry';
+import { nativeNotifications } from '../services/nativeNotifications';
+import { ToolLevelStage, ToolResultSummary } from '../services/navigationStack';
 import { notify } from '../services/notifications';
 import { copyToClipboard, shareContent } from '../services/storage';
 import { ToolDefinition, VisualExperienceSettings, VisualPreset } from '../types/tool';
@@ -12,6 +27,10 @@ interface ToolShellProps {
   tool: ToolDefinition;
   isFavorite: boolean;
   isOnline: boolean;
+  stage?: ToolLevelStage;
+  processingTitle?: string;
+  processingMessage?: string;
+  resultSummary?: ToolResultSummary;
   onBack: () => void;
   onToggleFavorite: (toolId: string) => void;
   visualSettings?: VisualExperienceSettings;
@@ -30,6 +49,10 @@ export const ToolShell: React.FC<ToolShellProps> = ({
   tool,
   isFavorite,
   isOnline,
+  stage = 'input',
+  processingTitle,
+  processingMessage,
+  resultSummary,
   onBack,
   onToggleFavorite,
   visualSettings,
@@ -43,9 +66,36 @@ export const ToolShell: React.FC<ToolShellProps> = ({
 }) => {
   const category = CATEGORY_MAP[tool.category];
   const showFloatingToolbar = Boolean(visualSettings?.floatingControlsEnabled);
+  const animated = Boolean(visualSettings?.animationsEnabled ?? true);
+  const levelLabel =
+    stage === 'processing'
+      ? 'Level 5 · Processing'
+      : stage === 'result'
+        ? 'Level 6 · Result'
+        : 'Level 3–4 · Input & Config';
 
   return (
     <div className={`max-w-4xl mx-auto ${showFloatingToolbar ? 'pb-40' : 'pb-28'}`}>
+      {/* Hierarchical Level Breadcrumb */}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-neutral-500 dark:text-neutral-400">
+        <div className="flex items-center gap-1 min-w-0 truncate">
+          <span>Home</span>
+          <ChevronRight className="w-3 h-3 shrink-0" />
+          <span className="truncate">{category?.shortName || category?.name}</span>
+          <ChevronRight className="w-3 h-3 shrink-0" />
+          <span className="text-black dark:text-white font-semibold truncate">{tool.name}</span>
+          {stage !== 'input' && (
+            <>
+              <ChevronRight className="w-3 h-3 shrink-0" />
+              <span className="text-black dark:text-white font-semibold capitalize">{stage}</span>
+            </>
+          )}
+        </div>
+        <span className="px-2 py-0.5 rounded-full bg-black/5 dark:bg-white/10 shrink-0">
+          {levelLabel}
+        </span>
+      </div>
+
       <div className="flex items-start justify-between gap-4 pb-6 border-b border-black/10 dark:border-white/10">
         <div className="flex items-start gap-3 min-w-0">
           <motion.button
@@ -107,7 +157,118 @@ export const ToolShell: React.FC<ToolShellProps> = ({
         </div>
       )}
 
-      <div className="mt-6">{children}</div>
+      <AnimatePresence mode="wait">
+        {stage === 'processing' && (
+          <motion.div
+            key="tool-stage-processing"
+            initial={animated ? { opacity: 0, x: 18 } : { opacity: 1 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={animated ? { opacity: 0, x: -16 } : { opacity: 0 }}
+            transition={animated ? { duration: 0.18 } : { duration: 0 }}
+            className="mt-6 rounded-2xl border border-black/12 dark:border-white/15 bg-neutral-50/90 dark:bg-neutral-950/90 p-6 sm:p-8 text-center space-y-5"
+          >
+            <div className="w-14 h-14 mx-auto rounded-2xl vyc-spatial-tile flex items-center justify-center">
+              <Loader2 className="w-7 h-7 animate-spin text-black dark:text-white" />
+            </div>
+            <div className="space-y-1.5">
+              <div className="text-[11px] font-mono uppercase tracking-wider text-neutral-500">
+                Processing Task
+              </div>
+              <h2 className="text-xl font-bold text-black dark:text-white">
+                {processingTitle || `Processing ${tool.name}...`}
+              </h2>
+              <p className="text-sm text-neutral-600 dark:text-neutral-400 max-w-md mx-auto">
+                {processingMessage || 'Working locally on your device. Press Back anytime to return to inputs safely.'}
+              </p>
+            </div>
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={onBack}
+                className="vyc-bounce inline-flex items-center justify-center gap-2 min-h-[42px] px-4 py-2 rounded-xl border border-black/15 dark:border-white/15 text-xs font-semibold text-black dark:text-white"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>Back to {tool.name}</span>
+              </button>
+            </div>
+          </motion.div>
+        )}
+
+        {stage === 'result' && resultSummary && (
+          <motion.div
+            key="tool-stage-result"
+            initial={animated ? { opacity: 0, x: 18 } : { opacity: 1 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={animated ? { opacity: 0, x: -16 } : { opacity: 0 }}
+            transition={animated ? { duration: 0.18 } : { duration: 0 }}
+            className="mt-6 rounded-2xl border border-black/12 dark:border-white/15 bg-neutral-50/90 dark:bg-neutral-950/90 p-6 sm:p-8 space-y-5"
+          >
+            <div className="flex items-start gap-3.5">
+              <div className="w-12 h-12 rounded-2xl bg-black text-white dark:bg-white dark:text-black flex items-center justify-center shrink-0">
+                <CheckCircle2 className="w-6 h-6" />
+              </div>
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="text-[11px] font-mono uppercase tracking-wider text-neutral-500">
+                  Completed Result
+                </div>
+                <h2 className="text-xl font-bold text-black dark:text-white">
+                  {resultSummary.title}
+                </h2>
+                <p className="text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                  {resultSummary.message}
+                </p>
+              </div>
+            </div>
+
+            {(resultSummary.fileName || resultSummary.displayPath || resultSummary.summary) && (
+              <div className="rounded-xl border border-black/10 dark:border-white/12 bg-white/80 dark:bg-black/40 p-4 flex items-center gap-3">
+                <FileText className="w-5 h-5 shrink-0 text-black dark:text-white" />
+                <div className="min-w-0 flex-1">
+                  {resultSummary.fileName && (
+                    <div className="text-sm font-semibold text-black dark:text-white truncate">
+                      {resultSummary.fileName}
+                    </div>
+                  )}
+                  <div className="text-xs font-mono text-neutral-500 truncate">
+                    {[resultSummary.sizeLabel, resultSummary.displayPath, resultSummary.summary]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={onBack}
+                className="vyc-bounce inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl bg-black text-white dark:bg-white dark:text-black text-sm font-semibold"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>Back to {tool.name}</span>
+              </button>
+
+              {resultSummary.fileUri && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    void nativeNotifications.openDownloadedFile(
+                      resultSummary.fileUri,
+                      resultSummary.fileMime
+                    )
+                  }
+                  className="vyc-bounce inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl border border-black/15 dark:border-white/15 text-sm font-medium text-black dark:text-white"
+                >
+                  <ExternalLink className="w-4 h-4" />
+                  <span>Open File</span>
+                </button>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <div className={stage === 'input' ? 'mt-6' : 'hidden'}>{children}</div>
 
       <AnimatePresence>
         {showFloatingToolbar && visualSettings && (

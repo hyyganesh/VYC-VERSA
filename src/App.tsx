@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
+import { AnimatePresence, motion } from 'motion/react';
 import { Bell, Moon, Sun, User, WifiOff } from 'lucide-react';
 import { ExitConfirmModal } from './components/ExitConfirmModal';
 import { FloatingDock } from './components/FloatingDock';
@@ -11,14 +12,25 @@ import { SWIPE_TABS, SwipeTabPager } from './components/SwipeTabPager';
 import { ToolErrorBoundary } from './components/ToolErrorBoundary';
 import { ToolShell } from './components/ToolShell';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
-import { getToolById } from './registry/toolsRegistry';
+import { CATEGORY_MAP, getToolById } from './registry/toolsRegistry';
 import {
   AppScreenRoute,
+  buildDeepLinkStack,
+  deriveExploreCategory,
+  deserializeNavStack,
+  ExploreCategoryFilter,
+  INITIAL_NAV_STACK,
+  NAV_STACK_STORAGE_KEY,
   NavigationProvider,
+  popAppRoute,
+  pushAppRoute,
   routeKey,
-  routesEqual,
+  serializeNavStack,
   SubBackHandler,
   SwipeNavTab,
+  ToolLevelStage,
+  ToolResultSummary,
+  transitionToolStage,
 } from './services/navigationStack';
 import {
   initRealtimeNotificationBridge,
@@ -26,20 +38,31 @@ import {
   setActiveToolContext,
   subscribeNotificationFeed,
   subscribeNotificationTap,
+  subscribeToolLifecycle,
 } from './services/notifications';
 import { nativeNotifications } from './services/nativeNotifications';
 import { storageService } from './services/storage';
 import { applyGlobalVisualTheme, VISUAL_PRESETS } from './services/visualPresets';
 import { ToolRenderer } from './tools/ToolRenderer';
-import { HistoryEntry, NavTab, ToolCategoryId, ToolDefinition, UserPreferences, VisualPreset } from './types/tool';
+import { HistoryEntry, NavTab, ToolDefinition, UserPreferences, VisualPreset } from './types/tool';
 import { ExploreView, FavoritesView, HistoryView, HomeView, ProfileView } from './views/MainViews';
 
-const INITIAL_STACK: AppScreenRoute[] = [{ kind: 'tab', tab: 'home' }];
+function readInitialNavStack(): AppScreenRoute[] {
+  if (typeof window === 'undefined') return INITIAL_NAV_STACK;
+  const raw =
+    window.sessionStorage?.getItem(NAV_STACK_STORAGE_KEY) ||
+    window.localStorage?.getItem(NAV_STACK_STORAGE_KEY);
+  return deserializeNavStack(
+    raw,
+    (id) => Boolean(getToolById(id)),
+    (cat) => Boolean(CATEGORY_MAP[cat as keyof typeof CATEGORY_MAP])
+  );
+}
 
 export default function App() {
   const isOnline = useOnlineStatus();
-  const [navStack, setNavStack] = useState<AppScreenRoute[]>(INITIAL_STACK);
-  const [selectedCategory, setSelectedCategory] = useState<ToolCategoryId | 'all'>('all');
+  const [navStack, setNavStack] = useState<AppScreenRoute[]>(readInitialNavStack);
+  const selectedCategory = useMemo(() => deriveExploreCategory(navStack), [navStack]);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isQuickSearchOpen, setIsQuickSearchOpen] = useState(false);
   const [isNotificationCenterOpen, setIsNotificationCenterOpen] = useState(false);
@@ -64,10 +87,37 @@ export default function App() {
   isExitDialogOpenRef.current = isExitDialogOpen;
 
   const overlayScrollRef = useRef<HTMLDivElement | null>(null);
+  const profileOverlayScrollRef = useRef<HTMLDivElement | null>(null);
   const scrollPositionsRef = useRef<Map<string, number>>(new Map());
   const subBackHandlersRef = useRef<Array<{ id: string; handler: SubBackHandler }>>([]);
   const lastBackTimeRef = useRef<number>(0);
   const prevOnlineRef = useRef<boolean>(isOnline);
+
+  useEffect(() => {
+    const serialized = serializeNavStack(navStack);
+    try {
+      window.sessionStorage?.setItem(NAV_STACK_STORAGE_KEY, serialized);
+      window.localStorage?.setItem(NAV_STACK_STORAGE_KEY, serialized);
+    } catch {
+      // Ignore storage quota restrictions
+    }
+  }, [navStack]);
+
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        try {
+          const serialized = serializeNavStack(navStackRef.current);
+          window.sessionStorage?.setItem(NAV_STACK_STORAGE_KEY, serialized);
+          window.localStorage?.setItem(NAV_STACK_STORAGE_KEY, serialized);
+        } catch {
+          // Ignore storage quota restrictions
+        }
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
 
   useEffect(() => {
     const unsubFeed = subscribeNotificationFeed((items) => setUnreadNotifCount(items.length));
@@ -91,11 +141,19 @@ export default function App() {
     });
   }, [isOnline]);
 
-  const currentRoute = navStack[navStack.length - 1] ?? INITIAL_STACK[0];
+  const currentRoute = navStack[navStack.length - 1] ?? INITIAL_NAV_STACK[0];
+  const mountedToolRoute = useMemo<Extract<AppScreenRoute, { kind: 'tool' }> | null>(() => {
+    for (let i = navStack.length - 1; i >= 0; i--) {
+      const r = navStack[i];
+      if (r.kind === 'tool') return r;
+    }
+    return null;
+  }, [navStack]);
   const activeToolId = currentRoute.kind === 'tool' ? currentRoute.toolId : null;
   useEffect(() => {
     setActiveToolContext(activeToolId);
   }, [activeToolId]);
+  const isProfileRoute = currentRoute.kind === 'profile';
   const isVisualExperienceOpen =
     currentRoute.kind === 'profile' && currentRoute.subView === 'visual-experience';
 
@@ -113,7 +171,9 @@ export default function App() {
   const saveCurrentOverlayScroll = useCallback((stack: AppScreenRoute[]) => {
     const top = stack[stack.length - 1];
     if (!top || top.kind === 'tab') return;
-    const scrollTop = overlayScrollRef.current?.scrollTop ?? 0;
+    const container =
+      top.kind === 'profile' ? profileOverlayScrollRef.current : overlayScrollRef.current;
+    const scrollTop = container?.scrollTop ?? 0;
     scrollPositionsRef.current.set(`${stack.length - 1}:${routeKey(top)}`, scrollTop);
   }, []);
 
@@ -121,21 +181,83 @@ export default function App() {
     if (route.kind === 'tab') return;
     const saved = scrollPositionsRef.current.get(`${index}:${routeKey(route)}`) ?? 0;
     requestAnimationFrame(() => {
-      overlayScrollRef.current?.scrollTo({ top: saved, behavior: 'auto' });
+      const container =
+        route.kind === 'profile' ? profileOverlayScrollRef.current : overlayScrollRef.current;
+      container?.scrollTo({ top: saved, behavior: 'auto' });
     });
   }, []);
 
   const pushRoute = useCallback(
     (nextRoute: AppScreenRoute) => {
       setNavStack((prev) => {
-        const top = prev[prev.length - 1];
-        if (routesEqual(top, nextRoute)) return prev;
+        const next = pushAppRoute(prev, nextRoute);
+        if (next === prev) return prev;
         saveCurrentOverlayScroll(prev);
-        return [...prev, nextRoute];
+        return next;
       });
     },
     [saveCurrentOverlayScroll]
   );
+
+  const setToolStage = useCallback(
+    (
+      stage: ToolLevelStage,
+      extra?: {
+        processingTitle?: string;
+        processingMessage?: string;
+        result?: ToolResultSummary;
+      }
+    ) => {
+      setNavStack((prev) => {
+        const top = prev[prev.length - 1];
+        if (!top || top.kind !== 'tool') return prev;
+        saveCurrentOverlayScroll(prev);
+        return transitionToolStage(prev, top.toolId, stage, extra);
+      });
+    },
+    [saveCurrentOverlayScroll]
+  );
+
+  useEffect(() => {
+    return subscribeToolLifecycle((event) => {
+      if (event.type === 'processing_start') {
+        setNavStack((prev) => {
+          const top = prev[prev.length - 1];
+          if (!top || top.kind !== 'tool' || top.toolId !== event.toolId) return prev;
+          saveCurrentOverlayScroll(prev);
+          return transitionToolStage(prev, event.toolId, 'processing', {
+            processingTitle: event.title,
+            processingMessage: event.message,
+          });
+        });
+        return;
+      }
+      if (event.type === 'result_ready') {
+        setNavStack((prev) => {
+          const top = prev[prev.length - 1];
+          if (!top || top.kind !== 'tool' || top.toolId !== event.toolId) return prev;
+          saveCurrentOverlayScroll(prev);
+          return transitionToolStage(prev, event.toolId, 'result', {
+            result: event.result,
+          });
+        });
+        return;
+      }
+      if (event.type === 'processing_end') {
+        setNavStack((prev) => {
+          const top = prev[prev.length - 1];
+          if (
+            top?.kind === 'tool' &&
+            top.toolId === event.toolId &&
+            top.stage === 'processing'
+          ) {
+            return popAppRoute(prev).nextStack;
+          }
+          return prev;
+        });
+      }
+    });
+  }, [saveCurrentOverlayScroll]);
 
   const registerSubBackHandler = useCallback((id: string, handler: SubBackHandler) => {
     subBackHandlersRef.current = [
@@ -178,14 +300,16 @@ export default function App() {
       }
 
       const stack = navStackRef.current;
-      if (stack.length > 1) {
-        const poppedIndex = stack.length - 1;
-        const poppedRoute = stack[poppedIndex];
-        scrollPositionsRef.current.delete(`${poppedIndex}:${routeKey(poppedRoute)}`);
-        const nextStack = stack.slice(0, -1);
-        const parentRoute = nextStack[nextStack.length - 1];
-        setNavStack(nextStack);
-        restoreOverlayScroll(parentRoute, nextStack.length - 1);
+      const popped = popAppRoute(stack);
+      if (!popped.shouldConfirmExit) {
+        if (popped.poppedRoute) {
+          scrollPositionsRef.current.delete(`${stack.length - 1}:${routeKey(popped.poppedRoute)}`);
+        }
+        const parentRoute = popped.nextStack[popped.nextStack.length - 1];
+        setNavStack(popped.nextStack);
+        if (parentRoute) {
+          restoreOverlayScroll(parentRoute, popped.nextStack.length - 1);
+        }
         return;
       }
 
@@ -242,7 +366,8 @@ export default function App() {
   }, [prefs]);
 
   const activeTool = activeToolId ? getToolById(activeToolId) : undefined;
-  const isOverlayOpen = Boolean(activeTool) || currentRoute.kind === 'profile';
+  const mountedTool = mountedToolRoute ? getToolById(mountedToolRoute.toolId) : undefined;
+  const isOverlayOpen = Boolean(activeTool) || isProfileRoute;
 
   const openTool = useCallback(
     (tool: ToolDefinition, fromQuery?: string) => {
@@ -253,7 +378,7 @@ export default function App() {
       if (fromQuery && fromQuery.trim()) {
         setRecentSearches(storageService.addSearchQuery(fromQuery));
       }
-      pushRoute({ kind: 'tool', toolId: tool.id });
+      pushRoute({ kind: 'tool', toolId: tool.id, stage: 'input' });
       requestAnimationFrame(() => {
         overlayScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
       });
@@ -269,22 +394,35 @@ export default function App() {
     [openTool]
   );
 
+  const openToolFromDeepLink = useCallback((toolId: string) => {
+    const tool = getToolById(toolId);
+    if (!tool) return;
+    setIsDrawerOpen(false);
+    setIsQuickSearchOpen(false);
+    setIsExitDialogOpen(false);
+    setRecentIds(storageService.addRecent(tool.id));
+    setNavStack((prev) => buildDeepLinkStack(prev, tool.id, tool.category));
+    requestAnimationFrame(() => {
+      overlayScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+    });
+  }, []);
+
   useEffect(() => {
     return subscribeNotificationTap((payload) => {
       if (payload.action === 'open_download') {
-        if (payload.toolId) openToolById(payload.toolId);
+        if (payload.toolId) openToolFromDeepLink(payload.toolId);
         void nativeNotifications.openDownloadedFile(payload.fileUri, payload.fileMime);
         return;
       }
       if (payload.action === 'open_tool' && payload.toolId) {
-        openToolById(payload.toolId);
+        openToolFromDeepLink(payload.toolId);
         return;
       }
       if (payload.action === 'open_notifications') {
         setIsNotificationCenterOpen(true);
       }
     });
-  }, [openToolById]);
+  }, [openToolFromDeepLink]);
 
   const toggleFavorite = useCallback((toolId: string) => {
     const toolName = getToolById(toolId)?.name ?? 'Tool';
@@ -326,7 +464,7 @@ export default function App() {
       if (tab === 'profile') {
         if (top?.kind === 'profile' && top.subView === 'main') {
           if (source === 'tap') {
-            overlayScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+            profileOverlayScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
           }
           return;
         }
@@ -336,7 +474,7 @@ export default function App() {
         }
         pushRoute({ kind: 'profile', subView: 'main' });
         requestAnimationFrame(() => {
-          overlayScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+          profileOverlayScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
         });
         return;
       }
@@ -350,7 +488,13 @@ export default function App() {
       }
 
       if (swipeTab === 'home') {
-        setNavStack(INITIAL_STACK);
+        setNavStack(INITIAL_NAV_STACK);
+        return;
+      }
+
+      if (swipeTab === 'explore') {
+        const currentExploreCat = deriveExploreCategory(navStackRef.current);
+        pushRoute({ kind: 'tab', tab: 'explore', category: currentExploreCat });
         return;
       }
 
@@ -365,7 +509,7 @@ export default function App() {
       if (open) {
         pushRoute({ kind: 'profile', subView: 'visual-experience' });
         requestAnimationFrame(() => {
-          overlayScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+          profileOverlayScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
         });
       } else {
         const top = navStackRef.current[navStackRef.current.length - 1];
@@ -433,12 +577,10 @@ export default function App() {
   }, []);
 
   const handleSelectCategory = useCallback(
-    (cat: ToolCategoryId) => {
-      setSelectedCategory(cat);
+    (cat: ExploreCategoryFilter) => {
       setIsDrawerOpen(false);
       setIsExitDialogOpen(false);
-      pushRoute({ kind: 'tab', tab: 'explore' });
-      setScrollToTopSignal({ tab: 'explore', nonce: Date.now() });
+      pushRoute({ kind: 'tab', tab: 'explore', category: cat });
     },
     [pushRoute]
   );
@@ -463,12 +605,12 @@ export default function App() {
     setRecentIds([]);
     setHistory([]);
     setRecentSearches([]);
-    setNavStack(INITIAL_STACK);
+    setNavStack(INITIAL_NAV_STACK);
   };
 
   const navContextValue = useMemo(
-    () => ({ registerSubBackHandler, goBack: () => goBack(false) }),
-    [registerSubBackHandler, goBack]
+    () => ({ registerSubBackHandler, goBack: () => goBack(false), setToolStage }),
+    [registerSubBackHandler, goBack, setToolStage]
   );
 
   return (
@@ -594,6 +736,7 @@ export default function App() {
             disabled={isOverlayOpen || isDrawerOpen}
             onChangeTab={handleSwipeChangeTab}
             scrollToTopSignal={scrollToTopSignal}
+            exploreRouteKey={`explore:${selectedCategory}`}
           >
             <HomeView
               searchQuery={searchQuery}
@@ -613,7 +756,9 @@ export default function App() {
             />
             <ExploreView
               selectedCategory={selectedCategory}
-              onSelectCategory={setSelectedCategory}
+              onSelectCategory={handleSelectCategory}
+              canGoBack={navStack.length > 1}
+              onBack={() => goBack(false)}
               favoriteIds={favoriteIds}
               onOpenTool={openTool}
               onToggleFavorite={toggleFavorite}
@@ -623,6 +768,8 @@ export default function App() {
               onOpenTool={openTool}
               onToggleFavorite={toggleFavorite}
               onGoExplore={() => handleSelectTab('explore')}
+              canGoBack={navStack.length > 1}
+              onBack={() => goBack(false)}
             />
             <HistoryView
               history={history}
@@ -632,23 +779,49 @@ export default function App() {
                 storageService.clearHistory();
                 setHistory([]);
               }}
+              canGoBack={navStack.length > 1}
+              onBack={() => goBack(false)}
             />
           </SwipeTabPager>
         </div>
 
-        {/* Active Tool or Profile Overlay (preserves all 4 tab screens & their scroll states underneath) */}
-        {isOverlayOpen && (
-          <div
-            ref={overlayScrollRef}
-            style={{ WebkitOverflowScrolling: 'touch' }}
-            className="absolute inset-0 z-10 overflow-y-auto overscroll-y-contain bg-white dark:bg-black"
-          >
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
-              {activeTool ? (
+        {/* Active Tool Level Overlay (stays mounted underneath Settings/Processing/Result so Back preserves inputs) */}
+        <AnimatePresence>
+          {mountedTool && mountedToolRoute && (
+            <motion.div
+              key={`tool-overlay-${mountedTool.id}`}
+              ref={overlayScrollRef}
+              aria-hidden={isProfileRoute}
+              initial={
+                prefs.visualExperience.animationsEnabled
+                  ? { opacity: 0, x: 24 }
+                  : { opacity: 1 }
+              }
+              animate={{ opacity: 1, x: 0 }}
+              exit={
+                prefs.visualExperience.animationsEnabled
+                  ? { opacity: 0, x: 20 }
+                  : { opacity: 0 }
+              }
+              transition={
+                prefs.visualExperience.animationsEnabled
+                  ? { type: 'spring', stiffness: 420, damping: 34 }
+                  : { duration: 0 }
+              }
+              style={{ WebkitOverflowScrolling: 'touch' }}
+              className={`absolute inset-0 z-10 overflow-y-auto overscroll-y-contain bg-white dark:bg-black ${
+                isProfileRoute ? 'invisible pointer-events-none' : ''
+              }`}
+            >
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
                 <ToolShell
-                  tool={activeTool}
-                  isFavorite={favoriteIds.includes(activeTool.id)}
+                  tool={mountedTool}
+                  isFavorite={favoriteIds.includes(mountedTool.id)}
                   isOnline={isOnline}
+                  stage={mountedToolRoute.stage ?? 'input'}
+                  processingTitle={mountedToolRoute.processingTitle}
+                  processingMessage={mountedToolRoute.processingMessage}
+                  resultSummary={mountedToolRoute.result}
                   onBack={handleCloseTool}
                   onToggleFavorite={toggleFavorite}
                   visualSettings={prefs.visualExperience}
@@ -659,16 +832,46 @@ export default function App() {
                   onOpenSearch={() => setIsQuickSearchOpen(true)}
                   onOpenImageLab={() => openToolById('image-cropper')}
                 >
-                  <ToolErrorBoundary key={activeTool.id} toolName={activeTool.name}>
+                  <ToolErrorBoundary key={mountedTool.id} toolName={mountedTool.name}>
                     <ToolRenderer
-                      key={activeTool.id}
-                      tool={activeTool}
+                      key={mountedTool.id}
+                      tool={mountedTool}
                       onLogHistory={handleLogHistory}
                       isOnline={isOnline}
                     />
                   </ToolErrorBoundary>
                 </ToolShell>
-              ) : (
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Profile / Settings Level Overlay */}
+        <AnimatePresence>
+          {isProfileRoute && (
+            <motion.div
+              key="profile-overlay"
+              ref={profileOverlayScrollRef}
+              initial={
+                prefs.visualExperience.animationsEnabled
+                  ? { opacity: 0, x: 24 }
+                  : { opacity: 1 }
+              }
+              animate={{ opacity: 1, x: 0 }}
+              exit={
+                prefs.visualExperience.animationsEnabled
+                  ? { opacity: 0, x: 20 }
+                  : { opacity: 0 }
+              }
+              transition={
+                prefs.visualExperience.animationsEnabled
+                  ? { type: 'spring', stiffness: 420, damping: 34 }
+                  : { duration: 0 }
+              }
+              style={{ WebkitOverflowScrolling: 'touch' }}
+              className="absolute inset-0 z-20 overflow-y-auto overscroll-y-contain bg-white dark:bg-black"
+            >
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
                 <ProfileView
                   prefs={prefs}
                   favoriteCount={favoriteIds.length}
@@ -681,11 +884,12 @@ export default function App() {
                   onOpenImageLab={() => openToolById('image-cropper')}
                   onUpdatePrefs={setPrefs}
                   onWipeData={handleWipeData}
+                  onBack={() => goBack(false)}
                 />
-              )}
-            </div>
-          </div>
-        )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </main>
 
       <QuickSearchModal

@@ -1,7 +1,7 @@
 {
-  "name": "react-example",
+  "name": "vyc-versa",
   "private": true,
-  "version": "0.0.0",
+  "version": "2.2.3",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
@@ -9,7 +9,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "test": "tsx src/services/__tests__/navigation.test.ts"
   },
   "dependencies": {
     "@capacitor/android": "^9.1.0",

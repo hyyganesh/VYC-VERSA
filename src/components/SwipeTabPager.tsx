@@ -9,6 +9,7 @@ interface SwipeTabPagerProps {
   disabled?: boolean;
   onChangeTab: (tab: NavTab) => void;
   scrollToTopSignal?: { tab: NavTab; nonce: number } | null;
+  exploreRouteKey?: string;
   children: React.ReactNode[];
 }
 
@@ -62,10 +63,13 @@ export const SwipeTabPager: React.FC<SwipeTabPagerProps> = ({
   disabled = false,
   onChangeTab,
   scrollToTopSignal,
+  exploreRouteKey,
   children,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const paneRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const exploreScrollMapRef = useRef<Map<string, number>>(new Map());
+  const prevExploreRouteKeyRef = useRef<string | undefined>(exploreRouteKey);
   const [containerWidth, setContainerWidth] = useState<number>(0);
 
   const tabIndex = SWIPE_TABS.indexOf(activeTab);
@@ -190,6 +194,21 @@ export const SwipeTabPager: React.FC<SwipeTabPagerProps> = ({
       pane.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }, [scrollToTopSignal]);
+
+  // Preserve and restore scroll position per Explore category route key
+  useLayoutEffect(() => {
+    const prevKey = prevExploreRouteKeyRef.current;
+    if (prevKey === exploreRouteKey) return;
+    const explorePane = paneRefs.current[SWIPE_TABS.indexOf('explore')];
+    if (explorePane && prevKey) {
+      exploreScrollMapRef.current.set(prevKey, explorePane.scrollTop);
+    }
+    prevExploreRouteKeyRef.current = exploreRouteKey;
+    if (explorePane && exploreRouteKey) {
+      const saved = exploreScrollMapRef.current.get(exploreRouteKey) ?? 0;
+      explorePane.scrollTo({ top: saved, behavior: 'auto' });
+    }
+  }, [exploreRouteKey]);
 
   // Core gesture handlers (native Touch for Android/iOS + Mouse drag for desktop)
   useEffect(() => {

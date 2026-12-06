@@ -75,6 +75,16 @@ export const FileArchiveToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHi
     }
   );
 
+  useSubBackHandler(
+    'file-doc-preview-back',
+    Boolean(docPreview),
+    () => {
+      if (!docPreview) return false;
+      setDocPreview(null);
+      return true;
+    }
+  );
+
   const handleSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const picked = Array.from(e.target.files || []);
     if (!picked.length) return;

@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowLeft,
   ArrowLeftRight,
   ArrowRight,
   Bookmark,
@@ -393,6 +394,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
 interface ExploreViewProps {
   selectedCategory: ToolCategoryId | 'all';
   onSelectCategory: (cat: ToolCategoryId | 'all') => void;
+  canGoBack?: boolean;
+  onBack?: () => void;
   favoriteIds: string[];
   onOpenTool: (tool: ToolDefinition) => void;
   onToggleFavorite: (id: string) => void;
@@ -401,14 +404,36 @@ interface ExploreViewProps {
 export const ExploreView: React.FC<ExploreViewProps> = ({
   selectedCategory,
   onSelectCategory,
+  canGoBack = false,
+  onBack,
   favoriteIds,
   onOpenTool,
   onToggleFavorite,
 }) => {
+  const categoryFilterStateRef = useRef<
+    Record<
+      string,
+      { filterText: string; browseMode: 'category' | 'az'; availability: 'all' | 'offline' | 'online' }
+    >
+  >({});
+  const prevCategoryRef = useRef<string>(selectedCategory);
   const [filterText, setFilterText] = useState('');
   const [browseMode, setBrowseMode] = useState<'category' | 'az'>('category');
   const [availability, setAvailability] = useState<'all' | 'offline' | 'online'>('all');
   const favSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
+  const activeCategoryMeta =
+    selectedCategory !== 'all' ? CATEGORY_MAP[selectedCategory] : undefined;
+
+  useEffect(() => {
+    const prevCat = prevCategoryRef.current;
+    if (prevCat === selectedCategory) return;
+    categoryFilterStateRef.current[prevCat] = { filterText, browseMode, availability };
+    prevCategoryRef.current = selectedCategory;
+    const restored = categoryFilterStateRef.current[selectedCategory];
+    setFilterText(restored?.filterText ?? '');
+    setBrowseMode(restored?.browseMode ?? 'category');
+    setAvailability(restored?.availability ?? 'all');
+  }, [selectedCategory, filterText, browseMode, availability]);
 
   const filteredTools = useMemo(() => {
     const q = filterText.trim().toLowerCase();
@@ -428,11 +453,32 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
   return (
     <div className="space-y-6 pb-28">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Explore All 130 Tools</h1>
-          <p className="mt-1 text-sm text-neutral-500">
-            Filter across all 13 categories, offline capability, or alphabetical order.
-          </p>
+        <div className="flex items-start gap-3 min-w-0">
+          {canGoBack && onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="Back to previous screen"
+              className="vyc-bounce vyc-spatial-tile min-h-[44px] min-w-[44px] shrink-0 rounded-xl flex items-center justify-center text-black dark:text-white hover:bg-black/10 dark:hover:bg-white/14 transition-colors mt-0.5"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+          )}
+          <div className="min-w-0">
+            {activeCategoryMeta && (
+              <div className="text-xs font-mono text-neutral-500 dark:text-neutral-400 mb-1">
+                Home · {activeCategoryMeta.name}
+              </div>
+            )}
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+              {activeCategoryMeta ? activeCategoryMeta.name : 'Explore All 130 Tools'}
+            </h1>
+            <p className="mt-1 text-sm text-neutral-500">
+              {activeCategoryMeta
+                ? `${activeCategoryMeta.count} tools in ${activeCategoryMeta.name}. Tap Back to return.`
+                : 'Filter across all 13 categories, offline capability, or alphabetical order.'}
+            </p>
+          </div>
         </div>
 
         <div className="flex items-center gap-2">
@@ -542,6 +588,8 @@ interface FavoritesViewProps {
   onOpenTool: (tool: ToolDefinition) => void;
   onToggleFavorite: (id: string) => void;
   onGoExplore: () => void;
+  canGoBack?: boolean;
+  onBack?: () => void;
 }
 
 export const FavoritesView: React.FC<FavoritesViewProps> = ({
@@ -549,14 +597,28 @@ export const FavoritesView: React.FC<FavoritesViewProps> = ({
   onOpenTool,
   onToggleFavorite,
   onGoExplore,
+  canGoBack = false,
+  onBack,
 }) => {
   const tools = favoriteIds.map((id) => TOOL_MAP[id]).filter(Boolean);
 
   return (
     <div className="space-y-6 pb-28">
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Favorites</h1>
-        <p className="mt-1 text-sm text-neutral-500">Your pinned shortcuts stored locally for instant access.</p>
+      <div className="flex items-start gap-3">
+        {canGoBack && onBack && (
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label="Back to previous screen"
+            className="vyc-bounce vyc-spatial-tile min-h-[44px] min-w-[44px] shrink-0 rounded-xl flex items-center justify-center text-black dark:text-white hover:bg-black/10 dark:hover:bg-white/14 transition-colors mt-0.5"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+        )}
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Favorites</h1>
+          <p className="mt-1 text-sm text-neutral-500">Your pinned shortcuts stored locally for instant access.</p>
+        </div>
       </div>
 
       {tools.length === 0 ? (
@@ -582,6 +644,8 @@ interface HistoryViewProps {
   onOpenToolById: (id: string) => void;
   onDeleteItem: (id: string) => void;
   onClearAll: () => void;
+  canGoBack?: boolean;
+  onBack?: () => void;
 }
 
 export const HistoryView: React.FC<HistoryViewProps> = ({
@@ -589,15 +653,29 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
   onOpenToolById,
   onDeleteItem,
   onClearAll,
+  canGoBack = false,
+  onBack,
 }) => {
   return (
     <div className="space-y-6 pb-28">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">History</h1>
-          <p className="mt-1 text-sm text-neutral-500">
-            Recent calculations and conversions. Sensitive passwords, tokens, and vault data are never recorded.
-          </p>
+        <div className="flex items-start gap-3">
+          {canGoBack && onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="Back to previous screen"
+              className="vyc-bounce vyc-spatial-tile min-h-[44px] min-w-[44px] shrink-0 rounded-xl flex items-center justify-center text-black dark:text-white hover:bg-black/10 dark:hover:bg-white/14 transition-colors mt-0.5"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+          )}
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">History</h1>
+            <p className="mt-1 text-sm text-neutral-500">
+              Recent calculations and conversions. Sensitive passwords, tokens, and vault data are never recorded.
+            </p>
+          </div>
         </div>
         {history.length > 0 && (
           <button type="button" onClick={onClearAll} className={MonoButtonSecondary}>
@@ -657,6 +735,7 @@ interface ProfileViewProps {
   onOpenImageLab: () => void;
   onUpdatePrefs: (next: UserPreferences) => void;
   onWipeData: () => void;
+  onBack?: () => void;
 }
 
 export const ProfileView: React.FC<ProfileViewProps> = ({
@@ -671,38 +750,50 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onOpenImageLab,
   onUpdatePrefs,
   onWipeData,
+  onBack,
 }) => {
   const [confirmWipe, setConfirmWipe] = useState(false);
 
-  if (isVisualExperienceOpen) {
-    return (
-      <VisualExperiencePanel
-        settings={prefs.visualExperience}
-        theme={prefs.theme}
-        isPreviewFavorite={isPreviewFavorite}
-        onUpdate={(visualExperience) => onUpdatePrefs({ ...prefs, visualExperience })}
-        onBack={() => onSetVisualExperienceOpen(false)}
-        onTogglePreviewFavorite={onTogglePreviewFavorite}
-        onOpenSearch={onOpenSearch}
-        onOpenImageLab={onOpenImageLab}
-        onToggleTheme={() =>
-          onUpdatePrefs({
-            ...prefs,
-            theme: prefs.theme === 'dark' ? 'light' : 'dark',
-          })
-        }
-      />
-    );
-  }
-
   return (
-    <div className="max-w-3xl mx-auto space-y-6 pb-28">
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Profile & Preferences</h1>
-        <p className="mt-1 text-sm text-neutral-500">
-          Manage appearance and local storage privacy.
-        </p>
-      </div>
+    <>
+      {isVisualExperienceOpen && (
+        <VisualExperiencePanel
+          settings={prefs.visualExperience}
+          theme={prefs.theme}
+          isPreviewFavorite={isPreviewFavorite}
+          onUpdate={(visualExperience) => onUpdatePrefs({ ...prefs, visualExperience })}
+          onBack={() => onSetVisualExperienceOpen(false)}
+          onTogglePreviewFavorite={onTogglePreviewFavorite}
+          onOpenSearch={onOpenSearch}
+          onOpenImageLab={onOpenImageLab}
+          onToggleTheme={() =>
+            onUpdatePrefs({
+              ...prefs,
+              theme: prefs.theme === 'dark' ? 'light' : 'dark',
+            })
+          }
+        />
+      )}
+
+      <div className={isVisualExperienceOpen ? 'hidden' : 'max-w-3xl mx-auto space-y-6 pb-28'}>
+        <div className="flex items-start gap-3">
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="Back to previous screen"
+              className="vyc-bounce vyc-spatial-tile min-h-[44px] min-w-[44px] shrink-0 rounded-xl flex items-center justify-center text-black dark:text-white hover:bg-black/10 dark:hover:bg-white/14 transition-colors mt-0.5"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+          )}
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Profile & Preferences</h1>
+            <p className="mt-1 text-sm text-neutral-500">
+              Manage appearance and local storage privacy.
+            </p>
+          </div>
+        </div>
 
       {/* Visual Experience Settings Section */}
       <VisualExperienceEntryCard
@@ -879,6 +970,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           )}
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 };

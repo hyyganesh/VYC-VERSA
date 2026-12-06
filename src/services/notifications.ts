@@ -5,6 +5,12 @@ import {
   NotificationSystemStatus,
   NotificationTapPayload,
 } from './nativeNotifications';
+import type { ToolResultSummary } from './navigationStack';
+
+export type ToolLifecycleEvent =
+  | { type: 'processing_start'; toolId: string; title: string; message: string }
+  | { type: 'processing_end'; toolId: string; failed?: boolean }
+  | { type: 'result_ready'; toolId: string; result: ToolResultSummary };
 
 export type NotificationType = 'success' | 'error' | 'info';
 
@@ -50,6 +56,7 @@ type Listener = (item: AppNotification) => void;
 type FeedListener = (items: AppNotification[]) => void;
 type StatusListener = (state: NotificationCenterState) => void;
 type TapListener = (payload: NotificationTapPayload) => void;
+type ToolLifecycleListener = (event: ToolLifecycleEvent) => void;
 
 const FEED_STORAGE_KEY = 'vyc_versa_notification_feed_v1';
 const PREFS_STORAGE_KEY = 'vyc_versa_notification_prefs_v1';
@@ -63,6 +70,7 @@ const listeners = new Set<Listener>();
 const feedListeners = new Set<FeedListener>();
 const statusListeners = new Set<StatusListener>();
 const tapListeners = new Set<TapListener>();
+const toolLifecycleListeners = new Set<ToolLifecycleListener>();
 
 function loadJson<T>(key: string, fallback: T): T {
   if (typeof window === 'undefined') return fallback;
@@ -150,6 +158,17 @@ function emitStatus(): void {
 
 function emitTap(payload: NotificationTapPayload): void {
   tapListeners.forEach((fn) => fn(payload));
+}
+
+function emitToolLifecycle(event: ToolLifecycleEvent): void {
+  toolLifecycleListeners.forEach((fn) => fn(event));
+}
+
+export function subscribeToolLifecycle(listener: ToolLifecycleListener): () => void {
+  toolLifecycleListeners.add(listener);
+  return () => {
+    toolLifecycleListeners.delete(listener);
+  };
 }
 
 function appendBackgroundRecords(records: DeliveredBackgroundNotification[]): void {
@@ -438,6 +457,19 @@ export function notifyConversionCompleted(options: {
     updatedAt: Date.now(),
   });
 
+  if (resolvedToolId) {
+    emitToolLifecycle({
+      type: 'result_ready',
+      toolId: resolvedToolId,
+      result: {
+        title: 'Conversion Completed!',
+        message: msg,
+        fileName: options.fileName,
+        summary: options.summary,
+      },
+    });
+  }
+
   return notify({
     type: 'success',
     title: 'Conversion Completed!',
@@ -478,6 +510,22 @@ export function notifyDownloadCompleted(options: {
     updatedAt: Date.now(),
   });
 
+  if (resolvedToolId) {
+    emitToolLifecycle({
+      type: 'result_ready',
+      toolId: resolvedToolId,
+      result: {
+        title: 'Download Complete!',
+        message: msg,
+        fileName: options.fileName,
+        fileUri: options.fileUri,
+        fileMime: options.fileMime,
+        sizeLabel: options.sizeLabel,
+        displayPath: options.displayPath,
+      },
+    });
+  }
+
   return notify({
     type: 'success',
     title: 'Download Complete!',
@@ -498,11 +546,22 @@ export async function runWithForegroundProgress<T>(
   message: string,
   task: () => Promise<T>
 ): Promise<T> {
+  const toolId = activeToolContextId;
+  if (toolId) {
+    emitToolLifecycle({ type: 'processing_start', toolId, title, message });
+  }
   await nativeNotifications.startForegroundTask(title, message, -1);
+  let failed = false;
   try {
     return await task();
+  } catch (err) {
+    failed = true;
+    throw err;
   } finally {
     await nativeNotifications.stopForegroundTask();
+    if (toolId) {
+      emitToolLifecycle({ type: 'processing_end', toolId, failed });
+    }
   }
 }
 
