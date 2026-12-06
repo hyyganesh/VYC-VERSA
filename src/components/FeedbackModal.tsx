@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { AlertCircle, CheckCircle2, Loader2, Mail, MessageSquare, Send, X } from 'lucide-react';
 import { APP_VERSION, SUPPORT_EMAIL } from '../services/appInfo';
@@ -27,30 +27,37 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const submittingRef = useRef(false);
 
   useSubBackHandler('feedback-support-modal', open, () => {
-    if (!submitting) onClose();
+    if (!submittingRef.current) onClose();
     return true;
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current) return;
+
     const clientErr = validateFeedbackInput(category, message);
     if (clientErr) {
       setErrorMsg(clientErr);
       return;
     }
 
+    submittingRef.current = true;
     setErrorMsg(null);
     setSubmitting(true);
-    const res = await submitFeedback(category, message);
-    setSubmitting(false);
-
-    if (res.ok) {
-      setSuccess(true);
-      setMessage('');
-    } else {
-      setErrorMsg(res.error || 'Could not submit feedback.');
+    try {
+      const res = await submitFeedback(category, message);
+      if (res.ok) {
+        setSuccess(true);
+        setMessage('');
+      } else {
+        setErrorMsg(res.error || 'Could not submit feedback.');
+      }
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
     }
   };
 

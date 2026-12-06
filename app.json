@@ -2,9 +2,9 @@
   "expo": {
     "name": "VycVersa",
     "slug": "vyc-versa",
-    "version": "2.2.1",
+    "version": "2.2.2",
     "android": {
-      "versionCode": 5,
+      "versionCode": 6,
       "package": "com.vycversa.app"
     },
     "extra": {

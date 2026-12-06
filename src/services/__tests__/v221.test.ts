@@ -11,17 +11,114 @@ import {
 
 async function runTests() {
   // 1. Feedback validation & payload tests
-  assert.equal(validateFeedbackInput('Bug Report', ''), 'Please enter your feedback message before submitting.');
-  assert.equal(validateFeedbackInput('Bug Report', 'hi'), 'Please write at least 5 characters so we can understand your feedback.');
+  assert.equal(validateFeedbackInput('Bug Report', '   '), 'Please enter your feedback message before submitting.');
+  assert.equal(validateFeedbackInput('Bug Report', 'hi'), 'Please write at least 3 characters so we can understand your feedback.');
   assert.equal(validateFeedbackInput('InvalidCategory', 'Testing feedback message'), 'Please select a valid feedback category.');
   assert.equal(validateFeedbackInput('Feature Request', 'Add dark glass preset shortcuts'), null);
 
   const payload = await buildFeedbackPayload('Feature Request', '  Love the mini island timer  ');
   assert.equal(payload.category, 'Feature Request');
   assert.equal(payload.message, 'Love the mini island timer');
+  assert.equal(payload.appName, 'Vyc Versa');
   assert.equal(payload.appVersion, APP_VERSION);
   assert.equal(payload.recipientEmail, SUPPORT_EMAIL);
+  assert.ok(payload.submissionId.length > 5);
   assert.ok(payload.submittedAt.length > 10);
+
+  // Backend Netlify Function handler verification (validation + fail-closed when unconfigured)
+  (globalThis as unknown as { Netlify?: unknown }).Netlify = {
+    env: { get: () => undefined },
+  };
+  const feedbackHandler = (await import('../../../netlify/functions/feedback.mts')).default;
+  const emptyResp = await feedbackHandler(
+    new Request('https://example.test/.netlify/functions/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ category: 'Bug Report', message: '   ' }),
+    })
+  );
+  assert.equal(emptyResp.status, 400);
+
+  const unconfiguredResp = await feedbackHandler(
+    new Request('https://example.test/.netlify/functions/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+  );
+  assert.equal(unconfiguredResp.status, 503);
+  const unconfiguredJson = (await unconfiguredResp.json()) as { ok: boolean };
+  assert.equal(unconfiguredJson.ok, false);
+
+  // Verify exact email format, Resend confirmation acceptance, duplicate rejection, and provider error handling
+  const origFetch = globalThis.fetch;
+  type CapturedEmail = { from?: string; to?: string[]; subject?: string; text?: string };
+  let capturedEmailBody: CapturedEmail | undefined;
+  let mockResendOk = true;
+  globalThis.fetch = (async (_url: string | URL | Request, init?: RequestInit) => {
+    capturedEmailBody = JSON.parse(String(init?.body || '{}')) as CapturedEmail;
+    if (mockResendOk) {
+      return new Response(JSON.stringify({ id: 'resend-msg-123' }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ message: 'Domain verification required' }), { status: 403 });
+  }) as typeof fetch;
+
+  (globalThis as unknown as { Netlify?: unknown }).Netlify = {
+    env: {
+      get: (k: string) => (k === 'RESEND_API_KEY' ? 're_test_key' : undefined),
+    },
+  };
+
+  try {
+    const okResp = await feedbackHandler(
+      new Request('https://example.test/.netlify/functions/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
+    );
+    assert.equal(okResp.status, 200);
+    const okJson = (await okResp.json()) as { ok: boolean; id?: string; deliveredTo?: string };
+    assert.equal(okJson.ok, true);
+    assert.equal(okJson.id, 'resend-msg-123');
+    assert.equal(okJson.deliveredTo, SUPPORT_EMAIL);
+    const sentEmail = capturedEmailBody as CapturedEmail | undefined;
+    assert.ok(sentEmail);
+    assert.equal(sentEmail.subject, 'Vyc Versa – New User Feedback');
+    assert.deepEqual(sentEmail.to, [SUPPORT_EMAIL]);
+    assert.ok(sentEmail.text?.includes('App: Vyc Versa'));
+    assert.ok(sentEmail.text?.includes(`Feedback: ${payload.message}`));
+    assert.ok(sentEmail.text?.includes(`Date: ${payload.submittedAt}`));
+    assert.ok(sentEmail.text?.includes(`App Version: ${payload.appVersion}`));
+    assert.ok(sentEmail.text?.includes('Device: '));
+    assert.ok(sentEmail.text?.includes('Operating System: '));
+
+    // Duplicate submission with same submissionId is blocked with 409
+    const dupResp = await feedbackHandler(
+      new Request('https://example.test/.netlify/functions/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
+    );
+    assert.equal(dupResp.status, 409);
+
+    // Provider error does not fake success
+    mockResendOk = false;
+    const errPayload = await buildFeedbackPayload('Bug Report', 'Another bug report test');
+    const errResp = await feedbackHandler(
+      new Request('https://example.test/.netlify/functions/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(errPayload),
+      })
+    );
+    assert.equal(errResp.status, 502);
+    const errJson = (await errResp.json()) as { ok: boolean };
+    assert.equal(errJson.ok, false);
+  } finally {
+    globalThis.fetch = origFetch;
+  }
 
   // 2. Centralized activity & timer lifecycle tests
   activityManager.clearTestReset();
@@ -142,6 +239,35 @@ async function runTests() {
   popped = popAppRoute(stack);
   assert.equal(popped.shouldConfirmExit, true);
   assert.equal(popped.nextStack.length, 1);
+
+  // Multi-level nested flow: Home -> Explore(All) -> Converters -> Temp Converter -> Settings -> Visual Experience
+  let nested = pushAppRoute(INITIAL_NAV_STACK, { kind: 'tab', tab: 'explore', category: 'all' });
+  nested = pushAppRoute(nested, { kind: 'tab', tab: 'explore', category: 'converters' });
+  nested = pushAppRoute(nested, { kind: 'tool', toolId: 'temp-converter' });
+  nested = pushAppRoute(nested, { kind: 'profile', subView: 'main' });
+  nested = pushAppRoute(nested, { kind: 'profile', subView: 'visual-experience' });
+  assert.equal(nested.length, 6);
+
+  // Back 1: Visual Experience -> Settings
+  popped = popAppRoute(nested);
+  nested = popped.nextStack;
+  assert.deepEqual(nested[nested.length - 1], { kind: 'profile', subView: 'main' });
+  // Back 2: Settings -> Temp Converter
+  popped = popAppRoute(nested);
+  nested = popped.nextStack;
+  assert.deepEqual(nested[nested.length - 1], { kind: 'tool', toolId: 'temp-converter' });
+  // Back 3: Temp Converter -> Converters
+  popped = popAppRoute(nested);
+  nested = popped.nextStack;
+  assert.deepEqual(nested[nested.length - 1], { kind: 'tab', tab: 'explore', category: 'converters' });
+  // Back 4: Converters -> Explore (All)
+  popped = popAppRoute(nested);
+  nested = popped.nextStack;
+  assert.deepEqual(nested[nested.length - 1], { kind: 'tab', tab: 'explore', category: 'all' });
+  // Back 5: Explore (All) -> Home
+  popped = popAppRoute(nested);
+  nested = popped.nextStack;
+  assert.deepEqual(nested[nested.length - 1], { kind: 'tab', tab: 'home' });
 
   // Stopwatch count-up activity tests
   const sw = activityManager.startStopwatch({

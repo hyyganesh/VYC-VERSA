@@ -19,8 +19,10 @@ export const FEEDBACK_CATEGORIES: FeedbackCategory[] = [
 export const FEEDBACK_MAX_LENGTH = 2000;
 
 export interface FeedbackSubmissionPayload {
+  submissionId: string;
   category: FeedbackCategory;
   message: string;
+  appName: string;
   appVersion: string;
   deviceInfo: DeviceInfoPayload;
   submittedAt: string;
@@ -29,7 +31,17 @@ export interface FeedbackSubmissionPayload {
 
 export interface FeedbackSubmitResult {
   ok: boolean;
+  deliveryId?: string;
   error?: string;
+}
+
+let activeInFlightSubmission = false;
+
+function createSubmissionId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `fb-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
 export function validateFeedbackInput(category: string, message: string): string | null {
@@ -40,8 +52,8 @@ export function validateFeedbackInput(category: string, message: string): string
   if (!trimmed) {
     return 'Please enter your feedback message before submitting.';
   }
-  if (trimmed.length < 5) {
-    return 'Please write at least 5 characters so we can understand your feedback.';
+  if (trimmed.length < 3) {
+    return 'Please write at least 3 characters so we can understand your feedback.';
   }
   if (trimmed.length > FEEDBACK_MAX_LENGTH) {
     return `Feedback must be ${FEEDBACK_MAX_LENGTH} characters or fewer.`;
@@ -55,8 +67,10 @@ export async function buildFeedbackPayload(
 ): Promise<FeedbackSubmissionPayload> {
   const deviceInfo = await nativeNotifications.getDeviceInfo();
   return {
+    submissionId: createSubmissionId(),
     category,
     message: message.trim(),
+    appName: 'Vyc Versa',
     appVersion: APP_VERSION,
     deviceInfo,
     submittedAt: new Date().toISOString(),
@@ -68,11 +82,19 @@ export async function submitFeedback(
   category: FeedbackCategory,
   message: string
 ): Promise<FeedbackSubmitResult> {
+  if (activeInFlightSubmission) {
+    return {
+      ok: false,
+      error: 'A feedback submission is already in progress. Please wait.',
+    };
+  }
+
   const validationError = validateFeedbackInput(category, message);
   if (validationError) {
     return { ok: false, error: validationError };
   }
 
+  activeInFlightSubmission = true;
   const payload = await buildFeedbackPayload(category, message);
   const endpoint = getFeedbackApiUrl();
 
@@ -88,6 +110,7 @@ export async function submitFeedback(
 
     const data = (await response.json().catch(() => null)) as {
       ok?: boolean;
+      id?: string;
       error?: string;
     } | null;
 
@@ -109,11 +132,13 @@ export async function submitFeedback(
       };
     }
 
-    return { ok: true };
+    return { ok: true, deliveryId: data.id };
   } catch {
     return {
       ok: false,
       error: `Network error while contacting feedback service. Check your connection or email ${SUPPORT_EMAIL}.`,
     };
+  } finally {
+    activeInFlightSubmission = false;
   }
 }

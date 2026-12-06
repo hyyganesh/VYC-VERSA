@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowLeftRight,
@@ -421,9 +421,27 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
   onOpenTool,
   onToggleFavorite,
 }) => {
+  const categoryFilterStateRef = useRef<
+    Record<
+      string,
+      { filterText: string; browseMode: 'category' | 'az'; availability: 'all' | 'offline' | 'online' }
+    >
+  >({});
+  const prevCategoryRef = useRef<string>(selectedCategory);
   const [filterText, setFilterText] = useState('');
   const [browseMode, setBrowseMode] = useState<'category' | 'az'>('category');
   const [availability, setAvailability] = useState<'all' | 'offline' | 'online'>('all');
+
+  useEffect(() => {
+    const prevCat = prevCategoryRef.current;
+    if (prevCat === selectedCategory) return;
+    categoryFilterStateRef.current[prevCat] = { filterText, browseMode, availability };
+    prevCategoryRef.current = selectedCategory;
+    const restored = categoryFilterStateRef.current[selectedCategory];
+    setFilterText(restored?.filterText ?? '');
+    setBrowseMode(restored?.browseMode ?? 'category');
+    setAvailability(restored?.availability ?? 'all');
+  }, [selectedCategory, filterText, browseMode, availability]);
   const favSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
   const activeCategoryMeta =
     selectedCategory !== 'all' ? CATEGORY_MAP[selectedCategory] : undefined;
@@ -696,6 +714,7 @@ interface ProfileViewProps {
   onOpenImageLab: () => void;
   onUpdatePrefs: (next: UserPreferences) => void;
   onWipeData: () => void;
+  onBack?: () => void;
 }
 
 export const ProfileView: React.FC<ProfileViewProps> = ({
@@ -710,6 +729,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onOpenImageLab,
   onUpdatePrefs,
   onWipeData,
+  onBack,
 }) => {
   const [confirmWipe, setConfirmWipe] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
@@ -727,35 +747,46 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     return () => window.removeEventListener('focus', onFocus);
   }, []);
 
-  if (isVisualExperienceOpen) {
-    return (
-      <VisualExperiencePanel
-        settings={prefs.visualExperience}
-        theme={prefs.theme}
-        isPreviewFavorite={isPreviewFavorite}
-        onUpdate={(visualExperience) => onUpdatePrefs({ ...prefs, visualExperience })}
-        onBack={() => onSetVisualExperienceOpen(false)}
-        onTogglePreviewFavorite={onTogglePreviewFavorite}
-        onOpenSearch={onOpenSearch}
-        onOpenImageLab={onOpenImageLab}
-        onToggleTheme={() =>
-          onUpdatePrefs({
-            ...prefs,
-            theme: prefs.theme === 'dark' ? 'light' : 'dark',
-          })
-        }
-      />
-    );
-  }
-
   return (
-    <div className="max-w-3xl mx-auto space-y-6 pb-28">
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Profile & Preferences</h1>
-        <p className="mt-1 text-sm text-neutral-500">
-          Manage appearance and local storage privacy.
-        </p>
-      </div>
+    <>
+      {isVisualExperienceOpen && (
+        <VisualExperiencePanel
+          settings={prefs.visualExperience}
+          theme={prefs.theme}
+          isPreviewFavorite={isPreviewFavorite}
+          onUpdate={(visualExperience) => onUpdatePrefs({ ...prefs, visualExperience })}
+          onBack={() => onSetVisualExperienceOpen(false)}
+          onTogglePreviewFavorite={onTogglePreviewFavorite}
+          onOpenSearch={onOpenSearch}
+          onOpenImageLab={onOpenImageLab}
+          onToggleTheme={() =>
+            onUpdatePrefs({
+              ...prefs,
+              theme: prefs.theme === 'dark' ? 'light' : 'dark',
+            })
+          }
+        />
+      )}
+
+      <div className={isVisualExperienceOpen ? 'hidden' : 'max-w-3xl mx-auto space-y-6 pb-28'}>
+        <div className="flex items-start gap-3">
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="Back"
+              className="vyc-bounce vyc-spatial-tile min-h-[44px] min-w-[44px] shrink-0 rounded-xl flex items-center justify-center text-black dark:text-white hover:bg-black/10 dark:hover:bg-white/14 transition-colors mt-0.5"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+          )}
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Profile & Preferences</h1>
+            <p className="mt-1 text-sm text-neutral-500">
+              Manage appearance and local storage privacy.
+            </p>
+          </div>
+        </div>
 
       {/* Visual Experience Settings Section */}
       <VisualExperienceEntryCard
@@ -1058,6 +1089,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         animationsEnabled={prefs.visualExperience.animationsEnabled}
         onClose={() => setFeedbackOpen(false)}
       />
-    </div>
+      </div>
+    </>
   );
 };

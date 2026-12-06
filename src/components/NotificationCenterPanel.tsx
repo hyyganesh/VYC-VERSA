@@ -197,6 +197,11 @@ export const NotificationCenterPanel: React.FC<NotificationCenterPanelProps> = (
     }
   }, [open]);
 
+  useSubBackHandler('notification-center-panel', open, () => {
+    onClose();
+    return true;
+  });
+
   const handleDismiss = useCallback((id: string, dir: number) => {
     setExitDirs((prev) => ({ ...prev, [id]: dir }));
     window.setTimeout(() => {
