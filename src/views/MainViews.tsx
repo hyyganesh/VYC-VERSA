@@ -27,7 +27,11 @@ import { UniversalSearch } from '../components/UniversalSearch';
 import { VisualExperienceEntryCard, VisualExperiencePanel } from '../components/VisualExperienceSection';
 import { CATEGORY_MAP, TOOL_CATEGORIES, TOOL_MAP, TOOLS_REGISTRY } from '../registry/toolsRegistry';
 import { APP_VERSION, SUPPORT_EMAIL } from '../services/appInfo';
-import { nativeNotifications, NotificationSystemStatus } from '../services/nativeNotifications';
+import {
+  LiveIslandCapabilities,
+  nativeNotifications,
+  NotificationSystemStatus,
+} from '../services/nativeNotifications';
 import { notify, refreshNotificationStatus, requestSystemNotificationPermission } from '../services/notifications';
 import { downloadText, storageService } from '../services/storage';
 import { FontPreset, HistoryEntry, ToolCategoryId, ToolDefinition, UserPreferences } from '../types/tool';
@@ -682,10 +686,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [confirmWipe, setConfirmWipe] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [sysStatus, setSysStatus] = useState<NotificationSystemStatus | null>(null);
+  const [islandCaps, setIslandCaps] = useState<LiveIslandCapabilities | null>(null);
 
   useEffect(() => {
     void nativeNotifications.getStatus().then(setSysStatus);
-    const onFocus = () => void nativeNotifications.getStatus().then(setSysStatus);
+    void nativeNotifications.getCapabilities().then(setIslandCaps);
+    const onFocus = () => {
+      void nativeNotifications.getStatus().then(setSysStatus);
+      void nativeNotifications.getCapabilities().then(setIslandCaps);
+    };
     window.addEventListener('focus', onFocus);
     return () => window.removeEventListener('focus', onFocus);
   }, []);
@@ -896,17 +905,30 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </div>
       </div>
 
-      {/* Background Island & Permissions */}
+      {/* External Background Mini Island & OS Timer Permissions */}
       <div className={`${MonoSurface} space-y-4`}>
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold flex items-center gap-2">
               <Layers className="w-4 h-4" />
-              <span>Universal Mini Island &amp; Background Timers</span>
+              <span>External Live Mini Island &amp; Background Timers</span>
             </h2>
             <p className="mt-1 text-xs text-neutral-500">
-              Keep active timers running in the background via persistent Android notifications and optional floating overlay where supported.
+              Runs strictly outside VycVersa when you minimize, switch apps, or lock your screen — via Android Live Updates, lock-screen chronometer notifications, or optional external floating capsule.
             </p>
+            {islandCaps && (
+              <p className="mt-1.5 text-[11px] font-mono text-neutral-500 dark:text-neutral-400">
+                Detected OS: {islandCaps.manufacturer}
+                {islandCaps.sdkInt ? ` (Android API ${islandCaps.sdkInt})` : ''} · Mode:{' '}
+                {islandCaps.activeMode === 'android-live-updates'
+                  ? 'Android Live Updates'
+                  : islandCaps.activeMode === 'external-floating-island'
+                    ? 'External Floating Capsule'
+                    : islandCaps.activeMode === 'ios-live-activities'
+                      ? 'iOS Live Activities'
+                      : 'Ongoing Timer Notification'}
+              </p>
+            )}
           </div>
           <span className="text-[11px] font-mono px-2.5 py-1 rounded-full bg-black/5 dark:bg-white/10">
             v{APP_VERSION}
@@ -939,15 +961,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   const next = !sysStatus.overlayEnabled;
                   await nativeNotifications.setOverlayEnabled(next);
                   setSysStatus(await nativeNotifications.getStatus());
+                  setIslandCaps(await nativeNotifications.getCapabilities());
                 }
               }}
               className={MonoButtonSecondary}
             >
               {!sysStatus.overlayPermission
-                ? 'Allow Floating Overlay'
+                ? 'Allow External Floating Capsule'
                 : sysStatus.overlayEnabled
-                  ? 'Floating Overlay: On'
-                  : 'Floating Overlay: Off'}
+                  ? 'External Capsule: On'
+                  : 'External Capsule: Off'}
             </button>
           )}
 

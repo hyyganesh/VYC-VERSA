@@ -10,15 +10,18 @@ import { QuickSearchModal } from './components/QuickSearchModal';
 import { SWIPE_TABS, SwipeTabPager } from './components/SwipeTabPager';
 import { ToolErrorBoundary } from './components/ToolErrorBoundary';
 import { ToolShell } from './components/ToolShell';
-import { VycMiniIsland } from './components/VycMiniIsland';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { getToolById } from './registry/toolsRegistry';
 import { initActivityManager } from './services/activityManager';
 import {
   AppScreenRoute,
+  deriveExploreCategory,
+  ExploreCategoryFilter,
+  INITIAL_NAV_STACK,
   NavigationProvider,
+  popAppRoute,
+  pushAppRoute,
   routeKey,
-  routesEqual,
   SubBackHandler,
   SwipeNavTab,
 } from './services/navigationStack';
@@ -36,12 +39,10 @@ import { ToolRenderer } from './tools/ToolRenderer';
 import { HistoryEntry, NavTab, ToolCategoryId, ToolDefinition, UserPreferences, VisualPreset } from './types/tool';
 import { ExploreView, FavoritesView, HistoryView, HomeView, ProfileView } from './views/MainViews';
 
-const INITIAL_STACK: AppScreenRoute[] = [{ kind: 'tab', tab: 'home' }];
-
 export default function App() {
   const isOnline = useOnlineStatus();
-  const [navStack, setNavStack] = useState<AppScreenRoute[]>(INITIAL_STACK);
-  const [selectedCategory, setSelectedCategory] = useState<ToolCategoryId | 'all'>('all');
+  const [navStack, setNavStack] = useState<AppScreenRoute[]>(INITIAL_NAV_STACK);
+  const selectedCategory = useMemo(() => deriveExploreCategory(navStack), [navStack]);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isQuickSearchOpen, setIsQuickSearchOpen] = useState(false);
   const [isNotificationCenterOpen, setIsNotificationCenterOpen] = useState(false);
@@ -95,7 +96,7 @@ export default function App() {
     });
   }, [isOnline]);
 
-  const currentRoute = navStack[navStack.length - 1] ?? INITIAL_STACK[0];
+  const currentRoute = navStack[navStack.length - 1] ?? INITIAL_NAV_STACK[0];
   const activeToolId = currentRoute.kind === 'tool' ? currentRoute.toolId : null;
   useEffect(() => {
     setActiveToolContext(activeToolId);
@@ -132,10 +133,10 @@ export default function App() {
   const pushRoute = useCallback(
     (nextRoute: AppScreenRoute) => {
       setNavStack((prev) => {
-        const top = prev[prev.length - 1];
-        if (routesEqual(top, nextRoute)) return prev;
+        const next = pushAppRoute(prev, nextRoute);
+        if (next === prev) return prev;
         saveCurrentOverlayScroll(prev);
-        return [...prev, nextRoute];
+        return next;
       });
     },
     [saveCurrentOverlayScroll]
@@ -182,14 +183,16 @@ export default function App() {
       }
 
       const stack = navStackRef.current;
-      if (stack.length > 1) {
-        const poppedIndex = stack.length - 1;
-        const poppedRoute = stack[poppedIndex];
-        scrollPositionsRef.current.delete(`${poppedIndex}:${routeKey(poppedRoute)}`);
-        const nextStack = stack.slice(0, -1);
-        const parentRoute = nextStack[nextStack.length - 1];
-        setNavStack(nextStack);
-        restoreOverlayScroll(parentRoute, nextStack.length - 1);
+      const popped = popAppRoute(stack);
+      if (!popped.shouldConfirmExit) {
+        if (popped.poppedRoute) {
+          scrollPositionsRef.current.delete(`${stack.length - 1}:${routeKey(popped.poppedRoute)}`);
+        }
+        const parentRoute = popped.nextStack[popped.nextStack.length - 1];
+        setNavStack(popped.nextStack);
+        if (parentRoute) {
+          restoreOverlayScroll(parentRoute, popped.nextStack.length - 1);
+        }
         return;
       }
 
@@ -354,7 +357,13 @@ export default function App() {
       }
 
       if (swipeTab === 'home') {
-        setNavStack(INITIAL_STACK);
+        setNavStack(INITIAL_NAV_STACK);
+        return;
+      }
+
+      if (swipeTab === 'explore') {
+        const currentExploreCat = deriveExploreCategory(navStackRef.current);
+        pushRoute({ kind: 'tab', tab: 'explore', category: currentExploreCat });
         return;
       }
 
@@ -437,11 +446,10 @@ export default function App() {
   }, []);
 
   const handleSelectCategory = useCallback(
-    (cat: ToolCategoryId) => {
-      setSelectedCategory(cat);
+    (cat: ExploreCategoryFilter) => {
       setIsDrawerOpen(false);
       setIsExitDialogOpen(false);
-      pushRoute({ kind: 'tab', tab: 'explore' });
+      pushRoute({ kind: 'tab', tab: 'explore', category: cat });
       setScrollToTopSignal({ tab: 'explore', nonce: Date.now() });
     },
     [pushRoute]
@@ -467,7 +475,7 @@ export default function App() {
     setRecentIds([]);
     setHistory([]);
     setRecentSearches([]);
-    setNavStack(INITIAL_STACK);
+    setNavStack(INITIAL_NAV_STACK);
   };
 
   const navContextValue = useMemo(
@@ -479,10 +487,6 @@ export default function App() {
     <NavigationProvider value={navContextValue}>
     <div className="h-dvh flex flex-col overflow-hidden bg-white text-black dark:bg-black dark:text-white transition-colors duration-150">
       <NotificationCenter animationsEnabled={prefs.visualExperience.animationsEnabled} />
-      <VycMiniIsland
-        animationsEnabled={prefs.visualExperience.animationsEnabled}
-        onOpenTool={openToolById}
-      />
       <NotificationCenterPanel
         open={isNotificationCenterOpen}
         animationsEnabled={prefs.visualExperience.animationsEnabled}
@@ -621,7 +625,7 @@ export default function App() {
             />
             <ExploreView
               selectedCategory={selectedCategory}
-              onSelectCategory={setSelectedCategory}
+              onSelectCategory={handleSelectCategory}
               favoriteIds={favoriteIds}
               onOpenTool={openTool}
               onToggleFavorite={toggleFavorite}

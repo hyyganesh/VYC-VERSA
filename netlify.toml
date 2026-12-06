@@ -4,6 +4,9 @@
   publish = "website/dist"
   command = "npx vite build --config website/vite.config.ts"
 
+[functions]
+  directory = "netlify/functions"
+
 [build.environment]
   NODE_VERSION = "22"
 

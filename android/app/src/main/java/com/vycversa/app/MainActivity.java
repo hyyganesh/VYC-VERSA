@@ -26,7 +26,40 @@ public class MainActivity extends BridgeActivity {
         if (this.bridge != null && this.bridge.getWebView() != null) {
             this.bridge.getWebView().addJavascriptInterface(new VycDownloadBridge(), "VycDownloadBridge");
         }
+        VycTimerStorage.setAppInForeground(this, true);
         VycNotificationsPlugin.handleNotificationIntent(getIntent());
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        VycTimerStorage.setAppInForeground(this, true);
+        VycTimerForegroundService.sync(this);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        VycTimerStorage.setAppInForeground(this, true);
+        VycTimerForegroundService.sync(this);
+    }
+
+    @Override
+    public void onStop() {
+        super.onStop();
+        if (!isChangingConfigurations()) {
+            VycTimerStorage.setAppInForeground(this, false);
+            VycTimerForegroundService.sync(this);
+        }
+    }
+
+    @Override
+    public void onDestroy() {
+        if (isFinishing()) {
+            VycTimerStorage.setAppInForeground(this, false);
+            VycTimerForegroundService.sync(this);
+        }
+        super.onDestroy();
     }
 
     @Override

@@ -91,11 +91,20 @@ export async function submitFeedback(
       error?: string;
     } | null;
 
-    if (!response.ok || !data?.ok) {
+    if (!data) {
+      return {
+        ok: false,
+        error: response.ok
+          ? `Feedback backend did not confirm delivery (site protection or unconfigured function). You can reach support at ${SUPPORT_EMAIL}.`
+          : `Unable to deliver feedback right now (HTTP ${response.status}). You can also contact ${SUPPORT_EMAIL}.`,
+      };
+    }
+
+    if (!response.ok || !data.ok) {
       return {
         ok: false,
         error:
-          data?.error ||
+          data.error ||
           `Unable to deliver feedback right now (HTTP ${response.status}). You can also contact ${SUPPORT_EMAIL}.`,
       };
     }

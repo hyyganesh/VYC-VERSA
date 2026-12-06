@@ -5,15 +5,14 @@ All notable changes to **VycVersa** will be documented in this file.
 ## [v2.2.1] - 2026-12-06
 
 ### New Features
-- Added Feedback & Support system at the bottom of Settings with categories (`General Feedback`, `Bug Report`, `Feature Request`, `UI/UX Suggestions`, `Other`), character-limited input, validation, loading/success/error states, and official support email `vycversa07@gmail.com`.
+- Added Feedback & Support system at the bottom of Settings with a top-right **Submit Feedback** action clear of bottom navigation bars, categories (`General Feedback`, `Bug Report`, `Feature Request`, `UI/UX Suggestions`, `Other`), character-limited input, validation, loading/success/error states, and official support email `vycversa07@gmail.com`.
 - Added secure server-side feedback email integration via Netlify Functions (`/.netlify/functions/feedback`) and local server `/api/feedback` keeping all email API credentials off client devices.
-- Introduced Universal **VycVersa Mini Island** (in-app Liquid Glass floating pill with tap-to-expand, multi-activity switcher, real-time countdown, pause/resume/stop, completion status, and task deep-linking).
-- Added persistent background timer functionality via Android `VycTimerForegroundService`, chronometer countdown notification with Pause/Resume/Stop actions, `AlarmManager` completion wakeups, reboot restoration (`VycBootReceiver`), and optional universal Floating Overlay Island (`SYSTEM_ALERT_WINDOW`) on supported Android devices.
+- Introduced **External OS-Level VycVersa Mini Island & Live Updates**: renders strictly outside VycVersa (via Android 16+ Live Updates `setRequestPromotedOngoing(true)` when supported, persistent Android chronometer countdown notifications with Pause/Resume/Stop actions, lock-screen visibility, `AlarmManager` completion wakeups, reboot restoration, and optional external `SYSTEM_ALERT_WINDOW` floating capsule that auto-hides whenever VycVersa returns to foreground), plus OS capability detection (`getCapabilities`).
 
 ### Improvements
 - Upgraded the Vertical Mini Bar (`FloatingGlassToolbar`) with live centralized activity indicators, current/previous timer values, multi-activity switching, and preserved activity history across screen navigation.
-- Unified timers (`CountdownTimerTool`, `PomodoroTool`), Mini Island, Vertical Mini Bar, and Android notifications under `activityManager` using wall-clock timestamp calculations instead of JS interval drift.
-- Enhanced Android compatibility and battery efficiency using native chronometer countdown notifications and on-demand foreground service lifecycle.
+- Unified timers (`CountdownTimerTool`, `PomodoroTool`) and Android live services under `activityManager` using wall-clock timestamp calculations instead of JS interval drift.
+- Fixed hierarchical navigation stack (`Home → Category → Tool`) so hardware/gesture/header Back unwinds step-by-step preserving category selection and scroll state instead of jumping unexpectedly.
 - Updated package and release references consistently to `v2.2.1` (`versionCode 5`).
 
 ### Bug Fixes

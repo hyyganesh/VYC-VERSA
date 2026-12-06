@@ -2,6 +2,7 @@ package com.vycversa.app;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.Build;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.util.ArrayList;
@@ -13,8 +14,26 @@ public final class VycTimerStorage {
     private static final String PREFS_TIMERS = "vyc_versa_bg_timers";
     private static final String KEY_TIMERS_MAP = "timers_json";
     private static final String KEY_OVERLAY_ENABLED = "overlay_enabled";
+    private static final String KEY_APP_FOREGROUND = "app_in_foreground";
+    private static volatile boolean sAppInForeground = false;
 
     private VycTimerStorage() {}
+
+    public static void setAppInForeground(Context context, boolean inForeground) {
+        sAppInForeground = inForeground;
+        if (context == null) return;
+        context.getSharedPreferences(PREFS_TIMERS, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_APP_FOREGROUND, inForeground)
+            .apply();
+    }
+
+    public static boolean isAppInForeground(Context context) {
+        if (sAppInForeground) return true;
+        if (context == null) return false;
+        return context.getSharedPreferences(PREFS_TIMERS, Context.MODE_PRIVATE)
+            .getBoolean(KEY_APP_FOREGROUND, false);
+    }
 
     public static synchronized JSONObject getAllMap(Context context) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS_TIMERS, Context.MODE_PRIVATE);
@@ -146,6 +165,42 @@ public final class VycTimerStorage {
     public static boolean isOverlayEnabled(Context context) {
         return context.getSharedPreferences(PREFS_TIMERS, Context.MODE_PRIVATE)
             .getBoolean(KEY_OVERLAY_ENABLED, false);
+    }
+
+    public static JSONObject getCapabilities(Context context) {
+        JSONObject caps = new JSONObject();
+        try {
+            String manufacturer = Build.MANUFACTURER != null ? Build.MANUFACTURER : "Android";
+            String brand = Build.BRAND != null ? Build.BRAND : manufacturer;
+            String mLower = (manufacturer + " " + brand).toLowerCase(Locale.US);
+            boolean isVivo = mLower.contains("vivo") || mLower.contains("iqoo");
+            boolean supportsLiveUpdates = Build.VERSION.SDK_INT >= 36;
+            boolean overlayGranted = VycOverlayIslandService.canDraw(context);
+            boolean notificationsGranted = VycNotificationHelper.hasPostPermission(context);
+
+            caps.put("platform", "android");
+            caps.put("manufacturer", manufacturer);
+            caps.put("brand", brand);
+            caps.put("model", Build.MODEL != null ? Build.MODEL : "Unknown");
+            caps.put("osVersion", Build.VERSION.RELEASE != null ? Build.VERSION.RELEASE : "Unknown");
+            caps.put("sdkInt", Build.VERSION.SDK_INT);
+            caps.put("isVivo", isVivo);
+            caps.put("supportsLiveUpdates", supportsLiveUpdates);
+            caps.put("supportsFloatingOverlay", true);
+            caps.put("overlayGranted", overlayGranted);
+            caps.put("overlayEnabled", isOverlayEnabled(context));
+            caps.put("notificationsGranted", notificationsGranted);
+            caps.put(
+                "activeMode",
+                supportsLiveUpdates
+                    ? "android-live-updates"
+                    : (isOverlayEnabled(context) && overlayGranted
+                        ? "external-floating-island"
+                        : "ongoing-chronometer-notification")
+            );
+        } catch (Exception ignored) {
+        }
+        return caps;
     }
 
     public static String formatRemaining(long ms) {

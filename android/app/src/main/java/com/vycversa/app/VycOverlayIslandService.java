@@ -48,7 +48,10 @@ public class VycOverlayIslandService extends Service {
     }
 
     public static void sync(Context context) {
-        if (context == null || !canDraw(context)) return;
+        if (context == null || !canDraw(context) || VycTimerStorage.isAppInForeground(context)) {
+            stop(context);
+            return;
+        }
         JSONObject primary = VycTimerStorage.pickPrimaryActive(context);
         if (primary == null) {
             stop(context);
@@ -77,7 +80,7 @@ public class VycOverlayIslandService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
-        if (!canDraw(this)) {
+        if (!canDraw(this) || VycTimerStorage.isAppInForeground(this)) {
             stopSelf();
             return;
         }
@@ -252,6 +255,10 @@ public class VycOverlayIslandService extends Service {
     }
 
     private void updateIslandView() {
+        if (VycTimerStorage.isAppInForeground(this)) {
+            stopSelf();
+            return;
+        }
         JSONObject primary = VycTimerStorage.pickPrimaryActive(this);
         if (primary == null) {
             stopSelf();

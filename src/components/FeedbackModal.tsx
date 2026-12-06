@@ -70,43 +70,66 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
           transition={{ duration: animationsEnabled ? 0.18 : 0 }}
           onClick={() => !submitting && resetAndClose()}
           data-no-swipe="true"
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-end sm:items-center justify-center p-3 sm:p-5"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-start sm:items-center justify-center px-3 sm:px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-28 sm:pb-6 overflow-y-auto"
         >
           <motion.div
-            initial={animationsEnabled ? { opacity: 0, y: 20, scale: 0.97 } : { opacity: 1 }}
+            initial={animationsEnabled ? { opacity: 0, y: 16, scale: 0.98 } : { opacity: 1 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={animationsEnabled ? { opacity: 0, y: 14, scale: 0.97 } : { opacity: 0 }}
+            exit={animationsEnabled ? { opacity: 0, y: 12, scale: 0.98 } : { opacity: 0 }}
             transition={
               animationsEnabled
                 ? { type: 'spring', stiffness: 380, damping: 28 }
                 : { duration: 0 }
             }
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg vyc-spatial-dock rounded-3xl overflow-hidden flex flex-col max-h-[88vh]"
+            className="w-full max-w-lg vyc-spatial-dock rounded-3xl overflow-hidden flex flex-col max-h-[calc(100dvh-8.5rem)] sm:max-h-[85vh]"
           >
-            <div className="px-5 py-4 border-b border-black/10 dark:border-white/10 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <span className="w-9 h-9 rounded-2xl vyc-spatial-tile flex items-center justify-center">
+            {/* Header with Top-Right Submit Action (clear of bottom dock) */}
+            <div className="px-4 sm:px-5 py-3.5 border-b border-black/10 dark:border-white/10 flex items-center justify-between gap-2.5 shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-9 h-9 rounded-2xl vyc-spatial-tile flex items-center justify-center shrink-0">
                   <MessageSquare className="w-4 h-4 text-black dark:text-white" />
                 </span>
-                <div>
-                  <h2 className="text-base font-semibold text-black dark:text-white">
+                <div className="min-w-0">
+                  <h2 className="text-sm sm:text-base font-semibold text-black dark:text-white truncate">
                     Feedback &amp; Support
                   </h2>
-                  <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
-                    VycVersa v{APP_VERSION} · {SUPPORT_EMAIL}
+                  <p className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
+                    v{APP_VERSION} · {SUPPORT_EMAIL}
                   </p>
                 </div>
               </div>
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={resetAndClose}
-                aria-label="Close feedback modal"
-                className="w-9 h-9 rounded-full vyc-spatial-pill flex items-center justify-center text-black dark:text-white"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                {!success && (
+                  <button
+                    type="submit"
+                    form="vyc-feedback-form"
+                    disabled={submitting}
+                    className="min-h-[36px] px-3.5 rounded-full bg-black text-white dark:bg-white dark:text-black text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-60 shadow-sm"
+                  >
+                    {submitting ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span>Sending...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Send className="w-3.5 h-3.5" />
+                        <span>Submit Feedback</span>
+                      </>
+                    )}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={resetAndClose}
+                  aria-label="Close feedback modal"
+                  className="w-9 h-9 rounded-full vyc-spatial-pill flex items-center justify-center text-black dark:text-white shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
             <div className="p-5 overflow-y-auto space-y-4">
@@ -139,7 +162,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                   </div>
                 </div>
               ) : (
-                <form onSubmit={handleSubmit} className="space-y-4">
+                <form id="vyc-feedback-form" onSubmit={handleSubmit} className="space-y-3.5">
                   <div className="space-y-2">
                     <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
                       Category
@@ -207,34 +230,6 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                       Support: <strong className="text-black dark:text-white">{SUPPORT_EMAIL}</strong>
                     </span>
                     <span className="font-mono">v{APP_VERSION}</span>
-                  </div>
-
-                  <div className="flex items-center justify-end gap-2 pt-1">
-                    <button
-                      type="button"
-                      disabled={submitting}
-                      onClick={resetAndClose}
-                      className="min-h-[40px] px-4 rounded-2xl vyc-spatial-pill text-xs font-medium text-black dark:text-white"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={submitting}
-                      className="min-h-[40px] px-5 rounded-2xl bg-black text-white dark:bg-white dark:text-black text-xs font-semibold inline-flex items-center gap-2 disabled:opacity-60"
-                    >
-                      {submitting ? (
-                        <>
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          <span>Submitting...</span>
-                        </>
-                      ) : (
-                        <>
-                          <Send className="w-3.5 h-3.5" />
-                          <span>Submit Feedback</span>
-                        </>
-                      )}
-                    </button>
                   </div>
                 </form>
               )}

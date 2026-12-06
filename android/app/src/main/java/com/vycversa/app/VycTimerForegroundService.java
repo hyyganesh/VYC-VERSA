@@ -36,7 +36,9 @@ public class VycTimerForegroundService extends Service {
         } catch (Exception ignored) {
         }
 
-        if (VycTimerStorage.isOverlayEnabled(context) && VycOverlayIslandService.canDraw(context)) {
+        if (!VycTimerStorage.isAppInForeground(context)
+            && VycTimerStorage.isOverlayEnabled(context)
+            && VycOverlayIslandService.canDraw(context)) {
             VycOverlayIslandService.sync(context);
         } else {
             VycOverlayIslandService.stop(context);
@@ -84,49 +86,48 @@ public class VycTimerForegroundService extends Service {
             ? (running ? "Active countdown · +" + (activeCount - 1) + " more" : "Paused · " + VycTimerStorage.formatRemaining(remainingMs) + " left")
             : (running ? "Countdown running · Tap to open" : "Paused · " + VycTimerStorage.formatRemaining(remainingMs) + " remaining");
 
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(this, VycNotificationHelper.CHANNEL_LIVE_ISLAND)
-            .setSmallIcon(R.drawable.ic_vyc_notification)
-            .setColor(Color.BLACK)
-            .setContentTitle(title)
-            .setContentText(subtitle)
-            .setSubText("VycVersa Island")
-            .setOngoing(true)
-            .setOnlyAlertOnce(true)
-            .setShowWhen(true)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setContentIntent(contentIntent);
-
-        if (running && endTs > System.currentTimeMillis()) {
-            builder.setWhen(endTs);
-            builder.setUsesChronometer(true);
-            builder.setChronometerCountDown(true);
-            PendingIntent pausePi = buildActionIntent(id, VycTimerActionReceiver.ACTION_PAUSE, 11);
-            builder.addAction(0, "Pause", pausePi);
-        } else {
-            builder.setUsesChronometer(false);
-            PendingIntent resumePi = buildActionIntent(id, VycTimerActionReceiver.ACTION_RESUME, 12);
-            builder.addAction(0, "Resume", resumePi);
-        }
-
-        PendingIntent stopPi = buildActionIntent(id, VycTimerActionReceiver.ACTION_STOP, 13);
-        builder.addAction(0, "Stop", stopPi);
-
-        // Android 16+ Live Updates promoted ongoing reflection if supported by OS/OEM
+        Notification notif;
         if (Build.VERSION.SDK_INT >= 36) {
-            try {
-                Method m = Notification.Builder.class.getMethod("setRequestPromotedOngoing", boolean.class);
-                Notification.Builder platformBuilder = builder.getNotification().extras != null ? null : null;
-                // Keep compat builder clean; invoke if extending platform builder when available
-                if (platformBuilder != null) {
-                    m.invoke(platformBuilder, true);
-                }
-            } catch (Throwable ignored) {
-            }
-        }
+            notif = buildLiveUpdateNotification(
+                id,
+                title,
+                subtitle,
+                running,
+                endTs,
+                remainingMs,
+                contentIntent
+            );
+        } else {
+            NotificationCompat.Builder builder = new NotificationCompat.Builder(this, VycNotificationHelper.CHANNEL_LIVE_ISLAND)
+                .setSmallIcon(R.drawable.ic_vyc_notification)
+                .setColor(Color.BLACK)
+                .setContentTitle(title)
+                .setContentText(subtitle)
+                .setSubText("VycVersa Live")
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setShowWhen(true)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setContentIntent(contentIntent);
 
-        Notification notif = builder.build();
+            if (running && endTs > System.currentTimeMillis()) {
+                builder.setWhen(endTs);
+                builder.setUsesChronometer(true);
+                builder.setChronometerCountDown(true);
+                PendingIntent pausePi = buildActionIntent(id, VycTimerActionReceiver.ACTION_PAUSE, 11);
+                builder.addAction(0, "Pause", pausePi);
+            } else {
+                builder.setUsesChronometer(false);
+                PendingIntent resumePi = buildActionIntent(id, VycTimerActionReceiver.ACTION_RESUME, 12);
+                builder.addAction(0, "Resume", resumePi);
+            }
+
+            PendingIntent stopPi = buildActionIntent(id, VycTimerActionReceiver.ACTION_STOP, 13);
+            builder.addAction(0, "Stop", stopPi);
+            notif = builder.build();
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(TIMER_NOTIFICATION_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
         } else {
@@ -134,6 +135,59 @@ public class VycTimerForegroundService extends Service {
         }
 
         return START_STICKY;
+    }
+
+    private Notification buildLiveUpdateNotification(
+        String id,
+        String title,
+        String subtitle,
+        boolean running,
+        long endTs,
+        long remainingMs,
+        PendingIntent contentIntent
+    ) {
+        Notification.Builder platformBuilder = new Notification.Builder(this, VycNotificationHelper.CHANNEL_LIVE_ISLAND)
+            .setSmallIcon(R.drawable.ic_vyc_notification)
+            .setColor(Color.BLACK)
+            .setContentTitle(title)
+            .setContentText(subtitle)
+            .setSubText("VycVersa Live")
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setShowWhen(true)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setCategory(Notification.CATEGORY_STOPWATCH)
+            .setContentIntent(contentIntent);
+
+        if (running && endTs > System.currentTimeMillis()) {
+            platformBuilder.setWhen(endTs);
+            platformBuilder.setUsesChronometer(true);
+            platformBuilder.setChronometerCountDown(true);
+            PendingIntent pausePi = buildActionIntent(id, VycTimerActionReceiver.ACTION_PAUSE, 11);
+            platformBuilder.addAction(new Notification.Action.Builder(null, "Pause", pausePi).build());
+        } else {
+            platformBuilder.setUsesChronometer(false);
+            PendingIntent resumePi = buildActionIntent(id, VycTimerActionReceiver.ACTION_RESUME, 12);
+            platformBuilder.addAction(new Notification.Action.Builder(null, "Resume", resumePi).build());
+        }
+
+        PendingIntent stopPi = buildActionIntent(id, VycTimerActionReceiver.ACTION_STOP, 13);
+        platformBuilder.addAction(new Notification.Action.Builder(null, "Stop", stopPi).build());
+
+        try {
+            Method promotedMethod = Notification.Builder.class.getMethod("setRequestPromotedOngoing", boolean.class);
+            promotedMethod.invoke(platformBuilder, true);
+        } catch (Throwable ignored) {
+        }
+        try {
+            Method chipMethod = Notification.Builder.class.getMethod("setShortCriticalText", String.class);
+            long liveRem = running ? Math.max(0L, endTs - System.currentTimeMillis()) : remainingMs;
+            String chipText = running ? VycTimerStorage.formatRemaining(liveRem) : "Paused";
+            chipMethod.invoke(platformBuilder, chipText);
+        } catch (Throwable ignored) {
+        }
+
+        return platformBuilder.build();
     }
 
     @Override

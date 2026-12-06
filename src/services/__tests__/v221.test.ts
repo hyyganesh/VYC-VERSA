@@ -2,6 +2,12 @@ import assert from 'node:assert/strict';
 import { activityManager, formatActivityMs } from '../activityManager';
 import { buildFeedbackPayload, validateFeedbackInput } from '../feedback';
 import { APP_VERSION, SUPPORT_EMAIL } from '../appInfo';
+import {
+  deriveExploreCategory,
+  INITIAL_NAV_STACK,
+  popAppRoute,
+  pushAppRoute,
+} from '../navigationStack';
 
 async function runTests() {
   // 1. Feedback validation & payload tests
@@ -77,8 +83,50 @@ async function runTests() {
   assert.equal(formatActivityMs(90_000), '01:30');
   assert.equal(formatActivityMs(3_661_000), '1:01:01');
 
+  // 3. Hierarchical navigation stack & Back unwinding tests
+  let stack = pushAppRoute(INITIAL_NAV_STACK, {
+    kind: 'tab',
+    tab: 'explore',
+    category: 'converters',
+  });
+  assert.equal(stack.length, 2);
+  assert.equal(deriveExploreCategory(stack), 'converters');
+
+  // Entering selected tool preserves category underneath
+  stack = pushAppRoute(stack, { kind: 'tool', toolId: 'temp-converter' });
+  assert.equal(stack.length, 3);
+  assert.equal(deriveExploreCategory(stack), 'converters');
+
+  // Opening same tool again does not duplicate stack entry
+  stack = pushAppRoute(stack, { kind: 'tool', toolId: 'temp-converter' });
+  assert.equal(stack.length, 3);
+
+  // Step 1 Back: Selected Tool -> Category (Converters)
+  let popped = popAppRoute(stack);
+  stack = popped.nextStack;
+  assert.equal(popped.shouldConfirmExit, false);
+  assert.equal(stack.length, 2);
+  assert.deepEqual(stack[stack.length - 1], {
+    kind: 'tab',
+    tab: 'explore',
+    category: 'converters',
+  });
+  assert.equal(deriveExploreCategory(stack), 'converters');
+
+  // Step 2 Back: Category (Converters) -> Home
+  popped = popAppRoute(stack);
+  stack = popped.nextStack;
+  assert.equal(popped.shouldConfirmExit, false);
+  assert.equal(stack.length, 1);
+  assert.deepEqual(stack[0], { kind: 'tab', tab: 'home' });
+
+  // Step 3 Back at root Home triggers exit confirmation instead of empty stack
+  popped = popAppRoute(stack);
+  assert.equal(popped.shouldConfirmExit, true);
+  assert.equal(popped.nextStack.length, 1);
+
   activityManager.clearTestReset();
-  console.log('All VycVersa v2.2.1 activity & feedback tests passed.');
+  console.log('All VycVersa v2.2.1 navigation, activity & feedback tests passed.');
 }
 
 void runTests().catch((err) => {

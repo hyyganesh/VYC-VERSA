@@ -136,6 +136,20 @@ public class VycNotificationsPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void getCapabilities(PluginCall call) {
+        try {
+            JSONObject caps = VycTimerStorage.getCapabilities(getContext());
+            call.resolve(JSObject.fromJSONObject(caps));
+        } catch (Exception e) {
+            JSObject fallback = new JSObject();
+            fallback.put("platform", "android");
+            fallback.put("manufacturer", Build.MANUFACTURER != null ? Build.MANUFACTURER : "Android");
+            fallback.put("sdkInt", Build.VERSION.SDK_INT);
+            call.resolve(fallback);
+        }
+    }
+
+    @PluginMethod
     public void hasOverlayPermission(PluginCall call) {
         JSObject ret = new JSObject();
         ret.put("granted", VycOverlayIslandService.canDraw(getContext()));

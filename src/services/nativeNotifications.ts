@@ -19,6 +19,28 @@ export interface DeviceInfoPayload {
   sdkInt?: number;
 }
 
+export interface LiveIslandCapabilities {
+  platform: 'android' | 'ios' | 'web';
+  manufacturer: string;
+  brand?: string;
+  model?: string;
+  osVersion?: string;
+  sdkInt?: number;
+  isVivo?: boolean;
+  supportsLiveUpdates: boolean;
+  supportsFloatingOverlay: boolean;
+  supportsIosLiveActivities?: boolean;
+  overlayGranted: boolean;
+  overlayEnabled: boolean;
+  notificationsGranted: boolean;
+  activeMode:
+    | 'android-live-updates'
+    | 'external-floating-island'
+    | 'ongoing-chronometer-notification'
+    | 'ios-live-activities'
+    | 'web-notification';
+}
+
 export interface NativeTimerRecord {
   id: string;
   title: string;
@@ -53,6 +75,7 @@ export interface NotificationTapPayload {
 interface VycNotificationsPluginInterface {
   getStatus(): Promise<NotificationSystemStatus>;
   getDeviceInfo(): Promise<DeviceInfoPayload>;
+  getCapabilities(): Promise<LiveIslandCapabilities>;
   requestPermission(): Promise<{ granted: boolean }>;
   openAppNotificationSettings(): Promise<void>;
   openBatteryOptimizationSettings(): Promise<void>;
@@ -149,7 +172,7 @@ export const nativeNotifications = {
     if (!isNativeAndroid()) {
       const ua = typeof navigator !== 'undefined' ? navigator.userAgent : 'Web Browser';
       return {
-        manufacturer: 'Web',
+        manufacturer: Capacitor.getPlatform() === 'ios' ? 'Apple' : 'Web',
         model: ua.slice(0, 96),
         osVersion: typeof navigator !== 'undefined' ? navigator.platform || 'Web' : 'Web',
       };
@@ -158,6 +181,53 @@ export const nativeNotifications = {
       return await VycNotifications.getDeviceInfo();
     } catch {
       return { manufacturer: 'Android', model: 'Unknown', osVersion: 'Android' };
+    }
+  },
+
+  async getCapabilities(): Promise<LiveIslandCapabilities> {
+    const platform = Capacitor.getPlatform();
+    if (platform === 'ios') {
+      return {
+        platform: 'ios',
+        manufacturer: 'Apple',
+        supportsLiveUpdates: false,
+        supportsFloatingOverlay: false,
+        supportsIosLiveActivities: true,
+        overlayGranted: false,
+        overlayEnabled: false,
+        notificationsGranted: false,
+        activeMode: 'ios-live-activities',
+      };
+    }
+    if (!isNativeAndroid()) {
+      const granted =
+        typeof window !== 'undefined' &&
+        'Notification' in window &&
+        window.Notification.permission === 'granted';
+      return {
+        platform: 'web',
+        manufacturer: 'Web',
+        supportsLiveUpdates: false,
+        supportsFloatingOverlay: false,
+        overlayGranted: false,
+        overlayEnabled: false,
+        notificationsGranted: granted,
+        activeMode: 'web-notification',
+      };
+    }
+    try {
+      return await VycNotifications.getCapabilities();
+    } catch {
+      return {
+        platform: 'android',
+        manufacturer: 'Android',
+        supportsLiveUpdates: false,
+        supportsFloatingOverlay: true,
+        overlayGranted: false,
+        overlayEnabled: false,
+        notificationsGranted: false,
+        activeMode: 'ongoing-chronometer-notification',
+      };
     }
   },
 
