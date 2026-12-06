@@ -2,6 +2,12 @@
 
 All notable changes to **VycVersa** will be documented in this file.
 
+## [v2.2.3] - 2026-12-06
+
+### Fixes & Improvements
+- **Hierarchical Back Navigation & State Preservation**: Preserved mounted tool state underneath Settings/Profile overlays (`mountedTool` + independent scroll containers), preserved `Explore` category filter/browse state and scroll positions across Back steps (`exploreRouteKey`), kept `ProfileView` mounted underneath `VisualExperiencePanel`, added a Settings header Back button, and wired `NotificationCenterPanel` to hardware/gesture Back (`useSubBackHandler`).
+- **Standardized Feedback Email Delivery**: Updated [feedback.mts](netlify/functions/feedback.mts) and [server.ts](server.ts) to subject `Vyc Versa – New User Feedback` and structured body fields (`App`, `Feedback`, `Date`, `App Version`, `Device`, `Operating System`), plus client/server duplicate submission prevention (`409`) and confirmed Resend delivery-ID checking.
+
 ## [v2.2.2] - 2026-12-06
 
 ### New Features
