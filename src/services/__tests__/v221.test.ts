@@ -79,6 +79,24 @@ async function runTests() {
   assert.equal(snap.activities.some((a) => a.id === 'test-timer-1'), false);
   assert.equal(snap.previousActivities.some((p) => p.id === 'test-timer-1' && p.status === 'stopped'), true);
 
+  // Completed timer clears from active bar after completion flash window while remaining in previousActivities
+  activityManager.startTimer({
+    id: 'test-timer-expire',
+    taskName: 'Quick 1s',
+    type: 'timer',
+    toolId: 'countdown-timer',
+    durationMs: 1000,
+  });
+  const futureCompleteAt = Date.now() + 2000;
+  const { checkExpirationsAndTick } = await import('../activityManager');
+  checkExpirationsAndTick(futureCompleteAt);
+  snap = activityManager.getSnapshot();
+  assert.equal(snap.previousActivities.some((p) => p.id === 'test-timer-expire' && p.status === 'completed'), true);
+  // Simulate 2s later (> 1200ms flash window): active badge list prunes completed item so minibar slides away
+  checkExpirationsAndTick(futureCompleteAt + 2000);
+  snap = activityManager.getSnapshot();
+  assert.equal(snap.activities.some((a) => a.id === 'test-timer-expire'), false);
+
   // Formatting sanity
   assert.equal(formatActivityMs(90_000), '01:30');
   assert.equal(formatActivityMs(3_661_000), '1:01:01');

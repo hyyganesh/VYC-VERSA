@@ -65,6 +65,7 @@ let activities: ManagedActivity[] = loadJson<ManagedActivity[]>(ACTIVITIES_STORA
 let previousActivities: ManagedActivity[] = loadJson<ManagedActivity[]>(PREVIOUS_STORAGE_KEY, []);
 let selectedActivityId: string | null = loadJson<string | null>(SELECTED_ID_STORAGE_KEY, null);
 let tickerId: number | null = null;
+let pruneTimerId: number | null = null;
 let initialized = false;
 
 export function formatActivityMs(ms: number): string {
@@ -135,6 +136,17 @@ function syncSingleNativeTimer(activity: ManagedActivity): void {
   });
 }
 
+const COMPLETED_FLASH_MS = 1200;
+
+function scheduleCompletedPrune(): void {
+  if (typeof window === 'undefined') return;
+  if (pruneTimerId !== null) window.clearTimeout(pruneTimerId);
+  pruneTimerId = window.setTimeout(() => {
+    pruneTimerId = null;
+    checkExpirationsAndTick(Date.now());
+  }, COMPLETED_FLASH_MS + 100);
+}
+
 function completeActivityInternal(id: string, now = Date.now()): void {
   const idx = activities.findIndex((a) => a.id === id);
   if (idx < 0) return;
@@ -164,6 +176,7 @@ function completeActivityInternal(id: string, now = Date.now()): void {
     });
   }
 
+  scheduleCompletedPrune();
   persistAndEmit();
 }
 
@@ -178,8 +191,8 @@ export function checkExpirationsAndTick(now = Date.now()): void {
     }
   }
 
-  // Prune completed banner items from active Island after 15 seconds so previous history holds them cleanly
-  const staleCutoff = now - 15_000;
+  // Prune completed banner items briefly after completion so previous history holds them cleanly
+  const staleCutoff = now - COMPLETED_FLASH_MS;
   const beforePrune = activities.length;
   activities = activities.filter(
     (a) =>
@@ -436,6 +449,10 @@ export const activityManager = {
     if (tickerId !== null && typeof window !== 'undefined') {
       window.clearInterval(tickerId);
       tickerId = null;
+    }
+    if (pruneTimerId !== null && typeof window !== 'undefined') {
+      window.clearTimeout(pruneTimerId);
+      pruneTimerId = null;
     }
   },
 };

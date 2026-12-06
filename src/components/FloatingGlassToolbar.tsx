@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
-  Activity,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Heart,
   Image as ImageIcon,
   Moon,
@@ -79,15 +80,34 @@ export const FloatingGlassToolbar: React.FC<FloatingGlassToolbarProps> = ({
   compact = false,
 }) => {
   const [quickMenuOpen, setQuickMenuOpen] = useState(false);
+  const [tuckedAside, setTuckedAside] = useState(false);
   const [isFlashing, setIsFlashing] = useState(false);
   const [activitySnapshot, setActivitySnapshot] = useState<ActivitySnapshot>(() =>
     activityManager.getSnapshot()
   );
   const containerRef = useRef<HTMLDivElement | null>(null);
   const flashTimerRef = useRef<number | null>(null);
+  const hadLiveTimerRef = useRef<boolean>(false);
 
   useEffect(() => {
-    return activityManager.subscribe(setActivitySnapshot);
+    return activityManager.subscribe((nextSnap) => {
+      setActivitySnapshot(nextSnap);
+      const hasLive = nextSnap.activities.some(
+        (a) => a.status === 'running' || a.status === 'paused'
+      );
+      if (hasLive) {
+        hadLiveTimerRef.current = true;
+        setTuckedAside(false);
+      } else if (
+        hadLiveTimerRef.current &&
+        nextSnap.activities.every((a) => a.status !== 'running' && a.status !== 'paused')
+      ) {
+        // When an active timer finishes (time's up), automatically close the popup & slide minibar to the side
+        hadLiveTimerRef.current = false;
+        setQuickMenuOpen(false);
+        setTuckedAside(true);
+      }
+    });
   }, []);
 
   const animated = settings.animationsEnabled;
@@ -142,34 +162,50 @@ export const FloatingGlassToolbar: React.FC<FloatingGlassToolbarProps> = ({
 
   return (
     <div ref={containerRef} className={`relative inline-flex flex-col items-end gap-2 ${className}`}>
-      {(currentActivity || previousList.length > 0) && (
-        <button
+      <AnimatePresence>
+        {!tuckedAside && currentActivity && (
+          <motion.button
+            key={`minibar-timer-pill-${currentActivity.id}`}
+            type="button"
+            initial={animated ? { opacity: 0, x: 24, scale: 0.9 } : { opacity: 1 }}
+            animate={{ opacity: 1, x: 0, scale: 1 }}
+            exit={animated ? { opacity: 0, x: 48, scale: 0.85 } : { opacity: 0 }}
+            transition={animated ? { type: 'spring', stiffness: 460, damping: 28 } : INSTANT_TRANSITION}
+            onClick={handleToggleQuickMenu}
+            title={`${currentActivity.taskName} (${currentActivity.status})`}
+            className="px-2.5 py-1 rounded-full bg-black/80 backdrop-blur-xl border border-white/25 text-[10px] font-mono font-semibold text-white flex items-center gap-1.5 shadow-md hover:scale-105 transition-transform"
+          >
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                currentActivity.status === 'running' ? 'bg-white animate-pulse' : 'bg-white/60'
+              }`}
+            />
+            <span>
+              {currentActivity.status === 'completed'
+                ? 'Done'
+                : formatActivityMs(currentActivity.remainingMs)}
+            </span>
+          </motion.button>
+        )}
+      </AnimatePresence>
+
+      {tuckedAside ? (
+        <motion.button
           type="button"
-          onClick={handleToggleQuickMenu}
-          title={currentActivity ? `${currentActivity.taskName} active` : 'Previous activity'}
-          className="px-2 py-1 rounded-full bg-black/75 backdrop-blur-xl border border-white/25 text-[10px] font-mono font-semibold text-white flex items-center gap-1 shadow-md hover:scale-105 transition-transform"
+          initial={animated ? { opacity: 0, x: 20 } : { opacity: 1 }}
+          animate={{ opacity: 0.92, x: 10 }}
+          whileHover={animated ? { x: 4, opacity: 1 } : undefined}
+          whileTap={tapMotion}
+          transition={springOrInstant}
+          onClick={() => setTuckedAside(false)}
+          aria-label="Show floating quick toolbar"
+          title="Show quick toolbar"
+          style={glassStyle}
+          className="h-12 w-7 rounded-l-2xl border border-r-0 text-white flex items-center justify-center shadow-lg"
         >
-          {currentActivity ? (
-            <>
-              <span
-                className={`w-1.5 h-1.5 rounded-full ${
-                  currentActivity.status === 'running' ? 'bg-white animate-pulse' : 'bg-white/50'
-                }`}
-              />
-              <span>
-                {currentActivity.status === 'completed'
-                  ? 'Done'
-                  : formatActivityMs(currentActivity.remainingMs)}
-              </span>
-            </>
-          ) : (
-            <>
-              <Activity className="w-2.5 h-2.5 text-white/75" />
-              <span>Prev</span>
-            </>
-          )}
-        </button>
-      )}
+          <ChevronLeft className="w-4 h-4" />
+        </motion.button>
+      ) : (
       <div className="relative inline-flex items-end">
       {/* Expandable Glass Quick-Action Popover opening cleanly to the left of the right-side vertical pill */}
       <AnimatePresence>
@@ -532,8 +568,26 @@ export const FloatingGlassToolbar: React.FC<FloatingGlassToolbarProps> = ({
             )}
           </motion.span>
         </motion.button>
+
+        {/* 5. Tuck aside to right edge */}
+        <motion.button
+          type="button"
+          whileHover={hoverMotion}
+          whileTap={tapMotion}
+          transition={springOrInstant}
+          onClick={() => {
+            setQuickMenuOpen(false);
+            setTuckedAside(true);
+          }}
+          aria-label="Hide floating toolbar to side"
+          title="Move to side"
+          className="w-8 h-5 rounded-full flex items-center justify-center text-white/75 hover:text-white hover:bg-white/14 transition-colors"
+        >
+          <ChevronRight className="w-3.5 h-3.5" />
+        </motion.button>
       </div>
       </div>
+      )}
     </div>
   );
 };

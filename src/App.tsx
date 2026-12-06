@@ -626,6 +626,8 @@ export default function App() {
             <ExploreView
               selectedCategory={selectedCategory}
               onSelectCategory={handleSelectCategory}
+              canGoBack={navStack.length > 1}
+              onBack={() => goBack(false)}
               favoriteIds={favoriteIds}
               onOpenTool={openTool}
               onToggleFavorite={toggleFavorite}

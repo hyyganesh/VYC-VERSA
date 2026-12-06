@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  ArrowLeft,
   ArrowLeftRight,
   ArrowRight,
   Bookmark,
@@ -404,6 +405,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
 interface ExploreViewProps {
   selectedCategory: ToolCategoryId | 'all';
   onSelectCategory: (cat: ToolCategoryId | 'all') => void;
+  canGoBack?: boolean;
+  onBack?: () => void;
   favoriteIds: string[];
   onOpenTool: (tool: ToolDefinition) => void;
   onToggleFavorite: (id: string) => void;
@@ -412,6 +415,8 @@ interface ExploreViewProps {
 export const ExploreView: React.FC<ExploreViewProps> = ({
   selectedCategory,
   onSelectCategory,
+  canGoBack = false,
+  onBack,
   favoriteIds,
   onOpenTool,
   onToggleFavorite,
@@ -420,6 +425,8 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
   const [browseMode, setBrowseMode] = useState<'category' | 'az'>('category');
   const [availability, setAvailability] = useState<'all' | 'offline' | 'online'>('all');
   const favSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
+  const activeCategoryMeta =
+    selectedCategory !== 'all' ? CATEGORY_MAP[selectedCategory] : undefined;
 
   const filteredTools = useMemo(() => {
     const q = filterText.trim().toLowerCase();
@@ -439,11 +446,32 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
   return (
     <div className="space-y-6 pb-28">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Explore All 130 Tools</h1>
-          <p className="mt-1 text-sm text-neutral-500">
-            Filter across all 13 categories, offline capability, or alphabetical order.
-          </p>
+        <div className="flex items-start gap-3 min-w-0">
+          {canGoBack && onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="Back to previous screen"
+              className="vyc-bounce vyc-spatial-tile min-h-[44px] min-w-[44px] shrink-0 rounded-xl flex items-center justify-center text-black dark:text-white hover:bg-black/10 dark:hover:bg-white/14 transition-colors mt-0.5"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+          )}
+          <div className="min-w-0">
+            {activeCategoryMeta && (
+              <div className="text-xs font-mono text-neutral-500 dark:text-neutral-400 mb-1">
+                Home · {activeCategoryMeta.name}
+              </div>
+            )}
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+              {activeCategoryMeta ? activeCategoryMeta.name : 'Explore All 130 Tools'}
+            </h1>
+            <p className="mt-1 text-sm text-neutral-500">
+              {activeCategoryMeta
+                ? `${activeCategoryMeta.count} tools in ${activeCategoryMeta.name}. Tap Back to return.`
+                : 'Filter across all 13 categories, offline capability, or alphabetical order.'}
+            </p>
+          </div>
         </div>
 
         <div className="flex items-center gap-2">
