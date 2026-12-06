@@ -8,6 +8,28 @@ export interface NotificationSystemStatus {
   sdkInt?: number;
   scheduledCount: number;
   batteryOptimizationIgnored?: boolean;
+  overlayPermission?: boolean;
+  overlayEnabled?: boolean;
+}
+
+export interface DeviceInfoPayload {
+  manufacturer: string;
+  model: string;
+  osVersion: string;
+  sdkInt?: number;
+}
+
+export interface NativeTimerRecord {
+  id: string;
+  title: string;
+  type: string;
+  toolId: string;
+  startTimestamp: number;
+  endTimestamp: number;
+  durationMs: number;
+  remainingMs: number;
+  status: 'running' | 'paused' | 'completed' | 'stopped';
+  completedAt?: number;
 }
 
 export interface DeliveredBackgroundNotification {
@@ -30,9 +52,25 @@ export interface NotificationTapPayload {
 
 interface VycNotificationsPluginInterface {
   getStatus(): Promise<NotificationSystemStatus>;
+  getDeviceInfo(): Promise<DeviceInfoPayload>;
   requestPermission(): Promise<{ granted: boolean }>;
   openAppNotificationSettings(): Promise<void>;
   openBatteryOptimizationSettings(): Promise<void>;
+  hasOverlayPermission(): Promise<{ granted: boolean }>;
+  requestOverlayPermission(): Promise<{ granted: boolean; opened?: boolean }>;
+  setOverlayEnabled(options: { enabled: boolean }): Promise<{ enabled: boolean; overlayPermission: boolean }>;
+  syncTimerActivity(options: {
+    id: string;
+    title: string;
+    type: string;
+    toolId: string;
+    startTimestamp: number;
+    endTimestamp: number;
+    durationMs: number;
+    remainingMs: number;
+    status: string;
+  }): Promise<void>;
+  getNativeTimers(): Promise<{ timers: NativeTimerRecord[] }>;
   showNotification(options: {
     id: string;
     title: string;
@@ -73,6 +111,10 @@ interface VycNotificationsPluginInterface {
     eventName: 'notificationTapped',
     listenerFunc: (payload: NotificationTapPayload) => void
   ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'timerStateChanged',
+    listenerFunc: () => void
+  ): Promise<PluginListenerHandle>;
 }
 
 const VycNotifications = registerPlugin<VycNotificationsPluginInterface>('VycNotifications');
@@ -92,12 +134,30 @@ export const nativeNotifications = {
         granted,
         scheduledCount: 0,
         batteryOptimizationIgnored: true,
+        overlayPermission: false,
+        overlayEnabled: false,
       };
     }
     try {
       return await VycNotifications.getStatus();
     } catch {
       return { isNative: true, granted: false, scheduledCount: 0 };
+    }
+  },
+
+  async getDeviceInfo(): Promise<DeviceInfoPayload> {
+    if (!isNativeAndroid()) {
+      const ua = typeof navigator !== 'undefined' ? navigator.userAgent : 'Web Browser';
+      return {
+        manufacturer: 'Web',
+        model: ua.slice(0, 96),
+        osVersion: typeof navigator !== 'undefined' ? navigator.platform || 'Web' : 'Web',
+      };
+    }
+    try {
+      return await VycNotifications.getDeviceInfo();
+    } catch {
+      return { manufacturer: 'Android', model: 'Unknown', osVersion: 'Android' };
     }
   },
 
@@ -134,6 +194,63 @@ export const nativeNotifications = {
       await VycNotifications.openBatteryOptimizationSettings();
     } catch {
       // Ignore
+    }
+  },
+
+  async hasOverlayPermission(): Promise<boolean> {
+    if (!isNativeAndroid()) return false;
+    try {
+      const res = await VycNotifications.hasOverlayPermission();
+      return Boolean(res.granted);
+    } catch {
+      return false;
+    }
+  },
+
+  async requestOverlayPermission(): Promise<{ granted: boolean; opened?: boolean }> {
+    if (!isNativeAndroid()) return { granted: false };
+    try {
+      return await VycNotifications.requestOverlayPermission();
+    } catch {
+      return { granted: false };
+    }
+  },
+
+  async setOverlayEnabled(enabled: boolean): Promise<{ enabled: boolean; overlayPermission: boolean }> {
+    if (!isNativeAndroid()) return { enabled: false, overlayPermission: false };
+    try {
+      return await VycNotifications.setOverlayEnabled({ enabled });
+    } catch {
+      return { enabled: false, overlayPermission: false };
+    }
+  },
+
+  async syncTimerActivity(record: NativeTimerRecord): Promise<void> {
+    if (!isNativeAndroid()) return;
+    try {
+      await VycNotifications.syncTimerActivity({
+        id: record.id,
+        title: record.title,
+        type: record.type,
+        toolId: record.toolId,
+        startTimestamp: record.startTimestamp,
+        endTimestamp: record.endTimestamp,
+        durationMs: record.durationMs,
+        remainingMs: record.remainingMs,
+        status: record.status,
+      });
+    } catch {
+      // Ignore
+    }
+  },
+
+  async getNativeTimers(): Promise<NativeTimerRecord[]> {
+    if (!isNativeAndroid()) return [];
+    try {
+      const res = await VycNotifications.getNativeTimers();
+      return Array.isArray(res.timers) ? res.timers : [];
+    } catch {
+      return [];
     }
   },
 
@@ -271,6 +388,7 @@ export const nativeNotifications = {
   async subscribeSystemEvents(handlers: {
     onDelivered: (item: DeliveredBackgroundNotification) => void;
     onTapped?: (payload: NotificationTapPayload) => void;
+    onTimerStateChanged?: () => void;
   }): Promise<() => void> {
     if (!isNativeAndroid()) return () => {};
     const handles: PluginListenerHandle[] = [];
@@ -278,6 +396,9 @@ export const nativeNotifications = {
       handles.push(await VycNotifications.addListener('systemNotificationDelivered', handlers.onDelivered));
       if (handlers.onTapped) {
         handles.push(await VycNotifications.addListener('notificationTapped', handlers.onTapped));
+      }
+      if (handlers.onTimerStateChanged) {
+        handles.push(await VycNotifications.addListener('timerStateChanged', handlers.onTimerStateChanged));
       }
     } catch {
       // Ignore

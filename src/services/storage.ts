@@ -9,7 +9,8 @@ import {
   VisualExperienceSettings,
 } from '../types/tool';
 
-import { notify, notifyDownloadCompleted } from './notifications';
+import { activityManager } from './activityManager';
+import { getActiveToolContext, notify, notifyDownloadCompleted } from './notifications';
 
 const KEYS = {
   FAVORITES: 'vyc_versa_favorites',
@@ -259,6 +260,14 @@ export function downloadBlob(blob: Blob, filename: string): void {
               displayPath,
               fileUri,
               fileMime: blob.type || 'application/octet-stream',
+            });
+            activityManager.recordSessionOrTask({
+              id: `dl:${filename}`,
+              taskName: filename,
+              type: 'download',
+              toolId: getActiveToolContext() || 'file-size-analyzer',
+              status: 'completed',
+              summary: `${filename} (${humanSize(blob.size)}) saved`,
             });
           } else {
             notify({

@@ -21,6 +21,7 @@ interface ToolShellProps {
   onOpenVisualSettings?: () => void;
   onOpenSearch?: () => void;
   onOpenImageLab?: () => void;
+  onOpenTool?: (toolId: string) => void;
   children: React.ReactNode;
 }
 
@@ -39,6 +40,7 @@ export const ToolShell: React.FC<ToolShellProps> = ({
   onOpenVisualSettings,
   onOpenSearch,
   onOpenImageLab,
+  onOpenTool,
   children,
 }) => {
   const category = CATEGORY_MAP[tool.category];
@@ -142,6 +144,7 @@ export const ToolShell: React.FC<ToolShellProps> = ({
                 onSelectPreset={onSelectPreset}
                 onOpenVisualSettings={onOpenVisualSettings}
                 onOpenImageLab={onOpenImageLab}
+                onOpenTool={onOpenTool}
                 onToggleTheme={onToggleTheme}
                 theme={theme}
               />

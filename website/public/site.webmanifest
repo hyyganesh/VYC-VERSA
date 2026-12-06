@@ -1,0 +1,16 @@
+{
+  "name": "Vyc Versa",
+  "short_name": "Vyc Versa",
+  "description": "Discover Vyc Versa — a smarter, more immersive digital workspace designed around you.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#02060D",
+  "theme_color": "#02060D",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

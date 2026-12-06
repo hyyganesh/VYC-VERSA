@@ -10,8 +10,10 @@ import { QuickSearchModal } from './components/QuickSearchModal';
 import { SWIPE_TABS, SwipeTabPager } from './components/SwipeTabPager';
 import { ToolErrorBoundary } from './components/ToolErrorBoundary';
 import { ToolShell } from './components/ToolShell';
+import { VycMiniIsland } from './components/VycMiniIsland';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { getToolById } from './registry/toolsRegistry';
+import { initActivityManager } from './services/activityManager';
 import {
   AppScreenRoute,
   NavigationProvider,
@@ -72,9 +74,11 @@ export default function App() {
   useEffect(() => {
     const unsubFeed = subscribeNotificationFeed((items) => setUnreadNotifCount(items.length));
     const cleanupBridge = initRealtimeNotificationBridge();
+    const cleanupActivities = initActivityManager();
     return () => {
       unsubFeed();
       cleanupBridge();
+      cleanupActivities();
     };
   }, []);
 
@@ -475,6 +479,10 @@ export default function App() {
     <NavigationProvider value={navContextValue}>
     <div className="h-dvh flex flex-col overflow-hidden bg-white text-black dark:bg-black dark:text-white transition-colors duration-150">
       <NotificationCenter animationsEnabled={prefs.visualExperience.animationsEnabled} />
+      <VycMiniIsland
+        animationsEnabled={prefs.visualExperience.animationsEnabled}
+        onOpenTool={openToolById}
+      />
       <NotificationCenterPanel
         open={isNotificationCenterOpen}
         animationsEnabled={prefs.visualExperience.animationsEnabled}
@@ -658,6 +666,7 @@ export default function App() {
                   onOpenVisualSettings={() => handleOpenVisualExperience(true)}
                   onOpenSearch={() => setIsQuickSearchOpen(true)}
                   onOpenImageLab={() => openToolById('image-cropper')}
+                  onOpenTool={openToolById}
                 >
                   <ToolErrorBoundary key={activeTool.id} toolName={activeTool.name}>
                     <ToolRenderer

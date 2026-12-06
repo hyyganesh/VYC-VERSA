@@ -10,3 +10,4 @@ coverage/
 *.jks
 *.keystore
 android/keystore.properties
+.netlify/

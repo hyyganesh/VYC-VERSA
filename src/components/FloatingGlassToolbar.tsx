@@ -1,16 +1,23 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
+  Activity,
+  CheckCircle2,
   Heart,
   Image as ImageIcon,
   Moon,
+  Pause,
   Pencil,
+  Play,
   Plus,
   Search,
   SlidersHorizontal,
+  Square,
   Sun,
+  Timer,
   X,
 } from 'lucide-react';
+import { activityManager, ActivitySnapshot, formatActivityMs } from '../services/activityManager';
 import { computeGlassSurfaceStyle, VISUAL_PRESET_LIST } from '../services/visualPresets';
 import { VisualExperienceSettings, VisualPreset } from '../types/tool';
 
@@ -31,6 +38,7 @@ interface FloatingGlassToolbarProps {
   onSelectPreset?: (preset: VisualPreset) => void;
   onOpenVisualSettings?: () => void;
   onOpenImageLab?: () => void;
+  onOpenTool?: (toolId: string) => void;
   onToggleTheme?: () => void;
   theme?: 'dark' | 'light';
   extraQuickActions?: FloatingQuickAction[];
@@ -63,6 +71,7 @@ export const FloatingGlassToolbar: React.FC<FloatingGlassToolbarProps> = ({
   onSelectPreset,
   onOpenVisualSettings,
   onOpenImageLab,
+  onOpenTool,
   onToggleTheme,
   theme = 'dark',
   extraQuickActions,
@@ -71,8 +80,15 @@ export const FloatingGlassToolbar: React.FC<FloatingGlassToolbarProps> = ({
 }) => {
   const [quickMenuOpen, setQuickMenuOpen] = useState(false);
   const [isFlashing, setIsFlashing] = useState(false);
+  const [activitySnapshot, setActivitySnapshot] = useState<ActivitySnapshot>(() =>
+    activityManager.getSnapshot()
+  );
   const containerRef = useRef<HTMLDivElement | null>(null);
   const flashTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return activityManager.subscribe(setActivitySnapshot);
+  }, []);
 
   const animated = settings.animationsEnabled;
   const glassStyle = computeGlassSurfaceStyle(settings);
@@ -118,8 +134,43 @@ export const FloatingGlassToolbar: React.FC<FloatingGlassToolbarProps> = ({
   const hoverMotion = animated ? { scale: 1.07 } : undefined;
   const springOrInstant = animated ? BOUNCE_SPRING : INSTANT_TRANSITION;
 
+  const currentActivity =
+    activitySnapshot.activities.find((a) => a.id === activitySnapshot.selectedActivityId) ||
+    activitySnapshot.activities[0] ||
+    null;
+  const previousList = activitySnapshot.previousActivities.slice(0, 2);
+
   return (
-    <div ref={containerRef} className={`relative inline-flex items-end ${className}`}>
+    <div ref={containerRef} className={`relative inline-flex flex-col items-end gap-2 ${className}`}>
+      {(currentActivity || previousList.length > 0) && (
+        <button
+          type="button"
+          onClick={handleToggleQuickMenu}
+          title={currentActivity ? `${currentActivity.taskName} active` : 'Previous activity'}
+          className="px-2 py-1 rounded-full bg-black/75 backdrop-blur-xl border border-white/25 text-[10px] font-mono font-semibold text-white flex items-center gap-1 shadow-md hover:scale-105 transition-transform"
+        >
+          {currentActivity ? (
+            <>
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  currentActivity.status === 'running' ? 'bg-white animate-pulse' : 'bg-white/50'
+                }`}
+              />
+              <span>
+                {currentActivity.status === 'completed'
+                  ? 'Done'
+                  : formatActivityMs(currentActivity.remainingMs)}
+              </span>
+            </>
+          ) : (
+            <>
+              <Activity className="w-2.5 h-2.5 text-white/75" />
+              <span>Prev</span>
+            </>
+          )}
+        </button>
+      )}
+      <div className="relative inline-flex items-end">
       {/* Expandable Glass Quick-Action Popover opening cleanly to the left of the right-side vertical pill */}
       <AnimatePresence>
         {quickMenuOpen && (
@@ -142,6 +193,139 @@ export const FloatingGlassToolbar: React.FC<FloatingGlassToolbarProps> = ({
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-white/50 to-transparent"
             />
+
+            {(currentActivity || previousList.length > 0) && (
+              <div className="mb-2.5 pb-2.5 border-b border-white/15 space-y-2">
+                <div className="px-1 flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-white/60">
+                  <span>Activity Monitor</span>
+                  {activitySnapshot.activities.length > 1 && (
+                    <span>{activitySnapshot.activities.length} active</span>
+                  )}
+                </div>
+
+                {currentActivity && (
+                  <div className="rounded-2xl bg-white/10 border border-white/15 p-2.5 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setQuickMenuOpen(false);
+                          onOpenTool?.(currentActivity.toolId);
+                        }}
+                        className="text-xs font-semibold text-white truncate text-left hover:underline"
+                      >
+                        {currentActivity.taskName}
+                      </button>
+                      <span className="font-mono text-[11px] font-bold px-1.5 py-0.5 rounded-md bg-white text-black shrink-0">
+                        {currentActivity.status === 'completed'
+                          ? 'Done'
+                          : formatActivityMs(currentActivity.remainingMs)}
+                      </span>
+                    </div>
+
+                    {currentActivity.durationMs > 0 && (
+                      <div className="h-1 rounded-full bg-white/15 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-white transition-all duration-300"
+                          style={{
+                            width: `${Math.max(
+                              4,
+                              Math.min(
+                                100,
+                                Math.round(
+                                  ((currentActivity.durationMs - currentActivity.remainingMs) /
+                                    Math.max(1, currentActivity.durationMs)) *
+                                    100
+                                )
+                              )
+                            )}%`,
+                          }}
+                        />
+                      </div>
+                    )}
+
+                    {activitySnapshot.activities.length > 1 && (
+                      <div className="flex items-center gap-1 overflow-x-auto vyc-no-scrollbar">
+                        {activitySnapshot.activities.map((act) => (
+                          <button
+                            key={act.id}
+                            type="button"
+                            onClick={() => activityManager.selectActivity(act.id)}
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-mono whitespace-nowrap ${
+                              act.id === currentActivity.id
+                                ? 'bg-white text-black font-semibold'
+                                : 'bg-white/10 text-white/80'
+                            }`}
+                          >
+                            {act.taskName}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {(currentActivity.status === 'running' || currentActivity.status === 'paused') && (
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            currentActivity.status === 'running'
+                              ? activityManager.pauseActivity(currentActivity.id)
+                              : activityManager.resumeActivity(currentActivity.id)
+                          }
+                          className="flex-1 py-1 rounded-xl bg-white text-black text-[11px] font-semibold inline-flex items-center justify-center gap-1"
+                        >
+                          {currentActivity.status === 'running' ? (
+                            <Pause className="w-3 h-3" />
+                          ) : (
+                            <Play className="w-3 h-3" />
+                          )}
+                          <span>{currentActivity.status === 'running' ? 'Pause' : 'Resume'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => activityManager.stopActivity(currentActivity.id)}
+                          className="px-2.5 py-1 rounded-xl bg-white/15 text-white text-[11px] font-medium inline-flex items-center gap-1"
+                        >
+                          <Square className="w-2.5 h-2.5" />
+                          <span>Stop</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {previousList.length > 0 && (
+                  <div className="space-y-1">
+                    <div className="px-1 text-[9px] font-mono uppercase tracking-wider text-white/50">
+                      Previous Values
+                    </div>
+                    {previousList.map((prev) => (
+                      <button
+                        key={`${prev.id}-${prev.completedAt || prev.startTimestamp}`}
+                        type="button"
+                        onClick={() => {
+                          setQuickMenuOpen(false);
+                          onOpenTool?.(prev.toolId);
+                        }}
+                        className="w-full rounded-xl bg-white/[0.07] hover:bg-white/14 border border-white/10 px-2.5 py-1.5 text-left flex items-center justify-between gap-2"
+                      >
+                        <span className="inline-flex items-center gap-1.5 text-[11px] text-white/90 truncate">
+                          {prev.completionStatus === 'success' ? (
+                            <CheckCircle2 className="w-3 h-3 shrink-0 text-white/80" />
+                          ) : (
+                            <Timer className="w-3 h-3 shrink-0 text-white/70" />
+                          )}
+                          <span className="truncate">{prev.previousValueSummary || prev.taskName}</span>
+                        </span>
+                        <span className="text-[9px] font-mono text-white/55 shrink-0 uppercase">
+                          {prev.status}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
             {onSelectPreset && (
               <div className="mb-2.5">
@@ -348,6 +532,7 @@ export const FloatingGlassToolbar: React.FC<FloatingGlassToolbarProps> = ({
             )}
           </motion.span>
         </motion.button>
+      </div>
       </div>
     </div>
   );

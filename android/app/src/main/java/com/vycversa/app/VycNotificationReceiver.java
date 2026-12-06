@@ -3,6 +3,7 @@ package com.vycversa.app;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import org.json.JSONObject;
 
 public class VycNotificationReceiver extends BroadcastReceiver {
 
@@ -23,6 +24,23 @@ public class VycNotificationReceiver extends BroadcastReceiver {
         }
         if (channelType == null || channelType.isEmpty()) {
             channelType = "general";
+        }
+
+        if (id.startsWith("timer:")) {
+            String rawTimerId = id.substring("timer:".length());
+            JSONObject existing = VycTimerStorage.getTimer(context, rawTimerId);
+            if (existing != null) {
+                try {
+                    existing.put("status", "completed");
+                    existing.put("remainingMs", 0L);
+                    existing.put("endTimestamp", 0L);
+                    existing.put("completedAt", System.currentTimeMillis());
+                    VycTimerStorage.upsertTimer(context, existing);
+                } catch (Exception ignored) {
+                }
+            }
+            VycTimerForegroundService.sync(context);
+            VycNotificationsPlugin.emitTimerStateSync();
         }
 
         String dedupKey = repeatDaily ? null : ("alarm:" + id);
