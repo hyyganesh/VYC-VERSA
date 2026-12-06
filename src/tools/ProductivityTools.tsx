@@ -4,7 +4,8 @@ import { MonoButtonPrimary, MonoButtonSecondary, MonoInputClass, MonoSurface, Re
 import {
   cancelBackgroundNotification,
   notify,
-  scheduleBackgroundNotification,
+  notifyTimerCompleted,
+  scheduleTimerCompletionNotification,
 } from '../services/notifications';
 import { downloadText, storageService } from '../services/storage';
 import { HabitItem, NoteItem, PlannerEvent, TodoItem, ToolRuntimeProps } from '../types/tool';
@@ -119,51 +120,126 @@ const StopwatchTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
   );
 };
 
+const COUNTDOWN_STORAGE_KEY = 'vyc_countdown_timer_v1';
+const POMODORO_STORAGE_KEY = 'vyc_pomodoro_timer_v1';
+
 const CountdownTimerTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
-  const [hours, setHours] = useState(0);
-  const [minutes, setMinutes] = useState(5);
-  const [seconds, setSeconds] = useState(0);
-  const [remaining, setRemaining] = useState(300);
-  const [running, setRunning] = useState(false);
-  const [done, setDone] = useState(false);
+  const savedCountdown = useMemo(() => {
+    try {
+      const raw = window.localStorage.getItem(COUNTDOWN_STORAGE_KEY);
+      if (!raw) return null;
+      return JSON.parse(raw) as {
+        hours: number;
+        minutes: number;
+        seconds: number;
+        remaining: number;
+        running: boolean;
+        endAtMs: number | null;
+        runId: string;
+      };
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const [hours, setHours] = useState(savedCountdown?.hours ?? 0);
+  const [minutes, setMinutes] = useState(savedCountdown?.minutes ?? 5);
+  const [seconds, setSeconds] = useState(savedCountdown?.seconds ?? 0);
+  const [remaining, setRemaining] = useState(() => {
+    if (savedCountdown?.running && savedCountdown.endAtMs) {
+      return Math.max(0, Math.ceil((savedCountdown.endAtMs - Date.now()) / 1000));
+    }
+    return savedCountdown?.remaining ?? 300;
+  });
+  const [running, setRunning] = useState(() => {
+    if (savedCountdown?.running && savedCountdown.endAtMs) {
+      return savedCountdown.endAtMs > Date.now();
+    }
+    return false;
+  });
+  const [done, setDone] = useState(() => {
+    return Boolean(savedCountdown?.running && savedCountdown.endAtMs && savedCountdown.endAtMs <= Date.now());
+  });
+  const endAtRef = useRef<number | null>(
+    savedCountdown?.running && savedCountdown.endAtMs && savedCountdown.endAtMs > Date.now()
+      ? savedCountdown.endAtMs
+      : null
+  );
+  const runIdRef = useRef<string>(savedCountdown?.runId || `cd-${Date.now()}`);
 
   const totalConfigured = hours * 3600 + minutes * 60 + seconds;
 
   useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        COUNTDOWN_STORAGE_KEY,
+        JSON.stringify({
+          hours,
+          minutes,
+          seconds,
+          remaining,
+          running,
+          endAtMs: endAtRef.current,
+          runId: runIdRef.current,
+        })
+      );
+    } catch {
+      // Ignore storage error
+    }
+  }, [hours, minutes, seconds, remaining, running]);
+
+  useEffect(() => {
     if (!running) {
+      endAtRef.current = null;
       void cancelBackgroundNotification('vyc-countdown-timer');
       return;
     }
-    void scheduleBackgroundNotification({
+
+    if (!endAtRef.current || endAtRef.current <= Date.now()) {
+      endAtRef.current = Date.now() + remaining * 1000;
+      runIdRef.current = `cd-${endAtRef.current}`;
+    }
+
+    const activeRunId = runIdRef.current;
+    const msLeft = Math.max(1000, endAtRef.current - Date.now());
+    void scheduleTimerCompletionNotification({
       id: 'vyc-countdown-timer',
-      title: 'Countdown Complete',
-      message: 'Your Vyc Versa timer has finished.',
-      source: 'Timer',
-      delayMs: Math.max(1000, remaining * 1000),
+      delayMs: msLeft,
+      toolId: 'countdown-timer',
+      source: 'Countdown Timer',
     });
-    const id = setInterval(() => {
-      setRemaining((prev) => {
-        if (prev <= 1) {
-          setRunning(false);
-          setDone(true);
-          playTone();
-          void cancelBackgroundNotification('vyc-countdown-timer');
-          notify({
-            type: 'success',
-            title: 'Countdown Complete',
-            message: 'Your timer has finished.',
-            source: 'Timer',
-          });
-          onLogHistory(`Countdown finished (${Math.round(totalConfigured / 60)}m)`);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(id);
+
+    const syncTick = () => {
+      if (!endAtRef.current) return;
+      const secsLeft = Math.max(0, Math.ceil((endAtRef.current - Date.now()) / 1000));
+      setRemaining(secsLeft);
+      if (secsLeft <= 0) {
+        endAtRef.current = null;
+        setRunning(false);
+        setDone(true);
+        playTone();
+        void cancelBackgroundNotification('vyc-countdown-timer');
+        notifyTimerCompleted({
+          id: activeRunId,
+          toolId: 'countdown-timer',
+          source: 'Countdown Timer',
+        });
+        onLogHistory(`Countdown finished (${Math.round(totalConfigured / 60)}m)`);
+      }
+    };
+
+    const id = setInterval(syncTick, 500);
+    window.addEventListener('focus', syncTick);
+    document.addEventListener('visibilitychange', syncTick);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener('focus', syncTick);
+      document.removeEventListener('visibilitychange', syncTick);
+    };
   }, [running, totalConfigured, onLogHistory]);
 
   const applyPreset = (sec: number) => {
+    endAtRef.current = null;
     setRunning(false);
     setDone(false);
     setHours(Math.floor(sec / 3600));
@@ -271,58 +347,116 @@ const WorldClockTool: React.FC<ToolRuntimeProps> = () => {
 };
 
 const PomodoroTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
-  const [phase, setPhase] = useState<'focus' | 'short' | 'long'>('focus');
   const durations = { focus: 25 * 60, short: 5 * 60, long: 15 * 60 };
-  const [remaining, setRemaining] = useState(durations.focus);
-  const [running, setRunning] = useState(false);
-  const [sessions, setSessions] = useState(0);
+  const savedPomo = useMemo(() => {
+    try {
+      const raw = window.localStorage.getItem(POMODORO_STORAGE_KEY);
+      if (!raw) return null;
+      return JSON.parse(raw) as {
+        phase: 'focus' | 'short' | 'long';
+        remaining: number;
+        running: boolean;
+        endAtMs: number | null;
+        sessions: number;
+        runId: string;
+      };
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const [phase, setPhase] = useState<'focus' | 'short' | 'long'>(savedPomo?.phase ?? 'focus');
+  const [remaining, setRemaining] = useState(() => {
+    if (savedPomo?.running && savedPomo.endAtMs) {
+      return Math.max(0, Math.ceil((savedPomo.endAtMs - Date.now()) / 1000));
+    }
+    return savedPomo?.remaining ?? durations.focus;
+  });
+  const [running, setRunning] = useState(() => {
+    if (savedPomo?.running && savedPomo.endAtMs) {
+      return savedPomo.endAtMs > Date.now();
+    }
+    return false;
+  });
+  const [sessions, setSessions] = useState(savedPomo?.sessions ?? 0);
+  const endAtRef = useRef<number | null>(
+    savedPomo?.running && savedPomo.endAtMs && savedPomo.endAtMs > Date.now()
+      ? savedPomo.endAtMs
+      : null
+  );
+  const runIdRef = useRef<string>(savedPomo?.runId || `pomo-${Date.now()}`);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        POMODORO_STORAGE_KEY,
+        JSON.stringify({
+          phase,
+          remaining,
+          running,
+          endAtMs: endAtRef.current,
+          sessions,
+          runId: runIdRef.current,
+        })
+      );
+    } catch {
+      // Ignore
+    }
+  }, [phase, remaining, running, sessions]);
 
   useEffect(() => {
     if (!running) {
+      endAtRef.current = null;
       void cancelBackgroundNotification('vyc-pomodoro-timer');
       return;
     }
-    const label =
-      phase === 'focus'
-        ? 'Focus Session Complete'
-        : phase === 'short'
-          ? 'Short Break Complete'
-          : 'Long Break Complete';
-    void scheduleBackgroundNotification({
+    if (!endAtRef.current || endAtRef.current <= Date.now()) {
+      endAtRef.current = Date.now() + remaining * 1000;
+      runIdRef.current = `pomo-${endAtRef.current}`;
+    }
+
+    const activeRunId = runIdRef.current;
+    const msLeft = Math.max(1000, endAtRef.current - Date.now());
+    void scheduleTimerCompletionNotification({
       id: 'vyc-pomodoro-timer',
-      title: label,
-      message: phase === 'focus' ? 'Time for a well-earned break!' : 'Ready for your next focus block.',
+      delayMs: msLeft,
+      toolId: 'pomodoro-timer',
       source: 'Pomodoro',
-      delayMs: Math.max(1000, remaining * 1000),
     });
-    const id = setInterval(() => {
-      setRemaining((prev) => {
-        if (prev <= 1) {
-          setRunning(false);
-          playTone();
-          void cancelBackgroundNotification('vyc-pomodoro-timer');
-          notify({
-            type: 'success',
-            title: label,
-            message:
-              phase === 'focus'
-                ? 'Completed 25m Pomodoro focus session.'
-                : 'Break interval finished.',
-            source: 'Pomodoro',
-          });
-          if (phase === 'focus') {
-            setSessions((s) => s + 1);
-            onLogHistory('Completed 25m Pomodoro focus session');
-          }
-          return 0;
+
+    const syncTick = () => {
+      if (!endAtRef.current) return;
+      const secsLeft = Math.max(0, Math.ceil((endAtRef.current - Date.now()) / 1000));
+      setRemaining(secsLeft);
+      if (secsLeft <= 0) {
+        endAtRef.current = null;
+        setRunning(false);
+        playTone();
+        void cancelBackgroundNotification('vyc-pomodoro-timer');
+        notifyTimerCompleted({
+          id: activeRunId,
+          toolId: 'pomodoro-timer',
+          source: 'Pomodoro',
+        });
+        if (phase === 'focus') {
+          setSessions((s) => s + 1);
+          onLogHistory('Completed 25m Pomodoro focus session');
         }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(id);
+      }
+    };
+
+    const id = setInterval(syncTick, 500);
+    window.addEventListener('focus', syncTick);
+    document.addEventListener('visibilitychange', syncTick);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener('focus', syncTick);
+      document.removeEventListener('visibilitychange', syncTick);
+    };
   }, [running, phase, onLogHistory]);
 
   const switchPhase = (p: 'focus' | 'short' | 'long') => {
+    endAtRef.current = null;
     setRunning(false);
     setPhase(p);
     setRemaining(durations[p]);

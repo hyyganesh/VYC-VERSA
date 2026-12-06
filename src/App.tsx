@@ -23,8 +23,11 @@ import {
 import {
   initRealtimeNotificationBridge,
   notify,
+  setActiveToolContext,
   subscribeNotificationFeed,
+  subscribeNotificationTap,
 } from './services/notifications';
+import { nativeNotifications } from './services/nativeNotifications';
 import { storageService } from './services/storage';
 import { applyGlobalVisualTheme, VISUAL_PRESETS } from './services/visualPresets';
 import { ToolRenderer } from './tools/ToolRenderer';
@@ -90,6 +93,9 @@ export default function App() {
 
   const currentRoute = navStack[navStack.length - 1] ?? INITIAL_STACK[0];
   const activeToolId = currentRoute.kind === 'tool' ? currentRoute.toolId : null;
+  useEffect(() => {
+    setActiveToolContext(activeToolId);
+  }, [activeToolId]);
   const isVisualExperienceOpen =
     currentRoute.kind === 'profile' && currentRoute.subView === 'visual-experience';
 
@@ -262,6 +268,23 @@ export default function App() {
     },
     [openTool]
   );
+
+  useEffect(() => {
+    return subscribeNotificationTap((payload) => {
+      if (payload.action === 'open_download') {
+        if (payload.toolId) openToolById(payload.toolId);
+        void nativeNotifications.openDownloadedFile(payload.fileUri, payload.fileMime);
+        return;
+      }
+      if (payload.action === 'open_tool' && payload.toolId) {
+        openToolById(payload.toolId);
+        return;
+      }
+      if (payload.action === 'open_notifications') {
+        setIsNotificationCenterOpen(true);
+      }
+    });
+  }, [openToolById]);
 
   const toggleFavorite = useCallback((toolId: string) => {
     const toolName = getToolById(toolId)?.name ?? 'Tool';
@@ -455,6 +478,7 @@ export default function App() {
       <NotificationCenterPanel
         open={isNotificationCenterOpen}
         animationsEnabled={prefs.visualExperience.animationsEnabled}
+        onOpenTool={openToolById}
         onClose={() => setIsNotificationCenterOpen(false)}
       />
 

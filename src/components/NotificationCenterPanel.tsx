@@ -7,6 +7,7 @@ import {
   BellRing,
   CheckCircle2,
   Clock,
+  ExternalLink,
   Info,
   Settings,
   ShieldCheck,
@@ -32,6 +33,7 @@ import { useSubBackHandler } from '../services/navigationStack';
 interface NotificationCenterPanelProps {
   open: boolean;
   animationsEnabled?: boolean;
+  onOpenTool?: (toolId: string) => void;
   onClose: () => void;
 }
 
@@ -54,6 +56,7 @@ interface StackedNotificationCardProps {
   animationsEnabled: boolean;
   exitDirection: number;
   onSwipeDismiss: (id: string, dir: number) => void;
+  onTapItem?: (item: AppNotification) => void;
 }
 
 const StackedNotificationCard: React.FC<StackedNotificationCardProps> = ({
@@ -61,6 +64,7 @@ const StackedNotificationCard: React.FC<StackedNotificationCardProps> = ({
   animationsEnabled,
   exitDirection,
   onSwipeDismiss,
+  onTapItem,
 }) => {
   const x = useMotionValue(0);
   const opacity = useTransform(x, [-180, 0, 180], [0.18, 1, 0.18]);
@@ -88,6 +92,7 @@ const StackedNotificationCard: React.FC<StackedNotificationCardProps> = ({
       dragElastic={0.72}
       dragMomentum={false}
       onDragEnd={handleDragEnd}
+      onClick={() => onTapItem?.(item)}
       style={{ x, opacity, scale, touchAction: 'pan-y' }}
       initial={animationsEnabled ? { opacity: 0, y: 12, scale: 0.96 } : { opacity: 1 }}
       animate={{ opacity: 1, y: 0, x: 0, scale: 1 }}
@@ -132,6 +137,13 @@ const StackedNotificationCard: React.FC<StackedNotificationCardProps> = ({
             {item.message}
           </p>
         )}
+
+        {(item.fileUri || item.toolId) && (
+          <div className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-black dark:text-white opacity-80">
+            <ExternalLink className="w-3 h-3" />
+            <span>{item.fileUri ? 'Open downloaded file' : 'Open tool screen'}</span>
+          </div>
+        )}
       </div>
 
       <button
@@ -152,6 +164,7 @@ const StackedNotificationCard: React.FC<StackedNotificationCardProps> = ({
 export const NotificationCenterPanel: React.FC<NotificationCenterPanelProps> = ({
   open,
   animationsEnabled = true,
+  onOpenTool,
   onClose,
 }) => {
   const [feed, setFeed] = useState<AppNotification[]>([]);
@@ -420,14 +433,25 @@ export const NotificationCenterPanel: React.FC<NotificationCenterPanelProps> = (
                   {testScheduled ? 'Alert scheduled in 5s...' : 'Test Background Notification (5s)'}
                 </button>
                 {state.isNative && (
-                  <button
-                    type="button"
-                    onClick={() => void nativeNotifications.openAppNotificationSettings()}
-                    className="min-h-[34px] px-2.5 rounded-xl vyc-spatial-tile text-[11px] font-medium text-neutral-600 dark:text-neutral-300 flex items-center gap-1"
-                  >
-                    <Settings className="w-3.5 h-3.5" />
-                    Settings
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    {state.batteryOptimizationIgnored === false && (
+                      <button
+                        type="button"
+                        onClick={() => void nativeNotifications.openBatteryOptimizationSettings()}
+                        className="min-h-[34px] px-2.5 rounded-xl vyc-spatial-tile text-[11px] font-medium text-neutral-700 dark:text-neutral-200"
+                      >
+                        Battery
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => void nativeNotifications.openAppNotificationSettings()}
+                      className="min-h-[34px] px-2.5 rounded-xl vyc-spatial-tile text-[11px] font-medium text-neutral-600 dark:text-neutral-300 flex items-center gap-1"
+                    >
+                      <Settings className="w-3.5 h-3.5" />
+                      Settings
+                    </button>
+                  </div>
                 )}
               </div>
             </div>
@@ -455,6 +479,16 @@ export const NotificationCenterPanel: React.FC<NotificationCenterPanelProps> = (
                       animationsEnabled={animationsEnabled}
                       exitDirection={exitDirs[item.id] ?? 0}
                       onSwipeDismiss={handleDismiss}
+                      onTapItem={(tapped) => {
+                        if (tapped.fileUri) {
+                          void nativeNotifications.openDownloadedFile(tapped.fileUri, tapped.fileMime);
+                          return;
+                        }
+                        if (tapped.toolId && onOpenTool) {
+                          onClose();
+                          onOpenTool(tapped.toolId);
+                        }
+                      }}
                     />
                   ))}
                 </AnimatePresence>

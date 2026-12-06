@@ -3,7 +3,7 @@ import JSZip from 'jszip';
 import { PDFDocument } from 'pdf-lib';
 import { Download, FileText, FlipHorizontal, FlipVertical, FolderArchive, RotateCw, Trash2, Upload } from 'lucide-react';
 import { MonoButtonPrimary, MonoButtonSecondary, MonoInputClass, MonoSurface, ResultActionBar } from '../components/ToolShell';
-import { notify } from '../services/notifications';
+import { notify, notifyConversionCompleted, runWithForegroundProgress } from '../services/notifications';
 import { downloadBlob } from '../services/storage';
 import { ToolRuntimeProps } from '../types/tool';
 
@@ -209,12 +209,12 @@ export const ImageToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHistory 
         setOutputBlob(blob);
         setOutputUrl(URL.createObjectURL(blob));
         onLogHistory(`${tool.name}: ${formatBytes(blob.size)}`);
-        notify({
-          type: 'success',
-          title: 'Conversion Finished',
-          message: summaryText
-            ? `${summaryText} (${formatBytes(blob.size)})`
-            : `${tool.name} finished (${formatBytes(blob.size)}). Ready to download.`,
+        const outExt = mime === 'image/jpeg' ? 'jpg' : mime === 'image/webp' ? 'webp' : 'png';
+        notifyConversionCompleted({
+          toolId: tool.id,
+          fileName: `vyc-${tool.id}.${outExt}`,
+          summary: summaryText ? `${summaryText} · ${formatBytes(blob.size)}` : formatBytes(blob.size),
+          source: tool.name,
         });
       },
       mime,
@@ -257,6 +257,7 @@ export const ImageToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHistory 
       if (!targets.length) return;
       setStatus('Converting photos to PDF on device...');
       try {
+        await runWithForegroundProgress('Converting Photos to PDF', `Processing ${targets.length} image(s)...`, async () => {
         if (batchPdfMode === 'separate') {
           const outputs: Array<{ id: string; name: string; size: number; blob: Blob }> = [];
           const used = new Map<string, number>();
@@ -273,10 +274,10 @@ export const ImageToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHistory 
           const total = outputs.reduce((acc, o) => acc + o.size, 0);
           setStatus(`Created ${outputs.length} separate PDF file(s) (${formatBytes(total)} total) without merging.`);
           onLogHistory(`Converted ${outputs.length} photo(s) into ${outputs.length} separate PDFs`);
-          notify({
-            type: 'success',
-            title: 'Conversion Finished',
-            message: `${outputs.length} separate PDF file${outputs.length === 1 ? '' : 's'} ready to download.`,
+          notifyConversionCompleted({
+            toolId: tool.id,
+            fileName: outputs.length === 1 ? outputs[0].name : `${outputs.length} PDF files`,
+            source: tool.name,
           });
         } else {
           const pdfDoc = await PDFDocument.create();
@@ -307,10 +308,17 @@ export const ImageToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHistory 
           }
           const pdfBytes = await pdfDoc.save();
           const blob = new Blob([pdfBytes as BlobPart], { type: 'application/pdf' });
-          downloadBlob(blob, targets.length === 1 ? `${targets[0].name.replace(/\.[^.]+$/, '')}.pdf` : 'vyc-photos-merged.pdf');
+          const outName = targets.length === 1 ? `${targets[0].name.replace(/\.[^.]+$/, '')}.pdf` : 'vyc-photos-merged.pdf';
+          notifyConversionCompleted({
+            toolId: tool.id,
+            fileName: outName,
+            source: tool.name,
+          });
+          downloadBlob(blob, outName);
           setStatus(`Merged PDF created (${formatBytes(blob.size)}) and downloaded.`);
           onLogHistory(`Merged ${targets.length} photo(s) into 1 PDF`);
         }
+        });
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'PDF conversion failed.';
         setStatus(msg);

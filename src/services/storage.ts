@@ -9,7 +9,7 @@ import {
   VisualExperienceSettings,
 } from '../types/tool';
 
-import { notify } from './notifications';
+import { notify, notifyDownloadCompleted } from './notifications';
 
 const KEYS = {
   FAVORITES: 'vyc_versa_favorites',
@@ -249,11 +249,16 @@ export function downloadBlob(blob: Blob, filename: string): void {
             blob.type || 'application/octet-stream'
           );
           if (res.startsWith('OK:')) {
-            notify({
-              type: 'success',
-              title: 'Saved to Device',
-              message: `${res.slice(3)} (${humanSize(blob.size)})`,
-              source: 'Downloads',
+            const payload = res.slice(3);
+            const sepIdx = payload.indexOf('|');
+            const fileUri = sepIdx >= 0 ? payload.slice(0, sepIdx) : undefined;
+            const displayPath = sepIdx >= 0 ? payload.slice(sepIdx + 1) : payload;
+            notifyDownloadCompleted({
+              fileName: filename,
+              sizeLabel: humanSize(blob.size),
+              displayPath,
+              fileUri,
+              fileMime: blob.type || 'application/octet-stream',
             });
           } else {
             notify({
@@ -282,10 +287,10 @@ export function downloadBlob(blob: Blob, filename: string): void {
     a.click();
     document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    notify({
-      type: 'success',
-      title: 'Download Finished',
-      message: `${filename} (${humanSize(blob.size)}) saved to your device.`,
+    notifyDownloadCompleted({
+      fileName: filename,
+      sizeLabel: humanSize(blob.size),
+      fileMime: blob.type || 'application/octet-stream',
     });
   } catch (err) {
     notify({

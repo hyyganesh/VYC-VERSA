@@ -3,7 +3,7 @@ import JSZip from 'jszip';
 import { ArrowLeft, ChevronRight, Download, FileText, Folder, FolderOpen, Trash2, Upload } from 'lucide-react';
 import { MonoButtonPrimary, MonoButtonSecondary, MonoInputClass, MonoSurface, ResultActionBar } from '../components/ToolShell';
 import { useSubBackHandler } from '../services/navigationStack';
-import { notify } from '../services/notifications';
+import { notify, notifyConversionCompleted, runWithForegroundProgress } from '../services/notifications';
 import { downloadBlob } from '../services/storage';
 import { ToolRuntimeProps } from '../types/tool';
 
@@ -178,14 +178,17 @@ export const FileArchiveToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHi
     if (!files.length) return;
     setStatus('Compressing ZIP archive...');
     try {
-      const zip = new JSZip();
-      for (const f of files) {
-        zip.file(f.name, await f.arrayBuffer());
-      }
-      const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
-      downloadBlob(blob, 'vyc-archive.zip');
-      setStatus(`Created vyc-archive.zip (${fmtSize(blob.size)}) from ${files.length} file(s).`);
-      onLogHistory(`Created ZIP (${files.length} files · ${fmtSize(blob.size)})`);
+      await runWithForegroundProgress('Creating ZIP Archive', `Compressing ${files.length} file(s)...`, async () => {
+        const zip = new JSZip();
+        for (const f of files) {
+          zip.file(f.name, await f.arrayBuffer());
+        }
+        const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+        notifyConversionCompleted({ toolId: tool.id, fileName: 'vyc-archive.zip', source: tool.name });
+        downloadBlob(blob, 'vyc-archive.zip');
+        setStatus(`Created vyc-archive.zip (${fmtSize(blob.size)}) from ${files.length} file(s).`);
+        onLogHistory(`Created ZIP (${files.length} files · ${fmtSize(blob.size)})`);
+      });
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Unable to create ZIP archive.';
       setStatus(msg);

@@ -3,6 +3,7 @@ package com.vycversa.app;
 import android.Manifest;
 import android.content.Intent;
 import android.os.Build;
+import android.os.PowerManager;
 import android.provider.Settings;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -28,12 +29,13 @@ import org.json.JSONObject;
 public class VycNotificationsPlugin extends Plugin {
 
     private static volatile VycNotificationsPlugin activePlugin;
+    private static volatile JSObject pendingTapPayload;
 
     @Override
     public void load() {
         super.load();
         activePlugin = this;
-        VycNotificationHelper.ensureChannel(getContext());
+        VycNotificationHelper.ensureChannels(getContext());
     }
 
     @Override
@@ -44,21 +46,62 @@ public class VycNotificationsPlugin extends Plugin {
         super.handleOnDestroy();
     }
 
-    public static void notifyIfActive(String id, String title, String message, String source) {
+    public static void handleNotificationIntent(Intent intent) {
+        if (intent == null) return;
+        String action = intent.getStringExtra("vycAction");
+        if (action == null || action.isEmpty()) return;
+
+        JSObject payload = new JSObject();
+        payload.put("action", action);
+        String toolId = intent.getStringExtra("toolId");
+        String fileUri = intent.getStringExtra("fileUri");
+        String fileMime = intent.getStringExtra("fileMime");
+        String fileName = intent.getStringExtra("fileName");
+        if (toolId != null) payload.put("toolId", toolId);
+        if (fileUri != null) payload.put("fileUri", fileUri);
+        if (fileMime != null) payload.put("fileMime", fileMime);
+        if (fileName != null) payload.put("fileName", fileName);
+
+        intent.removeExtra("vycAction");
+
+        VycNotificationsPlugin plugin = activePlugin;
+        if (plugin != null) {
+            plugin.notifyListeners("notificationTapped", payload, true);
+        } else {
+            pendingTapPayload = payload;
+        }
+    }
+
+    public static void notifyIfActive(
+        String id,
+        String title,
+        String message,
+        String source,
+        String channelType,
+        String toolId
+    ) {
         VycNotificationsPlugin plugin = activePlugin;
         if (plugin != null) {
             JSObject payload = new JSObject();
             payload.put("id", id);
             payload.put("title", title != null ? title : "Vyc Versa");
             payload.put("message", message != null ? message : "");
-            payload.put("source", source != null ? source : "Reminder");
+            payload.put("source", source != null ? source : "Vyc Versa");
+            payload.put("channelType", channelType != null ? channelType : "general");
+            payload.put("toolId", toolId != null ? toolId : "");
             payload.put("timestamp", System.currentTimeMillis());
             plugin.notifyListeners("systemNotificationDelivered", payload, true);
         }
     }
 
-    public void emitOpenNotificationCenter() {
-        notifyListeners("openNotificationCenter", new JSObject(), true);
+    private boolean isIgnoringBatteryOptimizations() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true;
+        try {
+            PowerManager pm = (PowerManager) getContext().getSystemService(PowerManager.class);
+            return pm != null && pm.isIgnoringBatteryOptimizations(getContext().getPackageName());
+        } catch (Exception e) {
+            return true;
+        }
     }
 
     @PluginMethod
@@ -68,6 +111,7 @@ public class VycNotificationsPlugin extends Plugin {
         ret.put("granted", VycNotificationHelper.hasPostPermission(getContext()));
         ret.put("sdkInt", Build.VERSION.SDK_INT);
         ret.put("scheduledCount", VycNotificationHelper.getScheduledCount(getContext()));
+        ret.put("batteryOptimizationIgnored", isIgnoringBatteryOptimizations());
         call.resolve(ret);
     }
 
@@ -118,13 +162,43 @@ public class VycNotificationsPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void openBatteryOptimizationSettings(PluginCall call) {
+        try {
+            Intent intent = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Unable to open battery optimization settings.", e);
+        }
+    }
+
+    @PluginMethod
     public void showNotification(PluginCall call) {
         String id = call.getString("id", "vyc-" + System.currentTimeMillis());
         String title = call.getString("title", "Vyc Versa");
         String message = call.getString("message", "");
         String source = call.getString("source", "Vyc Versa");
+        String channel = call.getString("channel", "general");
+        String toolId = call.getString("toolId", "");
+        String fileUri = call.getString("fileUri", "");
+        String fileMime = call.getString("fileMime", "");
+        String fileName = call.getString("fileName", "");
+        String dedupKey = call.getString("dedupKey", "");
 
-        boolean shown = VycNotificationHelper.showNotification(getContext(), id, title, message, source);
+        boolean shown = VycNotificationHelper.showRichNotification(
+            getContext(),
+            id,
+            title,
+            message,
+            source,
+            channel,
+            toolId,
+            fileUri,
+            fileMime,
+            fileName,
+            dedupKey
+        );
         JSObject ret = new JSObject();
         ret.put("shown", shown);
         call.resolve(ret);
@@ -133,9 +207,11 @@ public class VycNotificationsPlugin extends Plugin {
     @PluginMethod
     public void scheduleNotification(PluginCall call) {
         String id = call.getString("id", "sched-" + System.currentTimeMillis());
-        String title = call.getString("title", "Vyc Versa");
-        String message = call.getString("message", "");
-        String source = call.getString("source", "Reminder");
+        String title = call.getString("title", "Timer Completed!");
+        String message = call.getString("message", "Your timer has finished. Tap to open Vyc Versa.");
+        String source = call.getString("source", "Timer");
+        String channel = call.getString("channel", "timers");
+        String toolId = call.getString("toolId", "");
         long triggerAtMs = call.getLong("triggerAtMs", System.currentTimeMillis() + 5000L);
         boolean repeatDaily = Boolean.TRUE.equals(call.getBoolean("repeatDaily", false));
 
@@ -146,7 +222,9 @@ public class VycNotificationsPlugin extends Plugin {
             message,
             triggerAtMs,
             repeatDaily,
-            source
+            source,
+            channel,
+            toolId
         );
         JSObject ret = new JSObject();
         ret.put("scheduled", true);
@@ -171,6 +249,40 @@ public class VycNotificationsPlugin extends Plugin {
     public void clearAllSystemNotifications(PluginCall call) {
         VycNotificationHelper.clearAllNotifications(getContext());
         call.resolve();
+    }
+
+    @PluginMethod
+    public void startForegroundTask(PluginCall call) {
+        String title = call.getString("title", "Vyc Versa");
+        String message = call.getString("message", "Processing task...");
+        int progress = call.getInt("progress", -1);
+        VycBackgroundTaskService.startOrUpdate(getContext(), title, message, progress);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void stopForegroundTask(PluginCall call) {
+        VycBackgroundTaskService.stop(getContext());
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void openDownloadedFile(PluginCall call) {
+        String fileUri = call.getString("fileUri", "");
+        String fileMime = call.getString("fileMime", "*/*");
+        VycNotificationHelper.openDownloadedFileOrDownloads(getContext(), fileUri, fileMime);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void consumePendingTapAction(PluginCall call) {
+        JSObject payload = pendingTapPayload;
+        pendingTapPayload = null;
+        if (payload != null) {
+            call.resolve(payload);
+        } else {
+            call.resolve(new JSObject());
+        }
     }
 
     @PluginMethod

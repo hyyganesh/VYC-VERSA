@@ -1,7 +1,9 @@
 import {
   DeliveredBackgroundNotification,
   nativeNotifications,
+  NotificationChannelType,
   NotificationSystemStatus,
+  NotificationTapPayload,
 } from './nativeNotifications';
 
 export type NotificationType = 'success' | 'error' | 'info';
@@ -14,7 +16,25 @@ export interface AppNotification {
   duration?: number;
   createdAt: number;
   source?: string;
+  channel?: NotificationChannelType;
+  toolId?: string;
+  fileUri?: string;
+  fileMime?: string;
+  fileName?: string;
+  dedupKey?: string;
   systemAlso?: boolean;
+}
+
+export interface TaskStatusRecord {
+  id: string;
+  kind: 'timer' | 'conversion' | 'download';
+  status: 'running' | 'completed' | 'failed';
+  title: string;
+  fileName?: string;
+  toolId?: string;
+  fileUri?: string;
+  fileMime?: string;
+  updatedAt: number;
 }
 
 export interface NotificationPreferences {
@@ -29,75 +49,93 @@ export interface NotificationCenterState extends NotificationSystemStatus {
 type Listener = (item: AppNotification) => void;
 type FeedListener = (items: AppNotification[]) => void;
 type StatusListener = (state: NotificationCenterState) => void;
+type TapListener = (payload: NotificationTapPayload) => void;
 
 const FEED_STORAGE_KEY = 'vyc_versa_notification_feed_v1';
 const PREFS_STORAGE_KEY = 'vyc_versa_notification_prefs_v1';
+const TASKS_STORAGE_KEY = 'vyc_versa_task_records_v1';
+const DEDUP_STORAGE_KEY = 'vyc_versa_notif_dedup_v1';
 const DAILY_REMINDER_ID = 'vyc_daily_reminder';
 const MAX_FEED_ITEMS = 50;
+const MAX_TASK_RECORDS = 40;
 
 const listeners = new Set<Listener>();
 const feedListeners = new Set<FeedListener>();
 const statusListeners = new Set<StatusListener>();
+const tapListeners = new Set<TapListener>();
 
-function loadPersistedFeed(): AppNotification[] {
-  if (typeof window === 'undefined') return [];
+function loadJson<T>(key: string, fallback: T): T {
+  if (typeof window === 'undefined') return fallback;
   try {
-    const raw = window.localStorage.getItem(FEED_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.slice(0, MAX_FEED_ITEMS) : [];
+    const raw = window.localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
   } catch {
-    return [];
+    return fallback;
   }
 }
 
-function savePersistedFeed(items: AppNotification[]): void {
+function saveJson<T>(key: string, val: T): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(FEED_STORAGE_KEY, JSON.stringify(items.slice(0, MAX_FEED_ITEMS)));
+    window.localStorage.setItem(key, JSON.stringify(val));
   } catch {
-    // Ignore storage errors
+    // Ignore storage quota errors
   }
 }
 
-function loadNotificationPrefs(): NotificationPreferences {
-  if (typeof window === 'undefined') {
-    return { outsideAppEnabled: true, dailyReminderEnabled: false };
-  }
-  try {
-    const raw = window.localStorage.getItem(PREFS_STORAGE_KEY);
-    if (!raw) return { outsideAppEnabled: true, dailyReminderEnabled: false };
-    const parsed = JSON.parse(raw) as Partial<NotificationPreferences>;
-    return {
-      outsideAppEnabled: typeof parsed.outsideAppEnabled === 'boolean' ? parsed.outsideAppEnabled : true,
-      dailyReminderEnabled: typeof parsed.dailyReminderEnabled === 'boolean' ? parsed.dailyReminderEnabled : false,
-    };
-  } catch {
-    return { outsideAppEnabled: true, dailyReminderEnabled: false };
-  }
-}
+let recentFeed: AppNotification[] = loadJson<AppNotification[]>(FEED_STORAGE_KEY, []).slice(0, MAX_FEED_ITEMS);
+let notifPrefs: NotificationPreferences = {
+  outsideAppEnabled: true,
+  dailyReminderEnabled: false,
+  ...loadJson<Partial<NotificationPreferences>>(PREFS_STORAGE_KEY, {}),
+};
+let taskRecords: TaskStatusRecord[] = loadJson<TaskStatusRecord[]>(TASKS_STORAGE_KEY, []).slice(0, MAX_TASK_RECORDS);
+const dedupRegistry = new Set<string>(loadJson<string[]>(DEDUP_STORAGE_KEY, []));
 
-function saveNotificationPrefs(prefs: NotificationPreferences): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(prefs));
-  } catch {
-    // Ignore
-  }
-}
+let activeToolContextId: string | null = null;
+let permissionPromptAttempted = false;
 
-let recentFeed: AppNotification[] = loadPersistedFeed();
-let notifPrefs: NotificationPreferences = loadNotificationPrefs();
 let systemStatus: NotificationSystemStatus = {
   isNative: nativeNotifications.isNativeAndroid(),
   granted: false,
   scheduledCount: 0,
+  batteryOptimizationIgnored: true,
 };
 let bridgeInitialized = false;
 let isAppActive = typeof document !== 'undefined' ? document.visibilityState === 'visible' : true;
 
+export function setActiveToolContext(toolId: string | null): void {
+  activeToolContextId = toolId;
+}
+
+export function getActiveToolContext(): string | null {
+  return activeToolContextId;
+}
+
+function recordDedupKey(dedupKey?: string): boolean {
+  if (!dedupKey) return false;
+  if (dedupRegistry.has(dedupKey)) return true;
+  dedupRegistry.add(dedupKey);
+  const trimmed = Array.from(dedupRegistry).slice(-120);
+  if (trimmed.length < dedupRegistry.size) {
+    dedupRegistry.clear();
+    trimmed.forEach((k) => dedupRegistry.add(k));
+  }
+  saveJson(DEDUP_STORAGE_KEY, trimmed);
+  return false;
+}
+
+export function upsertTaskRecord(record: TaskStatusRecord): void {
+  taskRecords = [record, ...taskRecords.filter((t) => t.id !== record.id)].slice(0, MAX_TASK_RECORDS);
+  saveJson(TASKS_STORAGE_KEY, taskRecords);
+}
+
+export function getTaskRecords(): TaskStatusRecord[] {
+  return [...taskRecords];
+}
+
 function emitFeed(): void {
-  savePersistedFeed(recentFeed);
+  saveJson(FEED_STORAGE_KEY, recentFeed.slice(0, MAX_FEED_ITEMS));
   const snapshot = [...recentFeed];
   feedListeners.forEach((fn) => fn(snapshot));
 }
@@ -110,19 +148,35 @@ function emitStatus(): void {
   statusListeners.forEach((fn) => fn(snapshot));
 }
 
+function emitTap(payload: NotificationTapPayload): void {
+  tapListeners.forEach((fn) => fn(payload));
+}
+
 function appendBackgroundRecords(records: DeliveredBackgroundNotification[]): void {
   if (!records.length) return;
   let changed = false;
   for (const rec of records) {
     if (recentFeed.some((item) => item.id === rec.id)) continue;
+    if (rec.channelType === 'timers') {
+      upsertTaskRecord({
+        id: rec.id,
+        kind: 'timer',
+        status: 'completed',
+        title: rec.title,
+        toolId: rec.toolId || undefined,
+        updatedAt: rec.timestamp || Date.now(),
+      });
+    }
     recentFeed = [
       {
         id: rec.id,
-        type: 'info' as NotificationType,
+        type: 'success' as NotificationType,
         title: rec.title,
         message: rec.message || undefined,
         createdAt: rec.timestamp || Date.now(),
         source: rec.source || 'Vyc Versa',
+        channel: rec.channelType || 'general',
+        toolId: rec.toolId || undefined,
       },
       ...recentFeed,
     ].slice(0, MAX_FEED_ITEMS);
@@ -172,18 +226,39 @@ export function subscribeNotificationStatus(listener: StatusListener): () => voi
   };
 }
 
+export function subscribeNotificationTap(listener: TapListener): () => void {
+  tapListeners.add(listener);
+  return () => {
+    tapListeners.delete(listener);
+  };
+}
+
 export async function refreshNotificationStatus(): Promise<NotificationCenterState> {
-  const [status, delivered] = await Promise.all([
+  const [status, delivered, pendingTap] = await Promise.all([
     nativeNotifications.getStatus(),
     nativeNotifications.consumeDeliveredBackgroundNotifications(),
+    nativeNotifications.consumePendingTapAction(),
   ]);
   systemStatus = status;
   appendBackgroundRecords(delivered);
   emitStatus();
+  if (pendingTap) {
+    emitTap(pendingTap);
+  }
   return { ...systemStatus, prefs: { ...notifPrefs } };
 }
 
+export async function ensureSystemNotificationPermissionOnce(): Promise<boolean> {
+  if (systemStatus.granted) return true;
+  if (permissionPromptAttempted) return false;
+  permissionPromptAttempted = true;
+  const granted = await nativeNotifications.requestPermission();
+  await refreshNotificationStatus();
+  return granted;
+}
+
 export async function requestSystemNotificationPermission(): Promise<boolean> {
+  permissionPromptAttempted = true;
   const granted = await nativeNotifications.requestPermission();
   await refreshNotificationStatus();
   return granted;
@@ -191,7 +266,7 @@ export async function requestSystemNotificationPermission(): Promise<boolean> {
 
 export function setNotificationPreferences(partial: Partial<NotificationPreferences>): void {
   notifPrefs = { ...notifPrefs, ...partial };
-  saveNotificationPrefs(notifPrefs);
+  saveJson(PREFS_STORAGE_KEY, notifPrefs);
 
   if (typeof partial.dailyReminderEnabled === 'boolean') {
     if (partial.dailyReminderEnabled) {
@@ -206,6 +281,7 @@ export function setNotificationPreferences(partial: Partial<NotificationPreferen
           title: 'Vyc Versa Daily Workspace',
           message: 'Your offline tools, converters, and notes are ready whenever you need them.',
           source: 'Daily Reminder',
+          channel: 'general',
           triggerAtMs: nextNineAm.getTime(),
           repeatDaily: true,
         })
@@ -225,19 +301,49 @@ export async function scheduleBackgroundNotification(options: {
   title: string;
   message?: string;
   source?: string;
+  channel?: NotificationChannelType;
+  toolId?: string;
   delayMs: number;
 }): Promise<boolean> {
   if (!notifPrefs.outsideAppEnabled) return false;
+  await ensureSystemNotificationPermissionOnce();
   const ok = await nativeNotifications.scheduleNotification({
     id: options.id,
     title: options.title,
     message: options.message,
     source: options.source,
+    channel: options.channel || 'general',
+    toolId: options.toolId,
     triggerAtMs: Date.now() + Math.max(1000, options.delayMs),
     repeatDaily: false,
   });
   await refreshNotificationStatus();
   return ok;
+}
+
+export async function scheduleTimerCompletionNotification(options: {
+  id: string;
+  delayMs: number;
+  toolId: string;
+  source?: string;
+}): Promise<boolean> {
+  upsertTaskRecord({
+    id: options.id,
+    kind: 'timer',
+    status: 'running',
+    title: 'Timer Running',
+    toolId: options.toolId,
+    updatedAt: Date.now(),
+  });
+  return scheduleBackgroundNotification({
+    id: options.id,
+    title: 'Timer Completed!',
+    message: 'Your timer has finished. Tap to open Vyc Versa.',
+    source: options.source || 'Timer',
+    channel: 'timers',
+    toolId: options.toolId,
+    delayMs: options.delayMs,
+  });
 }
 
 export async function cancelBackgroundNotification(id: string): Promise<void> {
@@ -246,6 +352,11 @@ export async function cancelBackgroundNotification(id: string): Promise<void> {
 }
 
 export function notify(input: Omit<AppNotification, 'id' | 'createdAt'>): AppNotification {
+  if (input.dedupKey && recordDedupKey(input.dedupKey)) {
+    const existing = recentFeed.find((x) => x.dedupKey === input.dedupKey);
+    if (existing) return existing;
+  }
+
   const item: AppNotification = {
     ...input,
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -256,17 +367,143 @@ export function notify(input: Omit<AppNotification, 'id' | 'createdAt'>): AppNot
   emitFeed();
   listeners.forEach((fn) => fn(item));
 
-  const userOutsideApp = !isAppActive || (typeof document !== 'undefined' && document.visibilityState !== 'visible');
+  const userOutsideApp =
+    !isAppActive || (typeof document !== 'undefined' && document.visibilityState !== 'visible');
   if (notifPrefs.outsideAppEnabled && (userOutsideApp || input.systemAlso)) {
     void nativeNotifications.showSystemNotification({
       id: item.id,
       title: item.title,
       message: item.message,
       source: item.source,
+      channel: item.channel || 'general',
+      toolId: item.toolId,
+      fileUri: item.fileUri,
+      fileMime: item.fileMime,
+      fileName: item.fileName,
+      dedupKey: item.dedupKey,
     });
   }
 
   return item;
+}
+
+export function notifyTimerCompleted(options: {
+  id: string;
+  toolId: string;
+  source?: string;
+}): AppNotification {
+  const dedupKey = `timer-done:${options.id}`;
+  upsertTaskRecord({
+    id: options.id,
+    kind: 'timer',
+    status: 'completed',
+    title: 'Timer Completed!',
+    toolId: options.toolId,
+    updatedAt: Date.now(),
+  });
+  return notify({
+    type: 'success',
+    title: 'Timer Completed!',
+    message: 'Your timer has finished. Tap to open Vyc Versa.',
+    source: options.source || 'Timer',
+    channel: 'timers',
+    toolId: options.toolId,
+    dedupKey,
+    systemAlso: true,
+  });
+}
+
+export function notifyConversionCompleted(options: {
+  toolId?: string;
+  fileName?: string;
+  summary?: string;
+  source?: string;
+  dedupKey?: string;
+}): AppNotification {
+  const resolvedToolId = options.toolId || activeToolContextId || undefined;
+  const dedupKey = options.dedupKey;
+  const msg = options.fileName
+    ? `${options.fileName} — Your converted file is ready to download.`
+    : options.summary
+      ? `Your converted file is ready to download. (${options.summary})`
+      : 'Your converted file is ready to download.';
+
+  upsertTaskRecord({
+    id: dedupKey || `conv-${Date.now()}`,
+    kind: 'conversion',
+    status: 'completed',
+    title: 'Conversion Completed!',
+    fileName: options.fileName,
+    toolId: resolvedToolId,
+    updatedAt: Date.now(),
+  });
+
+  return notify({
+    type: 'success',
+    title: 'Conversion Completed!',
+    message: msg,
+    source: options.source || 'Converter',
+    channel: 'conversions',
+    toolId: resolvedToolId,
+    fileName: options.fileName,
+    dedupKey,
+    systemAlso: true,
+  });
+}
+
+export function notifyDownloadCompleted(options: {
+  fileName: string;
+  sizeLabel?: string;
+  displayPath?: string;
+  fileUri?: string;
+  fileMime?: string;
+  toolId?: string;
+  dedupKey?: string;
+}): AppNotification {
+  const resolvedToolId = options.toolId || activeToolContextId || undefined;
+  const details = [options.sizeLabel, options.displayPath].filter(Boolean).join(' · ');
+  const msg = details
+    ? `${options.fileName} — Your file has been downloaded successfully. (${details})`
+    : `${options.fileName} — Your file has been downloaded successfully.`;
+
+  upsertTaskRecord({
+    id: options.dedupKey || `dl-${Date.now()}`,
+    kind: 'download',
+    status: 'completed',
+    title: 'Download Complete!',
+    fileName: options.fileName,
+    toolId: resolvedToolId,
+    fileUri: options.fileUri,
+    fileMime: options.fileMime,
+    updatedAt: Date.now(),
+  });
+
+  return notify({
+    type: 'success',
+    title: 'Download Complete!',
+    message: msg,
+    source: 'Downloads',
+    channel: 'downloads',
+    toolId: resolvedToolId,
+    fileUri: options.fileUri,
+    fileMime: options.fileMime,
+    fileName: options.fileName,
+    dedupKey: options.dedupKey,
+    systemAlso: true,
+  });
+}
+
+export async function runWithForegroundProgress<T>(
+  title: string,
+  message: string,
+  task: () => Promise<T>
+): Promise<T> {
+  await nativeNotifications.startForegroundTask(title, message, -1);
+  try {
+    return await task();
+  } finally {
+    await nativeNotifications.stopForegroundTask();
+  }
 }
 
 export function initRealtimeNotificationBridge(): () => void {
@@ -297,6 +534,10 @@ export function initRealtimeNotificationBridge(): () => void {
         if (!active) return;
         appendBackgroundRecords([rec]);
         void refreshNotificationStatus();
+      },
+      onTapped: (payload) => {
+        if (!active) return;
+        emitTap(payload);
       },
     })
     .then((fn) => {

@@ -1,10 +1,13 @@
 import { Capacitor, PluginListenerHandle, registerPlugin } from '@capacitor/core';
 
+export type NotificationChannelType = 'timers' | 'conversions' | 'downloads' | 'general';
+
 export interface NotificationSystemStatus {
   isNative: boolean;
   granted: boolean;
   sdkInt?: number;
   scheduledCount: number;
+  batteryOptimizationIgnored?: boolean;
 }
 
 export interface DeliveredBackgroundNotification {
@@ -12,30 +15,53 @@ export interface DeliveredBackgroundNotification {
   title: string;
   message: string;
   source: string;
+  channelType?: NotificationChannelType;
+  toolId?: string;
   timestamp: number;
+}
+
+export interface NotificationTapPayload {
+  action?: 'open_tool' | 'open_download' | 'open_notifications';
+  toolId?: string;
+  fileUri?: string;
+  fileMime?: string;
+  fileName?: string;
 }
 
 interface VycNotificationsPluginInterface {
   getStatus(): Promise<NotificationSystemStatus>;
   requestPermission(): Promise<{ granted: boolean }>;
   openAppNotificationSettings(): Promise<void>;
+  openBatteryOptimizationSettings(): Promise<void>;
   showNotification(options: {
     id: string;
     title: string;
     message?: string;
     source?: string;
+    channel?: NotificationChannelType;
+    toolId?: string;
+    fileUri?: string;
+    fileMime?: string;
+    fileName?: string;
+    dedupKey?: string;
   }): Promise<{ shown: boolean }>;
   scheduleNotification(options: {
     id: string;
     title: string;
     message?: string;
     source?: string;
+    channel?: NotificationChannelType;
+    toolId?: string;
     triggerAtMs: number;
     repeatDaily?: boolean;
   }): Promise<{ scheduled: boolean }>;
   cancelScheduledNotification(options: { id: string }): Promise<void>;
   dismissSystemNotification(options: { id: string }): Promise<void>;
   clearAllSystemNotifications(): Promise<void>;
+  startForegroundTask(options: { title: string; message: string; progress?: number }): Promise<void>;
+  stopForegroundTask(): Promise<void>;
+  openDownloadedFile(options: { fileUri?: string; fileMime?: string }): Promise<void>;
+  consumePendingTapAction(): Promise<NotificationTapPayload>;
   consumeDeliveredBackgroundNotifications(): Promise<{
     items: DeliveredBackgroundNotification[];
   }>;
@@ -44,8 +70,8 @@ interface VycNotificationsPluginInterface {
     listenerFunc: (item: DeliveredBackgroundNotification) => void
   ): Promise<PluginListenerHandle>;
   addListener(
-    eventName: 'openNotificationCenter',
-    listenerFunc: () => void
+    eventName: 'notificationTapped',
+    listenerFunc: (payload: NotificationTapPayload) => void
   ): Promise<PluginListenerHandle>;
 }
 
@@ -65,6 +91,7 @@ export const nativeNotifications = {
         isNative: false,
         granted,
         scheduledCount: 0,
+        batteryOptimizationIgnored: true,
       };
     }
     try {
@@ -97,7 +124,16 @@ export const nativeNotifications = {
     try {
       await VycNotifications.openAppNotificationSettings();
     } catch {
-      // Ignore if unable to launch settings
+      // Ignore
+    }
+  },
+
+  async openBatteryOptimizationSettings(): Promise<void> {
+    if (!isNativeAndroid()) return;
+    try {
+      await VycNotifications.openBatteryOptimizationSettings();
+    } catch {
+      // Ignore
     }
   },
 
@@ -106,6 +142,12 @@ export const nativeNotifications = {
     title: string;
     message?: string;
     source?: string;
+    channel?: NotificationChannelType;
+    toolId?: string;
+    fileUri?: string;
+    fileMime?: string;
+    fileName?: string;
+    dedupKey?: string;
   }): Promise<boolean> {
     if (!isNativeAndroid()) {
       if (
@@ -116,7 +158,7 @@ export const nativeNotifications = {
         try {
           new window.Notification(options.title, {
             body: options.message || options.source || 'Vyc Versa',
-            tag: options.id,
+            tag: options.dedupKey || options.id,
           });
           return true;
         } catch {
@@ -138,6 +180,8 @@ export const nativeNotifications = {
     title: string;
     message?: string;
     source?: string;
+    channel?: NotificationChannelType;
+    toolId?: string;
     triggerAtMs: number;
     repeatDaily?: boolean;
   }): Promise<boolean> {
@@ -177,6 +221,43 @@ export const nativeNotifications = {
     }
   },
 
+  async startForegroundTask(title: string, message: string, progress = -1): Promise<void> {
+    if (!isNativeAndroid()) return;
+    try {
+      await VycNotifications.startForegroundTask({ title, message, progress });
+    } catch {
+      // Ignore
+    }
+  },
+
+  async stopForegroundTask(): Promise<void> {
+    if (!isNativeAndroid()) return;
+    try {
+      await VycNotifications.stopForegroundTask();
+    } catch {
+      // Ignore
+    }
+  },
+
+  async openDownloadedFile(fileUri?: string, fileMime?: string): Promise<void> {
+    if (!isNativeAndroid()) return;
+    try {
+      await VycNotifications.openDownloadedFile({ fileUri, fileMime });
+    } catch {
+      // Ignore
+    }
+  },
+
+  async consumePendingTapAction(): Promise<NotificationTapPayload | null> {
+    if (!isNativeAndroid()) return null;
+    try {
+      const res = await VycNotifications.consumePendingTapAction();
+      return res && res.action ? res : null;
+    } catch {
+      return null;
+    }
+  },
+
   async consumeDeliveredBackgroundNotifications(): Promise<DeliveredBackgroundNotification[]> {
     if (!isNativeAndroid()) return [];
     try {
@@ -189,17 +270,17 @@ export const nativeNotifications = {
 
   async subscribeSystemEvents(handlers: {
     onDelivered: (item: DeliveredBackgroundNotification) => void;
-    onOpenCenter?: () => void;
+    onTapped?: (payload: NotificationTapPayload) => void;
   }): Promise<() => void> {
     if (!isNativeAndroid()) return () => {};
     const handles: PluginListenerHandle[] = [];
     try {
       handles.push(await VycNotifications.addListener('systemNotificationDelivered', handlers.onDelivered));
-      if (handlers.onOpenCenter) {
-        handles.push(await VycNotifications.addListener('openNotificationCenter', handlers.onOpenCenter));
+      if (handlers.onTapped) {
+        handles.push(await VycNotifications.addListener('notificationTapped', handlers.onTapped));
       }
     } catch {
-      // Ignore listener failure
+      // Ignore
     }
     return () => {
       handles.forEach((h) => {

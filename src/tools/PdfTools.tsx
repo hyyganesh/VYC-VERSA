@@ -5,7 +5,7 @@ import * as pdfjsLib from 'pdfjs-dist';
 import pdfjsWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { ArrowDown, ArrowUp, Download, FileText, FolderArchive, Lock, Trash2, Unlock, Upload } from 'lucide-react';
 import { MonoButtonPrimary, MonoButtonSecondary, MonoInputClass, MonoSurface, ResultActionBar } from '../components/ToolShell';
-import { notify } from '../services/notifications';
+import { notify, notifyConversionCompleted, runWithForegroundProgress } from '../services/notifications';
 import { downloadBlob } from '../services/storage';
 import { ToolRuntimeProps } from '../types/tool';
 
@@ -138,6 +138,7 @@ export const PdfToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHistory })
     setBusy(true);
     setStatus('Processing PDF locally...');
     try {
+      await runWithForegroundProgress(tool.name, 'Processing document in background...', async () => {
       if (tool.id === 'pdf-merger') {
         const merged = await PDFDocument.create();
         for (const f of files) {
@@ -146,6 +147,7 @@ export const PdfToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHistory })
           copied.forEach((p) => merged.addPage(p));
         }
         const out = await merged.save();
+        notifyConversionCompleted({ toolId: tool.id, fileName: 'vyc-merged.pdf', source: tool.name });
         downloadBlob(new Blob([out as BlobPart], { type: 'application/pdf' }), 'vyc-merged.pdf');
         setStatus(`Merged ${files.length} PDFs (${merged.getPageCount()} pages · ${fmtBytes(out.byteLength)}).`);
         onLogHistory(`Merged ${files.length} PDFs (${merged.getPageCount()} pages)`);
@@ -157,6 +159,7 @@ export const PdfToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHistory })
         const copied = await outDoc.copyPages(src, indices);
         copied.forEach((p) => outDoc.addPage(p));
         const out = await outDoc.save();
+        notifyConversionCompleted({ toolId: tool.id, fileName: 'vyc-split.pdf', source: tool.name });
         downloadBlob(new Blob([out as BlobPart], { type: 'application/pdf' }), 'vyc-split.pdf');
         setStatus(`Extracted ${indices.length} page(s) (${fmtBytes(out.byteLength)}).`);
         onLogHistory(`Split PDF pages ${rangeSpec}`);
@@ -168,6 +171,7 @@ export const PdfToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHistory })
         src.setKeywords([]);
         src.setProducer('Vyc Versa');
         const out = await src.save({ useObjectStreams: true, addDefaultPage: false });
+        notifyConversionCompleted({ toolId: tool.id, fileName: 'vyc-compressed.pdf', source: tool.name });
         downloadBlob(new Blob([out as BlobPart], { type: 'application/pdf' }), 'vyc-compressed.pdf');
         const diff = files[0].size - out.byteLength;
         setStatus(`Optimized PDF: ${fmtBytes(files[0].size)} → ${fmtBytes(out.byteLength)} (${diff >= 0 ? `saved ${fmtBytes(diff)}` : 'already tightly packed'}).`);
@@ -190,10 +194,10 @@ export const PdfToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHistory })
         setRenderedImages(imgs);
         setStatus(`Rendered ${imgs.length} of ${pdf.numPages} page(s) to PNG.`);
         onLogHistory(`Rendered ${imgs.length} PDF pages to PNG`);
-        notify({
-          type: 'success',
-          title: 'Conversion Finished',
-          message: `Rendered ${imgs.length} of ${pdf.numPages} PDF page(s) to PNG.`,
+        notifyConversionCompleted({
+          toolId: tool.id,
+          fileName: `${imgs.length} PNG page(s)`,
+          source: tool.name,
         });
       } else if (tool.id === 'images-to-pdf') {
         if (imagePdfMode === 'separate') {
@@ -215,10 +219,10 @@ export const PdfToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHistory })
           const totalBytes = outputs.reduce((sum, item) => sum + item.size, 0);
           setStatus(`Created ${outputs.length} separate PDF file(s) (${fmtBytes(totalBytes)} total). Download each individually or all separately below.`);
           onLogHistory(`Converted ${outputs.length} photos into ${outputs.length} separate PDFs`);
-          notify({
-            type: 'success',
-            title: 'Conversion Finished',
-            message: `${outputs.length} separate PDF file${outputs.length === 1 ? '' : 's'} ready without merging.`,
+          notifyConversionCompleted({
+            toolId: tool.id,
+            fileName: outputs.length === 1 ? outputs[0].name : `${outputs.length} PDF files`,
+            source: tool.name,
           });
         } else {
           const doc = await PDFDocument.create();
@@ -248,6 +252,7 @@ export const PdfToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHistory })
             }
           }
           const out = await doc.save();
+          notifyConversionCompleted({ toolId: tool.id, fileName: 'vyc-images-merged.pdf', source: tool.name });
           downloadBlob(new Blob([out as BlobPart], { type: 'application/pdf' }), 'vyc-images-merged.pdf');
           setStatus(`Created 1 merged ${files.length}-page PDF (${fmtBytes(out.byteLength)}).`);
           onLogHistory(`Combined ${files.length} images into 1 PDF`);
@@ -259,6 +264,7 @@ export const PdfToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHistory })
         const copied = await outDoc.copyPages(src, pageOrder);
         copied.forEach((p) => outDoc.addPage(p));
         const out = await outDoc.save();
+        notifyConversionCompleted({ toolId: tool.id, fileName: 'vyc-reordered.pdf', source: tool.name });
         downloadBlob(new Blob([out as BlobPart], { type: 'application/pdf' }), 'vyc-reordered.pdf');
         setStatus(`Exported reordered PDF (${pageOrder.length} pages).`);
         onLogHistory(`Reordered PDF (${pageOrder.length} pages)`);
@@ -269,6 +275,7 @@ export const PdfToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHistory })
           p.setRotation(degrees((cur + rotDeg) % 360));
         });
         const out = await doc.save();
+        notifyConversionCompleted({ toolId: tool.id, fileName: 'vyc-rotated.pdf', source: tool.name });
         downloadBlob(new Blob([out as BlobPart], { type: 'application/pdf' }), 'vyc-rotated.pdf');
         setStatus(`Rotated all ${doc.getPageCount()} page(s) by ${rotDeg}°.`);
         onLogHistory(`Rotated PDF ${rotDeg}°`);
@@ -288,6 +295,7 @@ export const PdfToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHistory })
           });
         });
         const out = await doc.save();
+        notifyConversionCompleted({ toolId: tool.id, fileName: 'vyc-watermarked.pdf', source: tool.name });
         downloadBlob(new Blob([out as BlobPart], { type: 'application/pdf' }), 'vyc-watermarked.pdf');
         setStatus(`Watermarked ${doc.getPageCount()} page(s).`);
         onLogHistory(`Watermarked PDF (${doc.getPageCount()} pages)`);
@@ -299,6 +307,7 @@ export const PdfToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHistory })
         doc.setKeywords(meta.keywords.split(',').map((k) => k.trim()).filter(Boolean));
         doc.setCreator(meta.creator || 'Vyc Versa');
         const out = await doc.save();
+        notifyConversionCompleted({ toolId: tool.id, fileName: 'vyc-metadata-updated.pdf', source: tool.name });
         downloadBlob(new Blob([out as BlobPart], { type: 'application/pdf' }), 'vyc-metadata-updated.pdf');
         setStatus('Updated PDF metadata and exported document.');
         onLogHistory(`Updated metadata for ${files[0].name}`);
@@ -316,7 +325,9 @@ export const PdfToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHistory })
           combined.set(salt, magic.length);
           combined.set(iv, magic.length + salt.length);
           combined.set(cipher, magic.length + salt.length + iv.length);
-          downloadBlob(new Blob([combined], { type: 'application/octet-stream' }), `${files[0].name}.vycpdf`);
+          const lockedName = `${files[0].name}.vycpdf`;
+          notifyConversionCompleted({ toolId: tool.id, fileName: lockedName, source: tool.name });
+          downloadBlob(new Blob([combined], { type: 'application/octet-stream' }), lockedName);
           setStatus('Encrypted PDF locally with AES-256-GCM (.vycpdf). Use Unlock mode with the same password to restore.');
         } else {
           const raw = new Uint8Array(await files[0].arrayBuffer());
@@ -327,10 +338,13 @@ export const PdfToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHistory })
           const cipher = raw.slice(36);
           const key = await deriveKey(password, salt);
           const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, cipher);
-          downloadBlob(new Blob([plain], { type: 'application/pdf' }), files[0].name.replace(/\.vycpdf$/i, '') || 'unlocked.pdf');
+          const unlockedName = files[0].name.replace(/\.vycpdf$/i, '') || 'unlocked.pdf';
+          notifyConversionCompleted({ toolId: tool.id, fileName: unlockedName, source: tool.name });
+          downloadBlob(new Blob([plain], { type: 'application/pdf' }), unlockedName);
           setStatus('Decrypted and restored original PDF.');
         }
       }
+      });
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'PDF operation failed.';
       setStatus(msg);

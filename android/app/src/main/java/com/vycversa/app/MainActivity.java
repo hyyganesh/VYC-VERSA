@@ -1,6 +1,7 @@
 package com.vycversa.app;
 
 import android.content.ContentValues;
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -9,6 +10,7 @@ import android.provider.MediaStore;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import androidx.activity.EdgeToEdge;
+import androidx.core.content.FileProvider;
 import com.getcapacitor.BridgeActivity;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -24,11 +26,20 @@ public class MainActivity extends BridgeActivity {
         if (this.bridge != null && this.bridge.getWebView() != null) {
             this.bridge.getWebView().addJavascriptInterface(new VycDownloadBridge(), "VycDownloadBridge");
         }
+        VycNotificationsPlugin.handleNotificationIntent(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        VycNotificationsPlugin.handleNotificationIntent(intent);
     }
 
     private class VycDownloadBridge {
         @JavascriptInterface
         public String saveFile(String base64Data, String filename, String mimeType) {
+            boolean showProgress = false;
             try {
                 byte[] bytes = Base64.decode(base64Data, Base64.DEFAULT);
                 String safeName = (filename == null || filename.trim().isEmpty())
@@ -37,6 +48,16 @@ public class MainActivity extends BridgeActivity {
                 String safeMime = (mimeType == null || mimeType.trim().isEmpty())
                     ? "application/octet-stream"
                     : mimeType;
+
+                if (bytes.length > 256 * 1024) {
+                    showProgress = true;
+                    VycBackgroundTaskService.startOrUpdate(
+                        MainActivity.this,
+                        "Downloading File...",
+                        "Saving " + safeName,
+                        15
+                    );
+                }
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     ContentValues values = new ContentValues();
@@ -53,12 +74,27 @@ public class MainActivity extends BridgeActivity {
                         if (out == null) {
                             return "ERROR:Unable to open output stream";
                         }
-                        out.write(bytes);
+                        int chunk = 64 * 1024;
+                        int offset = 0;
+                        while (offset < bytes.length) {
+                            int len = Math.min(chunk, bytes.length - offset);
+                            out.write(bytes, offset, len);
+                            offset += len;
+                            if (showProgress && bytes.length > 0) {
+                                int pct = Math.min(95, (int) ((offset * 100L) / bytes.length));
+                                VycBackgroundTaskService.startOrUpdate(
+                                    MainActivity.this,
+                                    "Downloading File...",
+                                    "Saving " + safeName + " (" + pct + "%)",
+                                    pct
+                                );
+                            }
+                        }
                     }
                     values.clear();
                     values.put(MediaStore.Downloads.IS_PENDING, 0);
                     getContentResolver().update(uri, values, null, null);
-                    return "OK:Downloads/VycVersa/" + safeName;
+                    return "OK:" + uri.toString() + "|Downloads/VycVersa/" + safeName;
                 } else {
                     File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
                     if (dir == null) {
@@ -71,10 +107,19 @@ public class MainActivity extends BridgeActivity {
                     try (FileOutputStream fos = new FileOutputStream(outFile)) {
                         fos.write(bytes);
                     }
-                    return "OK:" + outFile.getAbsolutePath();
+                    Uri fileUri = FileProvider.getUriForFile(
+                        MainActivity.this,
+                        getPackageName() + ".fileprovider",
+                        outFile
+                    );
+                    return "OK:" + fileUri.toString() + "|" + outFile.getAbsolutePath();
                 }
             } catch (Exception e) {
                 return "ERROR:" + (e.getMessage() != null ? e.getMessage() : "Save failed");
+            } finally {
+                if (showProgress) {
+                    VycBackgroundTaskService.stop(MainActivity.this);
+                }
             }
         }
     }
