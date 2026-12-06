@@ -30,7 +30,6 @@ public final class VycNotificationHelper {
     public static final String CHANNEL_CONVERSIONS = "vyc_conversions";
     public static final String CHANNEL_DOWNLOADS = "vyc_downloads";
     public static final String CHANNEL_PROGRESS = "vyc_progress";
-    public static final String CHANNEL_LIVE_ISLAND = "vyc_live_island";
 
     private static final String PREFS_SCHEDULED = "vyc_versa_scheduled_notifs";
     private static final String PREFS_DELIVERED = "vyc_versa_delivered_notifs";
@@ -73,20 +72,6 @@ public final class VycNotificationHelper {
             progress.setDescription("Active background conversions and downloads");
             progress.setShowBadge(false);
             nm.createNotificationChannel(progress);
-        }
-
-        if (nm.getNotificationChannel(CHANNEL_LIVE_ISLAND) == null) {
-            NotificationChannel island = new NotificationChannel(
-                CHANNEL_LIVE_ISLAND,
-                "VycVersa Live Island",
-                NotificationManager.IMPORTANCE_DEFAULT
-            );
-            island.setDescription("Persistent background countdowns and live VycVersa activities");
-            island.setSound(null, null);
-            island.enableVibration(false);
-            island.setShowBadge(false);
-            island.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-            nm.createNotificationChannel(island);
         }
     }
 

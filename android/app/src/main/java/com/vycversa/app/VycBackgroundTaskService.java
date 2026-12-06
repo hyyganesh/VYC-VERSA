@@ -9,7 +9,6 @@ import android.content.pm.ServiceInfo;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.IBinder;
-import android.support.v4.media.session.MediaSessionCompat;
 import androidx.core.app.NotificationCompat;
 
 public class VycBackgroundTaskService extends Service {
@@ -86,17 +85,6 @@ public class VycBackgroundTaskService extends Service {
             builder.setProgress(100, 0, true);
         }
 
-        VycOriginIslandBridge.syncBackgroundTask(this, title, message, progress);
-        MediaSessionCompat.Token originToken = VycOriginIslandBridge.isSupportedDevice()
-            ? VycOriginIslandBridge.getOrCreateToken(this)
-            : null;
-        if (originToken != null && VycTimerStorage.pickPrimaryActive(this) == null) {
-            builder.setStyle(
-                new androidx.media.app.NotificationCompat.MediaStyle()
-                    .setMediaSession(originToken)
-            );
-        }
-
         Notification notif = builder.build();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(FOREGROUND_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
@@ -108,7 +96,6 @@ public class VycBackgroundTaskService extends Service {
     }
 
     private void stopSelfCleanly() {
-        VycOriginIslandBridge.clearBackgroundTaskIfNoTimer(this);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             stopForeground(STOP_FOREGROUND_REMOVE);
         } else {

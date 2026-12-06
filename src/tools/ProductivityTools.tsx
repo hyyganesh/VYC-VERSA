@@ -1,7 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Pause, Play, Plus, Trash2 } from 'lucide-react';
 import { MonoButtonPrimary, MonoButtonSecondary, MonoInputClass, MonoSurface, ResultActionBar } from '../components/ToolShell';
-import { activityManager, ActivitySnapshot } from '../services/activityManager';
+import {
+  cancelBackgroundNotification,
+  notify,
+  notifyTimerCompleted,
+  scheduleTimerCompletionNotification,
+} from '../services/notifications';
 import { downloadText, storageService } from '../services/storage';
 import { HabitItem, NoteItem, PlannerEvent, TodoItem, ToolRuntimeProps } from '../types/tool';
 
@@ -35,27 +40,12 @@ export function formatStopwatch(ms: number): string {
   return hr > 0 ? `${pad(hr)}:${pad(min)}:${pad(sec)}.${pad(cs)}` : `${pad(min)}:${pad(sec)}.${pad(cs)}`;
 }
 
-const STOPWATCH_ACTIVITY_ID = 'stopwatch-main';
-
 const StopwatchTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
   const [elapsed, setElapsed] = useState(0);
   const [running, setRunning] = useState(false);
   const [laps, setLaps] = useState<Array<{ num: number; total: number; split: number }>>([]);
   const startRef = useRef(0);
   const rafRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    const syncFromSnap = (snap: ActivitySnapshot) => {
-      const act = snap.activities.find((a) => a.id === STOPWATCH_ACTIVITY_ID);
-      if (!act) {
-        setRunning(false);
-        return;
-      }
-      setRunning(act.status === 'running');
-      setElapsed(act.remainingMs);
-    };
-    return activityManager.subscribe(syncFromSnap);
-  }, []);
 
   useEffect(() => {
     if (!running) return;
@@ -75,28 +65,7 @@ const StopwatchTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
     setLaps((prev) => [{ num: prev.length + 1, total: elapsed, split: elapsed - prevTotal }, ...prev]);
   };
 
-  const toggleRun = () => {
-    if (running) {
-      activityManager.pauseActivity(STOPWATCH_ACTIVITY_ID);
-      setRunning(false);
-      return;
-    }
-    const existing = activityManager.getSnapshot().activities.find((a) => a.id === STOPWATCH_ACTIVITY_ID);
-    if (existing?.status === 'paused') {
-      activityManager.resumeActivity(STOPWATCH_ACTIVITY_ID);
-    } else {
-      activityManager.startStopwatch({
-        id: STOPWATCH_ACTIVITY_ID,
-        taskName: 'Stopwatch',
-        toolId: 'stopwatch',
-        elapsedMs: elapsed,
-      });
-    }
-    setRunning(true);
-  };
-
   const reset = () => {
-    activityManager.stopActivity(STOPWATCH_ACTIVITY_ID);
     setRunning(false);
     setElapsed(0);
     setLaps([]);
@@ -111,7 +80,7 @@ const StopwatchTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
       </div>
 
       <div className="flex flex-wrap justify-center gap-3">
-        <button type="button" onClick={toggleRun} className={MonoButtonPrimary}>
+        <button type="button" onClick={() => setRunning((r) => !r)} className={MonoButtonPrimary}>
           {running ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
           <span>{running ? 'Pause' : elapsed > 0 ? 'Resume' : 'Start'}</span>
         </button>
@@ -151,85 +120,132 @@ const StopwatchTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
   );
 };
 
-const COUNTDOWN_ACTIVITY_ID = 'vyc-countdown-timer';
-const POMODORO_ACTIVITY_ID = 'vyc-pomodoro-timer';
-const COUNTDOWN_CONFIG_KEY = 'vyc_countdown_config_v2';
-const POMODORO_CONFIG_KEY = 'vyc_pomodoro_config_v2';
+const COUNTDOWN_STORAGE_KEY = 'vyc_countdown_timer_v1';
+const POMODORO_STORAGE_KEY = 'vyc_pomodoro_timer_v1';
 
 const CountdownTimerTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
-  const savedConfig = useMemo(() => {
+  const savedCountdown = useMemo(() => {
     try {
-      const raw = window.localStorage.getItem(COUNTDOWN_CONFIG_KEY);
-      return raw ? (JSON.parse(raw) as { hours: number; minutes: number; seconds: number }) : null;
+      const raw = window.localStorage.getItem(COUNTDOWN_STORAGE_KEY);
+      if (!raw) return null;
+      return JSON.parse(raw) as {
+        hours: number;
+        minutes: number;
+        seconds: number;
+        remaining: number;
+        running: boolean;
+        endAtMs: number | null;
+        runId: string;
+      };
     } catch {
       return null;
     }
   }, []);
 
-  const [hours, setHours] = useState(savedConfig?.hours ?? 0);
-  const [minutes, setMinutes] = useState(savedConfig?.minutes ?? 5);
-  const [seconds, setSeconds] = useState(savedConfig?.seconds ?? 0);
-  const [snapshot, setSnapshot] = useState<ActivitySnapshot>(() => activityManager.getSnapshot());
-  const prevStatusRef = useRef<string | null>(null);
+  const [hours, setHours] = useState(savedCountdown?.hours ?? 0);
+  const [minutes, setMinutes] = useState(savedCountdown?.minutes ?? 5);
+  const [seconds, setSeconds] = useState(savedCountdown?.seconds ?? 0);
+  const [remaining, setRemaining] = useState(() => {
+    if (savedCountdown?.running && savedCountdown.endAtMs) {
+      return Math.max(0, Math.ceil((savedCountdown.endAtMs - Date.now()) / 1000));
+    }
+    return savedCountdown?.remaining ?? 300;
+  });
+  const [running, setRunning] = useState(() => {
+    if (savedCountdown?.running && savedCountdown.endAtMs) {
+      return savedCountdown.endAtMs > Date.now();
+    }
+    return false;
+  });
+  const [done, setDone] = useState(() => {
+    return Boolean(savedCountdown?.running && savedCountdown.endAtMs && savedCountdown.endAtMs <= Date.now());
+  });
+  const endAtRef = useRef<number | null>(
+    savedCountdown?.running && savedCountdown.endAtMs && savedCountdown.endAtMs > Date.now()
+      ? savedCountdown.endAtMs
+      : null
+  );
+  const runIdRef = useRef<string>(savedCountdown?.runId || `cd-${Date.now()}`);
 
   const totalConfigured = hours * 3600 + minutes * 60 + seconds;
 
   useEffect(() => {
     try {
       window.localStorage.setItem(
-        COUNTDOWN_CONFIG_KEY,
-        JSON.stringify({ hours, minutes, seconds })
+        COUNTDOWN_STORAGE_KEY,
+        JSON.stringify({
+          hours,
+          minutes,
+          seconds,
+          remaining,
+          running,
+          endAtMs: endAtRef.current,
+          runId: runIdRef.current,
+        })
       );
     } catch {
-      // Ignore
+      // Ignore storage error
     }
-  }, [hours, minutes, seconds]);
+  }, [hours, minutes, seconds, remaining, running]);
 
   useEffect(() => {
-    return activityManager.subscribe(setSnapshot);
-  }, []);
-
-  const activeCountdown = snapshot.activities.find((a) => a.id === COUNTDOWN_ACTIVITY_ID);
-  const running = activeCountdown?.status === 'running';
-  const paused = activeCountdown?.status === 'paused';
-  const done = activeCountdown?.status === 'completed';
-
-  useEffect(() => {
-    if (prevStatusRef.current === 'running' && activeCountdown?.status === 'completed') {
-      playTone();
-      onLogHistory(`Countdown finished (${Math.max(1, Math.round(totalConfigured / 60))}m)`);
-    }
-    prevStatusRef.current = activeCountdown?.status ?? null;
-  }, [activeCountdown?.status, totalConfigured, onLogHistory]);
-
-  const remaining = activeCountdown
-    ? Math.max(0, Math.ceil(activeCountdown.remainingMs / 1000))
-    : totalConfigured;
-
-  const handleStartPause = () => {
-    if (running) {
-      activityManager.pauseActivity(COUNTDOWN_ACTIVITY_ID);
+    if (!running) {
+      endAtRef.current = null;
+      void cancelBackgroundNotification('vyc-countdown-timer');
       return;
     }
-    if (paused) {
-      activityManager.resumeActivity(COUNTDOWN_ACTIVITY_ID);
-      return;
+
+    if (!endAtRef.current || endAtRef.current <= Date.now()) {
+      endAtRef.current = Date.now() + remaining * 1000;
+      runIdRef.current = `cd-${endAtRef.current}`;
     }
-    const targetSec = totalConfigured > 0 ? totalConfigured : 300;
-    activityManager.startTimer({
-      id: COUNTDOWN_ACTIVITY_ID,
-      taskName: 'Countdown Timer',
-      type: 'timer',
+
+    const activeRunId = runIdRef.current;
+    const msLeft = Math.max(1000, endAtRef.current - Date.now());
+    void scheduleTimerCompletionNotification({
+      id: 'vyc-countdown-timer',
+      delayMs: msLeft,
       toolId: 'countdown-timer',
-      durationMs: targetSec * 1000,
+      source: 'Countdown Timer',
     });
-  };
+
+    const syncTick = () => {
+      if (!endAtRef.current) return;
+      const secsLeft = Math.max(0, Math.ceil((endAtRef.current - Date.now()) / 1000));
+      setRemaining(secsLeft);
+      if (secsLeft <= 0) {
+        endAtRef.current = null;
+        setRunning(false);
+        setDone(true);
+        playTone();
+        void cancelBackgroundNotification('vyc-countdown-timer');
+        notifyTimerCompleted({
+          id: activeRunId,
+          toolId: 'countdown-timer',
+          source: 'Countdown Timer',
+        });
+        onLogHistory(`Countdown finished (${Math.round(totalConfigured / 60)}m)`);
+      }
+    };
+
+    const id = setInterval(syncTick, 500);
+    window.addEventListener('focus', syncTick);
+    document.addEventListener('visibilitychange', syncTick);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener('focus', syncTick);
+      document.removeEventListener('visibilitychange', syncTick);
+    };
+  }, [running, totalConfigured, onLogHistory]);
 
   const applyPreset = (sec: number) => {
-    activityManager.stopActivity(COUNTDOWN_ACTIVITY_ID);
+    endAtRef.current = null;
+    setRunning(false);
+    setDone(false);
     setHours(Math.floor(sec / 3600));
     setMinutes(Math.floor((sec % 3600) / 60));
     setSeconds(sec % 60);
+    setRemaining(sec);
   };
 
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -240,55 +256,20 @@ const CountdownTimerTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
       <div className="p-8 rounded-2xl bg-black text-white dark:bg-neutral-950 border border-white/10 text-center">
         <div className="font-mono text-4xl sm:text-6xl font-semibold tabular-nums">{display}</div>
         {done && <div className="mt-2 text-xs text-neutral-400">Timer completed</div>}
-        {paused && <div className="mt-2 text-xs text-neutral-400">Paused · Synced with Mini Island</div>}
-        {running && <div className="mt-2 text-xs text-neutral-400">Running in background · Safe to minimize</div>}
       </div>
 
       <div className="grid grid-cols-3 gap-3">
         <div>
           <label className="block text-xs text-neutral-500 mb-1">Hours</label>
-          <input
-            type="number"
-            min={0}
-            max={99}
-            disabled={running || paused}
-            value={hours}
-            onChange={(e) => {
-              const v = Math.max(0, Number(e.target.value));
-              setHours(v);
-            }}
-            className={`${MonoInputClass} font-mono`}
-          />
+          <input type="number" min={0} max={99} value={hours} onChange={(e) => { const v = Math.max(0, Number(e.target.value)); setHours(v); setRemaining(v * 3600 + minutes * 60 + seconds); }} className={`${MonoInputClass} font-mono`} />
         </div>
         <div>
           <label className="block text-xs text-neutral-500 mb-1">Minutes</label>
-          <input
-            type="number"
-            min={0}
-            max={59}
-            disabled={running || paused}
-            value={minutes}
-            onChange={(e) => {
-              const v = Math.max(0, Math.min(59, Number(e.target.value)));
-              setMinutes(v);
-            }}
-            className={`${MonoInputClass} font-mono`}
-          />
+          <input type="number" min={0} max={59} value={minutes} onChange={(e) => { const v = Math.max(0, Math.min(59, Number(e.target.value))); setMinutes(v); setRemaining(hours * 3600 + v * 60 + seconds); }} className={`${MonoInputClass} font-mono`} />
         </div>
         <div>
           <label className="block text-xs text-neutral-500 mb-1">Seconds</label>
-          <input
-            type="number"
-            min={0}
-            max={59}
-            disabled={running || paused}
-            value={seconds}
-            onChange={(e) => {
-              const v = Math.max(0, Math.min(59, Number(e.target.value)));
-              setSeconds(v);
-            }}
-            className={`${MonoInputClass} font-mono`}
-          />
+          <input type="number" min={0} max={59} value={seconds} onChange={(e) => { const v = Math.max(0, Math.min(59, Number(e.target.value))); setSeconds(v); setRemaining(hours * 3600 + minutes * 60 + v); }} className={`${MonoInputClass} font-mono`} />
         </div>
       </div>
 
@@ -301,8 +282,8 @@ const CountdownTimerTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
       </div>
 
       <div className="flex gap-3">
-        <button type="button" onClick={handleStartPause} className={MonoButtonPrimary}>
-          {running ? 'Pause' : paused ? 'Resume Timer' : 'Start Timer'}
+        <button type="button" onClick={() => { if (remaining > 0) { setDone(false); setRunning((r) => !r); } }} className={MonoButtonPrimary}>
+          {running ? 'Pause' : 'Start Timer'}
         </button>
         <button type="button" onClick={() => applyPreset(totalConfigured || 300)} className={MonoButtonSecondary}>
           Reset
@@ -369,76 +350,116 @@ const PomodoroTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
   const durations = { focus: 25 * 60, short: 5 * 60, long: 15 * 60 };
   const savedPomo = useMemo(() => {
     try {
-      const raw = window.localStorage.getItem(POMODORO_CONFIG_KEY);
-      return raw ? (JSON.parse(raw) as { phase: 'focus' | 'short' | 'long'; sessions: number }) : null;
+      const raw = window.localStorage.getItem(POMODORO_STORAGE_KEY);
+      if (!raw) return null;
+      return JSON.parse(raw) as {
+        phase: 'focus' | 'short' | 'long';
+        remaining: number;
+        running: boolean;
+        endAtMs: number | null;
+        sessions: number;
+        runId: string;
+      };
     } catch {
       return null;
     }
   }, []);
 
   const [phase, setPhase] = useState<'focus' | 'short' | 'long'>(savedPomo?.phase ?? 'focus');
+  const [remaining, setRemaining] = useState(() => {
+    if (savedPomo?.running && savedPomo.endAtMs) {
+      return Math.max(0, Math.ceil((savedPomo.endAtMs - Date.now()) / 1000));
+    }
+    return savedPomo?.remaining ?? durations.focus;
+  });
+  const [running, setRunning] = useState(() => {
+    if (savedPomo?.running && savedPomo.endAtMs) {
+      return savedPomo.endAtMs > Date.now();
+    }
+    return false;
+  });
   const [sessions, setSessions] = useState(savedPomo?.sessions ?? 0);
-  const [snapshot, setSnapshot] = useState<ActivitySnapshot>(() => activityManager.getSnapshot());
-  const prevStatusRef = useRef<string | null>(null);
+  const endAtRef = useRef<number | null>(
+    savedPomo?.running && savedPomo.endAtMs && savedPomo.endAtMs > Date.now()
+      ? savedPomo.endAtMs
+      : null
+  );
+  const runIdRef = useRef<string>(savedPomo?.runId || `pomo-${Date.now()}`);
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(POMODORO_CONFIG_KEY, JSON.stringify({ phase, sessions }));
+      window.localStorage.setItem(
+        POMODORO_STORAGE_KEY,
+        JSON.stringify({
+          phase,
+          remaining,
+          running,
+          endAtMs: endAtRef.current,
+          sessions,
+          runId: runIdRef.current,
+        })
+      );
     } catch {
       // Ignore
     }
-  }, [phase, sessions]);
+  }, [phase, remaining, running, sessions]);
 
   useEffect(() => {
-    return activityManager.subscribe(setSnapshot);
-  }, []);
-
-  const activePomo = snapshot.activities.find((a) => a.id === POMODORO_ACTIVITY_ID);
-  const running = activePomo?.status === 'running';
-  const paused = activePomo?.status === 'paused';
-
-  useEffect(() => {
-    if (prevStatusRef.current === 'running' && activePomo?.status === 'completed') {
-      playTone();
-      if (phase === 'focus') {
-        setSessions((s) => s + 1);
-        onLogHistory('Completed 25m Pomodoro focus session');
-      }
-    }
-    prevStatusRef.current = activePomo?.status ?? null;
-  }, [activePomo?.status, phase, onLogHistory]);
-
-  const remaining = activePomo
-    ? Math.max(0, Math.ceil(activePomo.remainingMs / 1000))
-    : durations[phase];
-
-  const handleToggle = () => {
-    if (running) {
-      activityManager.pauseActivity(POMODORO_ACTIVITY_ID);
+    if (!running) {
+      endAtRef.current = null;
+      void cancelBackgroundNotification('vyc-pomodoro-timer');
       return;
     }
-    if (paused) {
-      activityManager.resumeActivity(POMODORO_ACTIVITY_ID);
-      return;
+    if (!endAtRef.current || endAtRef.current <= Date.now()) {
+      endAtRef.current = Date.now() + remaining * 1000;
+      runIdRef.current = `pomo-${endAtRef.current}`;
     }
-    const label =
-      phase === 'focus'
-        ? 'Pomodoro · Focus'
-        : phase === 'short'
-          ? 'Pomodoro · Short Break'
-          : 'Pomodoro · Long Break';
-    activityManager.startTimer({
-      id: POMODORO_ACTIVITY_ID,
-      taskName: label,
-      type: 'pomodoro',
+
+    const activeRunId = runIdRef.current;
+    const msLeft = Math.max(1000, endAtRef.current - Date.now());
+    void scheduleTimerCompletionNotification({
+      id: 'vyc-pomodoro-timer',
+      delayMs: msLeft,
       toolId: 'pomodoro-timer',
-      durationMs: durations[phase] * 1000,
+      source: 'Pomodoro',
     });
-  };
+
+    const syncTick = () => {
+      if (!endAtRef.current) return;
+      const secsLeft = Math.max(0, Math.ceil((endAtRef.current - Date.now()) / 1000));
+      setRemaining(secsLeft);
+      if (secsLeft <= 0) {
+        endAtRef.current = null;
+        setRunning(false);
+        playTone();
+        void cancelBackgroundNotification('vyc-pomodoro-timer');
+        notifyTimerCompleted({
+          id: activeRunId,
+          toolId: 'pomodoro-timer',
+          source: 'Pomodoro',
+        });
+        if (phase === 'focus') {
+          setSessions((s) => s + 1);
+          onLogHistory('Completed 25m Pomodoro focus session');
+        }
+      }
+    };
+
+    const id = setInterval(syncTick, 500);
+    window.addEventListener('focus', syncTick);
+    document.addEventListener('visibilitychange', syncTick);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener('focus', syncTick);
+      document.removeEventListener('visibilitychange', syncTick);
+    };
+  }, [running, phase, onLogHistory]);
 
   const switchPhase = (p: 'focus' | 'short' | 'long') => {
-    activityManager.stopActivity(POMODORO_ACTIVITY_ID);
+    endAtRef.current = null;
+    setRunning(false);
     setPhase(p);
+    setRemaining(durations[p]);
   };
 
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -468,15 +489,12 @@ const PomodoroTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
         <div className="font-mono text-5xl sm:text-6xl font-bold tabular-nums">
           {pad(Math.floor(remaining / 60))}:{pad(remaining % 60)}
         </div>
-        <div className="mt-2 text-xs text-neutral-400">
-          Completed focus cycles today: {sessions}
-          {running ? ' · Active on Mini Island' : paused ? ' · Paused' : ''}
-        </div>
+        <div className="mt-2 text-xs text-neutral-400">Completed focus cycles today: {sessions}</div>
       </div>
 
       <div className="flex justify-center gap-3">
-        <button type="button" onClick={handleToggle} className={MonoButtonPrimary}>
-          {running ? 'Pause' : paused ? 'Resume Session' : 'Start Session'}
+        <button type="button" onClick={() => setRunning((r) => !r)} className={MonoButtonPrimary}>
+          {running ? 'Pause' : 'Start Session'}
         </button>
         <button type="button" onClick={() => switchPhase(phase)} className={MonoButtonSecondary}>
           Reset

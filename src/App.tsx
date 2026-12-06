@@ -12,16 +12,11 @@ import { ToolErrorBoundary } from './components/ToolErrorBoundary';
 import { ToolShell } from './components/ToolShell';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { getToolById } from './registry/toolsRegistry';
-import { initActivityManager } from './services/activityManager';
 import {
   AppScreenRoute,
-  deriveExploreCategory,
-  ExploreCategoryFilter,
-  INITIAL_NAV_STACK,
   NavigationProvider,
-  popAppRoute,
-  pushAppRoute,
   routeKey,
+  routesEqual,
   SubBackHandler,
   SwipeNavTab,
 } from './services/navigationStack';
@@ -39,10 +34,12 @@ import { ToolRenderer } from './tools/ToolRenderer';
 import { HistoryEntry, NavTab, ToolCategoryId, ToolDefinition, UserPreferences, VisualPreset } from './types/tool';
 import { ExploreView, FavoritesView, HistoryView, HomeView, ProfileView } from './views/MainViews';
 
+const INITIAL_STACK: AppScreenRoute[] = [{ kind: 'tab', tab: 'home' }];
+
 export default function App() {
   const isOnline = useOnlineStatus();
-  const [navStack, setNavStack] = useState<AppScreenRoute[]>(INITIAL_NAV_STACK);
-  const selectedCategory = useMemo(() => deriveExploreCategory(navStack), [navStack]);
+  const [navStack, setNavStack] = useState<AppScreenRoute[]>(INITIAL_STACK);
+  const [selectedCategory, setSelectedCategory] = useState<ToolCategoryId | 'all'>('all');
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isQuickSearchOpen, setIsQuickSearchOpen] = useState(false);
   const [isNotificationCenterOpen, setIsNotificationCenterOpen] = useState(false);
@@ -67,7 +64,6 @@ export default function App() {
   isExitDialogOpenRef.current = isExitDialogOpen;
 
   const overlayScrollRef = useRef<HTMLDivElement | null>(null);
-  const profileOverlayScrollRef = useRef<HTMLDivElement | null>(null);
   const scrollPositionsRef = useRef<Map<string, number>>(new Map());
   const subBackHandlersRef = useRef<Array<{ id: string; handler: SubBackHandler }>>([]);
   const lastBackTimeRef = useRef<number>(0);
@@ -76,11 +72,9 @@ export default function App() {
   useEffect(() => {
     const unsubFeed = subscribeNotificationFeed((items) => setUnreadNotifCount(items.length));
     const cleanupBridge = initRealtimeNotificationBridge();
-    const cleanupActivities = initActivityManager();
     return () => {
       unsubFeed();
       cleanupBridge();
-      cleanupActivities();
     };
   }, []);
 
@@ -97,19 +91,11 @@ export default function App() {
     });
   }, [isOnline]);
 
-  const currentRoute = navStack[navStack.length - 1] ?? INITIAL_NAV_STACK[0];
-  const lastToolInStackId = useMemo(() => {
-    for (let i = navStack.length - 1; i >= 0; i--) {
-      const r = navStack[i];
-      if (r.kind === 'tool') return r.toolId;
-    }
-    return null;
-  }, [navStack]);
+  const currentRoute = navStack[navStack.length - 1] ?? INITIAL_STACK[0];
   const activeToolId = currentRoute.kind === 'tool' ? currentRoute.toolId : null;
   useEffect(() => {
     setActiveToolContext(activeToolId);
   }, [activeToolId]);
-  const isProfileRoute = currentRoute.kind === 'profile';
   const isVisualExperienceOpen =
     currentRoute.kind === 'profile' && currentRoute.subView === 'visual-experience';
 
@@ -127,9 +113,7 @@ export default function App() {
   const saveCurrentOverlayScroll = useCallback((stack: AppScreenRoute[]) => {
     const top = stack[stack.length - 1];
     if (!top || top.kind === 'tab') return;
-    const container =
-      top.kind === 'profile' ? profileOverlayScrollRef.current : overlayScrollRef.current;
-    const scrollTop = container?.scrollTop ?? 0;
+    const scrollTop = overlayScrollRef.current?.scrollTop ?? 0;
     scrollPositionsRef.current.set(`${stack.length - 1}:${routeKey(top)}`, scrollTop);
   }, []);
 
@@ -137,19 +121,17 @@ export default function App() {
     if (route.kind === 'tab') return;
     const saved = scrollPositionsRef.current.get(`${index}:${routeKey(route)}`) ?? 0;
     requestAnimationFrame(() => {
-      const container =
-        route.kind === 'profile' ? profileOverlayScrollRef.current : overlayScrollRef.current;
-      container?.scrollTo({ top: saved, behavior: 'auto' });
+      overlayScrollRef.current?.scrollTo({ top: saved, behavior: 'auto' });
     });
   }, []);
 
   const pushRoute = useCallback(
     (nextRoute: AppScreenRoute) => {
       setNavStack((prev) => {
-        const next = pushAppRoute(prev, nextRoute);
-        if (next === prev) return prev;
+        const top = prev[prev.length - 1];
+        if (routesEqual(top, nextRoute)) return prev;
         saveCurrentOverlayScroll(prev);
-        return next;
+        return [...prev, nextRoute];
       });
     },
     [saveCurrentOverlayScroll]
@@ -196,16 +178,14 @@ export default function App() {
       }
 
       const stack = navStackRef.current;
-      const popped = popAppRoute(stack);
-      if (!popped.shouldConfirmExit) {
-        if (popped.poppedRoute) {
-          scrollPositionsRef.current.delete(`${stack.length - 1}:${routeKey(popped.poppedRoute)}`);
-        }
-        const parentRoute = popped.nextStack[popped.nextStack.length - 1];
-        setNavStack(popped.nextStack);
-        if (parentRoute) {
-          restoreOverlayScroll(parentRoute, popped.nextStack.length - 1);
-        }
+      if (stack.length > 1) {
+        const poppedIndex = stack.length - 1;
+        const poppedRoute = stack[poppedIndex];
+        scrollPositionsRef.current.delete(`${poppedIndex}:${routeKey(poppedRoute)}`);
+        const nextStack = stack.slice(0, -1);
+        const parentRoute = nextStack[nextStack.length - 1];
+        setNavStack(nextStack);
+        restoreOverlayScroll(parentRoute, nextStack.length - 1);
         return;
       }
 
@@ -262,8 +242,7 @@ export default function App() {
   }, [prefs]);
 
   const activeTool = activeToolId ? getToolById(activeToolId) : undefined;
-  const mountedTool = lastToolInStackId ? getToolById(lastToolInStackId) : undefined;
-  const isOverlayOpen = Boolean(activeTool) || isProfileRoute;
+  const isOverlayOpen = Boolean(activeTool) || currentRoute.kind === 'profile';
 
   const openTool = useCallback(
     (tool: ToolDefinition, fromQuery?: string) => {
@@ -347,7 +326,7 @@ export default function App() {
       if (tab === 'profile') {
         if (top?.kind === 'profile' && top.subView === 'main') {
           if (source === 'tap') {
-            profileOverlayScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+            overlayScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
           }
           return;
         }
@@ -357,7 +336,7 @@ export default function App() {
         }
         pushRoute({ kind: 'profile', subView: 'main' });
         requestAnimationFrame(() => {
-          profileOverlayScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+          overlayScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
         });
         return;
       }
@@ -371,13 +350,7 @@ export default function App() {
       }
 
       if (swipeTab === 'home') {
-        setNavStack(INITIAL_NAV_STACK);
-        return;
-      }
-
-      if (swipeTab === 'explore') {
-        const currentExploreCat = deriveExploreCategory(navStackRef.current);
-        pushRoute({ kind: 'tab', tab: 'explore', category: currentExploreCat });
+        setNavStack(INITIAL_STACK);
         return;
       }
 
@@ -392,7 +365,7 @@ export default function App() {
       if (open) {
         pushRoute({ kind: 'profile', subView: 'visual-experience' });
         requestAnimationFrame(() => {
-          profileOverlayScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+          overlayScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
         });
       } else {
         const top = navStackRef.current[navStackRef.current.length - 1];
@@ -460,10 +433,12 @@ export default function App() {
   }, []);
 
   const handleSelectCategory = useCallback(
-    (cat: ExploreCategoryFilter) => {
+    (cat: ToolCategoryId) => {
+      setSelectedCategory(cat);
       setIsDrawerOpen(false);
       setIsExitDialogOpen(false);
-      pushRoute({ kind: 'tab', tab: 'explore', category: cat });
+      pushRoute({ kind: 'tab', tab: 'explore' });
+      setScrollToTopSignal({ tab: 'explore', nonce: Date.now() });
     },
     [pushRoute]
   );
@@ -488,7 +463,7 @@ export default function App() {
     setRecentIds([]);
     setHistory([]);
     setRecentSearches([]);
-    setNavStack(INITIAL_NAV_STACK);
+    setNavStack(INITIAL_STACK);
   };
 
   const navContextValue = useMemo(
@@ -619,7 +594,6 @@ export default function App() {
             disabled={isOverlayOpen || isDrawerOpen}
             onChangeTab={handleSwipeChangeTab}
             scrollToTopSignal={scrollToTopSignal}
-            exploreRouteKey={`explore:${selectedCategory}`}
           >
             <HomeView
               searchQuery={searchQuery}
@@ -639,9 +613,7 @@ export default function App() {
             />
             <ExploreView
               selectedCategory={selectedCategory}
-              onSelectCategory={handleSelectCategory}
-              canGoBack={navStack.length > 1}
-              onBack={() => goBack(false)}
+              onSelectCategory={setSelectedCategory}
               favoriteIds={favoriteIds}
               onOpenTool={openTool}
               onToggleFavorite={toggleFavorite}
@@ -664,67 +636,53 @@ export default function App() {
           </SwipeTabPager>
         </div>
 
-        {/* Active Tool Overlay (remains mounted underneath if Profile/Settings opens on top) */}
-        {mountedTool && (
+        {/* Active Tool or Profile Overlay (preserves all 4 tab screens & their scroll states underneath) */}
+        {isOverlayOpen && (
           <div
             ref={overlayScrollRef}
-            aria-hidden={isProfileRoute}
             style={{ WebkitOverflowScrolling: 'touch' }}
-            className={`absolute inset-0 z-10 overflow-y-auto overscroll-y-contain bg-white dark:bg-black ${
-              isProfileRoute ? 'invisible pointer-events-none' : ''
-            }`}
+            className="absolute inset-0 z-10 overflow-y-auto overscroll-y-contain bg-white dark:bg-black"
           >
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
-              <ToolShell
-                tool={mountedTool}
-                isFavorite={favoriteIds.includes(mountedTool.id)}
-                isOnline={isOnline}
-                onBack={handleCloseTool}
-                onToggleFavorite={toggleFavorite}
-                visualSettings={prefs.visualExperience}
-                theme={prefs.theme}
-                onToggleTheme={handleToggleTheme}
-                onSelectPreset={handleSelectPreset}
-                onOpenVisualSettings={() => handleOpenVisualExperience(true)}
-                onOpenSearch={() => setIsQuickSearchOpen(true)}
-                onOpenImageLab={() => openToolById('image-cropper')}
-                onOpenTool={openToolById}
-              >
-                <ToolErrorBoundary key={mountedTool.id} toolName={mountedTool.name}>
-                  <ToolRenderer
-                    key={mountedTool.id}
-                    tool={mountedTool}
-                    onLogHistory={handleLogHistory}
-                    isOnline={isOnline}
-                  />
-                </ToolErrorBoundary>
-              </ToolShell>
-            </div>
-          </div>
-        )}
-
-        {/* Profile / Settings Overlay */}
-        {isProfileRoute && (
-          <div
-            ref={profileOverlayScrollRef}
-            style={{ WebkitOverflowScrolling: 'touch' }}
-            className="absolute inset-0 z-20 overflow-y-auto overscroll-y-contain bg-white dark:bg-black"
-          >
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
-              <ProfileView
-                prefs={prefs}
-                favoriteCount={favoriteIds.length}
-                historyCount={history.length}
-                isVisualExperienceOpen={isVisualExperienceOpen}
-                isPreviewFavorite={favoriteIds.includes('image-cropper')}
-                onSetVisualExperienceOpen={handleOpenVisualExperience}
-                onTogglePreviewFavorite={() => toggleFavorite('image-cropper')}
-                onOpenSearch={() => setIsQuickSearchOpen(true)}
-                onOpenImageLab={() => openToolById('image-cropper')}
-                onUpdatePrefs={setPrefs}
-                onWipeData={handleWipeData}
-                onBack={() => goBack(false)}
-              />
+              {activeTool ? (
+                <ToolShell
+                  tool={activeTool}
+                  isFavorite={favoriteIds.includes(activeTool.id)}
+                  isOnline={isOnline}
+                  onBack={handleCloseTool}
+                  onToggleFavorite={toggleFavorite}
+                  visualSettings={prefs.visualExperience}
+                  theme={prefs.theme}
+                  onToggleTheme={handleToggleTheme}
+                  onSelectPreset={handleSelectPreset}
+                  onOpenVisualSettings={() => handleOpenVisualExperience(true)}
+                  onOpenSearch={() => setIsQuickSearchOpen(true)}
+                  onOpenImageLab={() => openToolById('image-cropper')}
+                >
+                  <ToolErrorBoundary key={activeTool.id} toolName={activeTool.name}>
+                    <ToolRenderer
+                      key={activeTool.id}
+                      tool={activeTool}
+                      onLogHistory={handleLogHistory}
+                      isOnline={isOnline}
+                    />
+                  </ToolErrorBoundary>
+                </ToolShell>
+              ) : (
+                <ProfileView
+                  prefs={prefs}
+                  favoriteCount={favoriteIds.length}
+                  historyCount={history.length}
+                  isVisualExperienceOpen={isVisualExperienceOpen}
+                  isPreviewFavorite={favoriteIds.includes('image-cropper')}
+                  onSetVisualExperienceOpen={handleOpenVisualExperience}
+                  onTogglePreviewFavorite={() => toggleFavorite('image-cropper')}
+                  onOpenSearch={() => setIsQuickSearchOpen(true)}
+                  onOpenImageLab={() => openToolById('image-cropper')}
+                  onUpdatePrefs={setPrefs}
+                  onWipeData={handleWipeData}
+                />
+              )}
             </div>
           </div>
         )}

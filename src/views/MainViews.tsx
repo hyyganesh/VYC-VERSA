@@ -1,6 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
-  ArrowLeft,
   ArrowLeftRight,
   ArrowRight,
   Bookmark,
@@ -10,30 +9,19 @@ import {
   FileText,
   Heart,
   Image,
-  Layers,
-  Mail,
-  MessageSquare,
   Moon,
   Plus,
   QrCode,
-  Shield,
   Sun,
   Trash2,
   Type,
 } from 'lucide-react';
-import { FeedbackModal } from '../components/FeedbackModal';
 import { ToolIcon } from '../components/ToolIcon';
 import { MonoButtonPrimary, MonoButtonSecondary, MonoInputClass, MonoSurface } from '../components/ToolShell';
 import { UniversalSearch } from '../components/UniversalSearch';
 import { VisualExperienceEntryCard, VisualExperiencePanel } from '../components/VisualExperienceSection';
 import { CATEGORY_MAP, TOOL_CATEGORIES, TOOL_MAP, TOOLS_REGISTRY } from '../registry/toolsRegistry';
-import { APP_VERSION, SUPPORT_EMAIL } from '../services/appInfo';
-import {
-  LiveIslandCapabilities,
-  nativeNotifications,
-  NotificationSystemStatus,
-} from '../services/nativeNotifications';
-import { notify, refreshNotificationStatus, requestSystemNotificationPermission } from '../services/notifications';
+import { notify } from '../services/notifications';
 import { downloadText, storageService } from '../services/storage';
 import { FontPreset, HistoryEntry, ToolCategoryId, ToolDefinition, UserPreferences } from '../types/tool';
 
@@ -405,8 +393,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
 interface ExploreViewProps {
   selectedCategory: ToolCategoryId | 'all';
   onSelectCategory: (cat: ToolCategoryId | 'all') => void;
-  canGoBack?: boolean;
-  onBack?: () => void;
   favoriteIds: string[];
   onOpenTool: (tool: ToolDefinition) => void;
   onToggleFavorite: (id: string) => void;
@@ -415,36 +401,14 @@ interface ExploreViewProps {
 export const ExploreView: React.FC<ExploreViewProps> = ({
   selectedCategory,
   onSelectCategory,
-  canGoBack = false,
-  onBack,
   favoriteIds,
   onOpenTool,
   onToggleFavorite,
 }) => {
-  const categoryFilterStateRef = useRef<
-    Record<
-      string,
-      { filterText: string; browseMode: 'category' | 'az'; availability: 'all' | 'offline' | 'online' }
-    >
-  >({});
-  const prevCategoryRef = useRef<string>(selectedCategory);
   const [filterText, setFilterText] = useState('');
   const [browseMode, setBrowseMode] = useState<'category' | 'az'>('category');
   const [availability, setAvailability] = useState<'all' | 'offline' | 'online'>('all');
-
-  useEffect(() => {
-    const prevCat = prevCategoryRef.current;
-    if (prevCat === selectedCategory) return;
-    categoryFilterStateRef.current[prevCat] = { filterText, browseMode, availability };
-    prevCategoryRef.current = selectedCategory;
-    const restored = categoryFilterStateRef.current[selectedCategory];
-    setFilterText(restored?.filterText ?? '');
-    setBrowseMode(restored?.browseMode ?? 'category');
-    setAvailability(restored?.availability ?? 'all');
-  }, [selectedCategory, filterText, browseMode, availability]);
   const favSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
-  const activeCategoryMeta =
-    selectedCategory !== 'all' ? CATEGORY_MAP[selectedCategory] : undefined;
 
   const filteredTools = useMemo(() => {
     const q = filterText.trim().toLowerCase();
@@ -464,32 +428,11 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
   return (
     <div className="space-y-6 pb-28">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div className="flex items-start gap-3 min-w-0">
-          {canGoBack && onBack && (
-            <button
-              type="button"
-              onClick={onBack}
-              aria-label="Back to previous screen"
-              className="vyc-bounce vyc-spatial-tile min-h-[44px] min-w-[44px] shrink-0 rounded-xl flex items-center justify-center text-black dark:text-white hover:bg-black/10 dark:hover:bg-white/14 transition-colors mt-0.5"
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </button>
-          )}
-          <div className="min-w-0">
-            {activeCategoryMeta && (
-              <div className="text-xs font-mono text-neutral-500 dark:text-neutral-400 mb-1">
-                Home · {activeCategoryMeta.name}
-              </div>
-            )}
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-              {activeCategoryMeta ? activeCategoryMeta.name : 'Explore All 130 Tools'}
-            </h1>
-            <p className="mt-1 text-sm text-neutral-500">
-              {activeCategoryMeta
-                ? `${activeCategoryMeta.count} tools in ${activeCategoryMeta.name}. Tap Back to return.`
-                : 'Filter across all 13 categories, offline capability, or alphabetical order.'}
-            </p>
-          </div>
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Explore All 130 Tools</h1>
+          <p className="mt-1 text-sm text-neutral-500">
+            Filter across all 13 categories, offline capability, or alphabetical order.
+          </p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -714,7 +657,6 @@ interface ProfileViewProps {
   onOpenImageLab: () => void;
   onUpdatePrefs: (next: UserPreferences) => void;
   onWipeData: () => void;
-  onBack?: () => void;
 }
 
 export const ProfileView: React.FC<ProfileViewProps> = ({
@@ -729,64 +671,38 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onOpenImageLab,
   onUpdatePrefs,
   onWipeData,
-  onBack,
 }) => {
   const [confirmWipe, setConfirmWipe] = useState(false);
-  const [feedbackOpen, setFeedbackOpen] = useState(false);
-  const [sysStatus, setSysStatus] = useState<NotificationSystemStatus | null>(null);
-  const [islandCaps, setIslandCaps] = useState<LiveIslandCapabilities | null>(null);
 
-  useEffect(() => {
-    void nativeNotifications.getStatus().then(setSysStatus);
-    void nativeNotifications.getCapabilities().then(setIslandCaps);
-    const onFocus = () => {
-      void nativeNotifications.getStatus().then(setSysStatus);
-      void nativeNotifications.getCapabilities().then(setIslandCaps);
-    };
-    window.addEventListener('focus', onFocus);
-    return () => window.removeEventListener('focus', onFocus);
-  }, []);
+  if (isVisualExperienceOpen) {
+    return (
+      <VisualExperiencePanel
+        settings={prefs.visualExperience}
+        theme={prefs.theme}
+        isPreviewFavorite={isPreviewFavorite}
+        onUpdate={(visualExperience) => onUpdatePrefs({ ...prefs, visualExperience })}
+        onBack={() => onSetVisualExperienceOpen(false)}
+        onTogglePreviewFavorite={onTogglePreviewFavorite}
+        onOpenSearch={onOpenSearch}
+        onOpenImageLab={onOpenImageLab}
+        onToggleTheme={() =>
+          onUpdatePrefs({
+            ...prefs,
+            theme: prefs.theme === 'dark' ? 'light' : 'dark',
+          })
+        }
+      />
+    );
+  }
 
   return (
-    <>
-      {isVisualExperienceOpen && (
-        <VisualExperiencePanel
-          settings={prefs.visualExperience}
-          theme={prefs.theme}
-          isPreviewFavorite={isPreviewFavorite}
-          onUpdate={(visualExperience) => onUpdatePrefs({ ...prefs, visualExperience })}
-          onBack={() => onSetVisualExperienceOpen(false)}
-          onTogglePreviewFavorite={onTogglePreviewFavorite}
-          onOpenSearch={onOpenSearch}
-          onOpenImageLab={onOpenImageLab}
-          onToggleTheme={() =>
-            onUpdatePrefs({
-              ...prefs,
-              theme: prefs.theme === 'dark' ? 'light' : 'dark',
-            })
-          }
-        />
-      )}
-
-      <div className={isVisualExperienceOpen ? 'hidden' : 'max-w-3xl mx-auto space-y-6 pb-28'}>
-        <div className="flex items-start gap-3">
-          {onBack && (
-            <button
-              type="button"
-              onClick={onBack}
-              aria-label="Back"
-              className="vyc-bounce vyc-spatial-tile min-h-[44px] min-w-[44px] shrink-0 rounded-xl flex items-center justify-center text-black dark:text-white hover:bg-black/10 dark:hover:bg-white/14 transition-colors mt-0.5"
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </button>
-          )}
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Profile & Preferences</h1>
-            <p className="mt-1 text-sm text-neutral-500">
-              Manage appearance and local storage privacy.
-            </p>
-          </div>
-        </div>
+    <div className="max-w-3xl mx-auto space-y-6 pb-28">
+      <div>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Profile & Preferences</h1>
+        <p className="mt-1 text-sm text-neutral-500">
+          Manage appearance and local storage privacy.
+        </p>
+      </div>
 
       {/* Visual Experience Settings Section */}
       <VisualExperienceEntryCard
@@ -963,133 +879,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           )}
         </div>
       </div>
-
-      {/* External Background Mini Island & OS Timer Permissions */}
-      <div className={`${MonoSurface} space-y-4`}>
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 className="text-base font-semibold flex items-center gap-2">
-              <Layers className="w-4 h-4" />
-              <span>External Live Mini Island &amp; Background Timers</span>
-            </h2>
-            <p className="mt-1 text-xs text-neutral-500">
-              Runs strictly outside VycVersa when you minimize, switch apps, or lock your screen — via Android Live Updates, lock-screen chronometer notifications, or optional external floating capsule.
-            </p>
-            {islandCaps && (
-              <p className="mt-1.5 text-[11px] font-mono text-neutral-500 dark:text-neutral-400">
-                Detected OS: {islandCaps.manufacturer}
-                {islandCaps.sdkInt ? ` (Android API ${islandCaps.sdkInt})` : ''} · Mode:{' '}
-                {islandCaps.activeMode === 'vivo-origin-island'
-                  ? 'Vivo Origin Island (com.vycversa.app)'
-                  : islandCaps.activeMode === 'android-live-updates'
-                    ? 'Android Live Updates'
-                    : islandCaps.activeMode === 'external-floating-island'
-                      ? 'External Floating Capsule'
-                      : islandCaps.activeMode === 'ios-live-activities'
-                        ? 'iOS Live Activities'
-                        : 'Ongoing Timer Notification'}
-              </p>
-            )}
-          </div>
-          <span className="text-[11px] font-mono px-2.5 py-1 rounded-full bg-black/5 dark:bg-white/10">
-            v{APP_VERSION}
-          </span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={async () => {
-              const ok = await requestSystemNotificationPermission();
-              setSysStatus(await refreshNotificationStatus());
-              if (!ok && sysStatus?.isNative) {
-                await nativeNotifications.openAppNotificationSettings();
-              }
-            }}
-            className={MonoButtonSecondary}
-          >
-            <Shield className="w-4 h-4" />
-            {sysStatus?.granted ? 'Notifications Allowed' : 'Enable Notifications'}
-          </button>
-
-          {sysStatus?.isNative && (
-            <button
-              type="button"
-              onClick={async () => {
-                if (!sysStatus.overlayPermission) {
-                  await nativeNotifications.requestOverlayPermission();
-                } else {
-                  const next = !sysStatus.overlayEnabled;
-                  await nativeNotifications.setOverlayEnabled(next);
-                  setSysStatus(await nativeNotifications.getStatus());
-                  setIslandCaps(await nativeNotifications.getCapabilities());
-                }
-              }}
-              className={MonoButtonSecondary}
-            >
-              {!sysStatus.overlayPermission
-                ? 'Allow External Floating Capsule'
-                : sysStatus.overlayEnabled
-                  ? 'External Capsule: On'
-                  : 'External Capsule: Off'}
-            </button>
-          )}
-
-          {sysStatus?.isNative && sysStatus.batteryOptimizationIgnored === false && (
-            <button
-              type="button"
-              onClick={() => void nativeNotifications.openBatteryOptimizationSettings()}
-              className={MonoButtonSecondary}
-            >
-              Battery Optimization
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Feedback & Support (Bottom of Settings) */}
-      <div className={`${MonoSurface} space-y-4`}>
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 className="text-base font-semibold flex items-center gap-2">
-              <MessageSquare className="w-4 h-4" />
-              <span>Feedback &amp; Support</span>
-            </h2>
-            <p className="mt-1 text-xs text-neutral-500 leading-relaxed">
-              Send bug reports, feature requests, or UI/UX suggestions directly to the VycVersa team.
-            </p>
-          </div>
-          <span className="text-[11px] font-mono text-neutral-500">v{APP_VERSION}</span>
-        </div>
-
-        <div className="rounded-xl border border-black/10 dark:border-white/12 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
-          <span className="inline-flex items-center gap-2 text-neutral-600 dark:text-neutral-300">
-            <Mail className="w-4 h-4 shrink-0" />
-            <span>Official Support Email:</span>
-          </span>
-          <span className="font-mono font-semibold text-black dark:text-white select-all">
-            {SUPPORT_EMAIL}
-          </span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setFeedbackOpen(true)}
-            className={MonoButtonPrimary}
-          >
-            <MessageSquare className="w-4 h-4" />
-            <span>Submit Feedback</span>
-          </button>
-        </div>
-      </div>
-
-      <FeedbackModal
-        open={feedbackOpen}
-        animationsEnabled={prefs.visualExperience.animationsEnabled}
-        onClose={() => setFeedbackOpen(false)}
-      />
-      </div>
-    </>
+    </div>
   );
 };

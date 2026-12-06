@@ -2,7 +2,6 @@ package com.vycversa.app;
 
 import android.Manifest;
 import android.content.Intent;
-import android.net.Uri;
 import android.os.Build;
 import android.os.PowerManager;
 import android.provider.Settings;
@@ -113,125 +112,6 @@ public class VycNotificationsPlugin extends Plugin {
         ret.put("sdkInt", Build.VERSION.SDK_INT);
         ret.put("scheduledCount", VycNotificationHelper.getScheduledCount(getContext()));
         ret.put("batteryOptimizationIgnored", isIgnoringBatteryOptimizations());
-        ret.put("overlayPermission", VycOverlayIslandService.canDraw(getContext()));
-        ret.put("overlayEnabled", VycTimerStorage.isOverlayEnabled(getContext()));
-        call.resolve(ret);
-    }
-
-    public static void emitTimerStateSync() {
-        VycNotificationsPlugin plugin = activePlugin;
-        if (plugin != null) {
-            plugin.notifyListeners("timerStateChanged", new JSObject(), true);
-        }
-    }
-
-    @PluginMethod
-    public void getDeviceInfo(PluginCall call) {
-        JSObject ret = new JSObject();
-        ret.put("manufacturer", Build.MANUFACTURER != null ? Build.MANUFACTURER : "Android");
-        ret.put("model", Build.MODEL != null ? Build.MODEL : "Unknown");
-        ret.put("osVersion", Build.VERSION.RELEASE != null ? Build.VERSION.RELEASE : "Unknown");
-        ret.put("sdkInt", Build.VERSION.SDK_INT);
-        call.resolve(ret);
-    }
-
-    @PluginMethod
-    public void getCapabilities(PluginCall call) {
-        try {
-            JSONObject caps = VycTimerStorage.getCapabilities(getContext());
-            call.resolve(JSObject.fromJSONObject(caps));
-        } catch (Exception e) {
-            JSObject fallback = new JSObject();
-            fallback.put("platform", "android");
-            fallback.put("manufacturer", Build.MANUFACTURER != null ? Build.MANUFACTURER : "Android");
-            fallback.put("sdkInt", Build.VERSION.SDK_INT);
-            call.resolve(fallback);
-        }
-    }
-
-    @PluginMethod
-    public void hasOverlayPermission(PluginCall call) {
-        JSObject ret = new JSObject();
-        ret.put("granted", VycOverlayIslandService.canDraw(getContext()));
-        call.resolve(ret);
-    }
-
-    @PluginMethod
-    public void requestOverlayPermission(PluginCall call) {
-        if (VycOverlayIslandService.canDraw(getContext())) {
-            JSObject ret = new JSObject();
-            ret.put("granted", true);
-            call.resolve(ret);
-            return;
-        }
-        try {
-            Intent intent = new Intent(
-                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                Uri.parse("package:" + getContext().getPackageName())
-            );
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            getContext().startActivity(intent);
-            JSObject ret = new JSObject();
-            ret.put("opened", true);
-            ret.put("granted", false);
-            call.resolve(ret);
-        } catch (Exception e) {
-            call.reject("Unable to open overlay permission settings.", e);
-        }
-    }
-
-    @PluginMethod
-    public void setOverlayEnabled(PluginCall call) {
-        boolean enabled = Boolean.TRUE.equals(call.getBoolean("enabled", false));
-        VycTimerStorage.setOverlayEnabled(getContext(), enabled);
-        VycTimerForegroundService.sync(getContext());
-        JSObject ret = new JSObject();
-        ret.put("enabled", enabled);
-        ret.put("overlayPermission", VycOverlayIslandService.canDraw(getContext()));
-        call.resolve(ret);
-    }
-
-    @PluginMethod
-    public void syncTimerActivity(PluginCall call) {
-        String id = call.getString("id", "");
-        if (id == null || id.isEmpty()) {
-            call.reject("Missing timer id");
-            return;
-        }
-        try {
-            JSONObject obj = new JSONObject();
-            obj.put("id", id);
-            obj.put("title", call.getString("title", "Timer"));
-            obj.put("type", call.getString("type", "timer"));
-            obj.put("toolId", call.getString("toolId", "countdown-timer"));
-            obj.put("startTimestamp", call.getLong("startTimestamp", System.currentTimeMillis()));
-            obj.put("endTimestamp", call.getLong("endTimestamp", 0L));
-            obj.put("durationMs", call.getLong("durationMs", 0L));
-            obj.put("remainingMs", call.getLong("remainingMs", 0L));
-            obj.put("status", call.getString("status", "running"));
-            VycTimerStorage.upsertTimer(getContext(), obj);
-            VycTimerForegroundService.sync(getContext());
-            call.resolve();
-        } catch (Exception e) {
-            call.reject("Failed to sync timer activity", e);
-        }
-    }
-
-    @PluginMethod
-    public void getNativeTimers(PluginCall call) {
-        JSONArray raw = VycTimerStorage.getAllTimersArray(getContext());
-        JSArray out = new JSArray();
-        for (int i = 0; i < raw.length(); i++) {
-            JSONObject obj = raw.optJSONObject(i);
-            if (obj != null) {
-                try {
-                    out.put(JSObject.fromJSONObject(obj));
-                } catch (Exception ignored) {
-                }
-            }
-        }
-        JSObject ret = new JSObject();
-        ret.put("timers", out);
         call.resolve(ret);
     }
 
