@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   ChevronRight,
   Copy,
+  Download,
   ExternalLink,
   FileText,
   Loader2,
@@ -17,8 +18,8 @@ import {
 import { CATEGORY_MAP } from '../registry/toolsRegistry';
 import { nativeNotifications } from '../services/nativeNotifications';
 import { ToolLevelStage, ToolResultSummary } from '../services/navigationStack';
-import { notify } from '../services/notifications';
-import { copyToClipboard, shareContent } from '../services/storage';
+import { getResultBlobEntry, notify } from '../services/notifications';
+import { copyToClipboard, downloadBlob, shareContent } from '../services/storage';
 import { ToolDefinition, VisualExperienceSettings, VisualPreset } from '../types/tool';
 import { FloatingGlassToolbar } from './FloatingGlassToolbar';
 import { ToolIcon } from './ToolIcon';
@@ -238,6 +239,16 @@ export const ToolShell: React.FC<ToolShellProps> = ({
               </div>
             )}
 
+            {resultSummary.previewKind === 'image' && resultSummary.previewUrl && (
+              <div className="rounded-xl border border-black/10 dark:border-white/12 bg-black/5 dark:bg-white/5 p-3 flex justify-center">
+                <img
+                  src={resultSummary.previewUrl}
+                  alt={resultSummary.fileName || `${tool.name} result preview`}
+                  className="max-h-64 rounded-lg object-contain"
+                />
+              </div>
+            )}
+
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <button
                 type="button"
@@ -247,6 +258,24 @@ export const ToolShell: React.FC<ToolShellProps> = ({
                 <ArrowLeft className="w-4 h-4" />
                 <span>Back to {tool.name}</span>
               </button>
+
+              {resultSummary.resultBlobKey && getResultBlobEntry(resultSummary.resultBlobKey) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const entry = resultSummary.resultBlobKey
+                      ? getResultBlobEntry(resultSummary.resultBlobKey)
+                      : undefined;
+                    if (entry) {
+                      downloadBlob(entry.blob, entry.fileName);
+                    }
+                  }}
+                  className="vyc-bounce inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl border border-black/15 dark:border-white/15 text-sm font-medium text-black dark:text-white"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>Download</span>
+                </button>
+              )}
 
               {resultSummary.fileUri && (
                 <button

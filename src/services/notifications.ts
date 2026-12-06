@@ -8,9 +8,9 @@ import {
 import type { ToolResultSummary } from './navigationStack';
 
 export type ToolLifecycleEvent =
-  | { type: 'processing_start'; toolId: string; title: string; message: string }
-  | { type: 'processing_end'; toolId: string; failed?: boolean }
-  | { type: 'result_ready'; toolId: string; result: ToolResultSummary };
+  | { type: 'processing_start'; runId: number; toolId: string; title: string; message: string }
+  | { type: 'processing_end'; runId: number; toolId: string; failed?: boolean }
+  | { type: 'result_ready'; runId?: number; toolId: string; result: ToolResultSummary };
 
 export type NotificationType = 'success' | 'error' | 'info';
 
@@ -102,6 +102,31 @@ const dedupRegistry = new Set<string>(loadJson<string[]>(DEDUP_STORAGE_KEY, []))
 
 let activeToolContextId: string | null = null;
 let permissionPromptAttempted = false;
+let nextRunId = 1;
+let currentActiveRunId: number | null = null;
+const cancelledRunIds = new Set<number>();
+const resultBlobStore = new Map<string, { blob: Blob; fileName: string }>();
+
+export function registerResultBlob(blob: Blob, fileName: string): string {
+  const key = `res-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  resultBlobStore.set(key, { blob, fileName });
+  if (resultBlobStore.size > 16) {
+    const oldest = resultBlobStore.keys().next().value;
+    if (oldest) resultBlobStore.delete(oldest);
+  }
+  return key;
+}
+
+export function getResultBlobEntry(key: string): { blob: Blob; fileName: string } | undefined {
+  return resultBlobStore.get(key);
+}
+
+export function cancelProcessingRun(runId?: number): void {
+  const target = runId ?? currentActiveRunId;
+  if (target !== null) {
+    cancelledRunIds.add(target);
+  }
+}
 
 let systemStatus: NotificationSystemStatus = {
   isNative: nativeNotifications.isNativeAndroid(),
@@ -438,6 +463,9 @@ export function notifyConversionCompleted(options: {
   summary?: string;
   source?: string;
   dedupKey?: string;
+  previewUrl?: string;
+  previewKind?: 'image';
+  resultBlobKey?: string;
 }): AppNotification {
   const resolvedToolId = options.toolId || activeToolContextId || undefined;
   const dedupKey = options.dedupKey;
@@ -457,15 +485,19 @@ export function notifyConversionCompleted(options: {
     updatedAt: Date.now(),
   });
 
-  if (resolvedToolId) {
+  if (resolvedToolId && (currentActiveRunId === null || !cancelledRunIds.has(currentActiveRunId))) {
     emitToolLifecycle({
       type: 'result_ready',
+      runId: currentActiveRunId ?? undefined,
       toolId: resolvedToolId,
       result: {
         title: 'Conversion Completed!',
         message: msg,
         fileName: options.fileName,
         summary: options.summary,
+        previewUrl: (options as { previewUrl?: string }).previewUrl,
+        previewKind: (options as { previewKind?: 'image' }).previewKind,
+        resultBlobKey: (options as { resultBlobKey?: string }).resultBlobKey,
       },
     });
   }
@@ -510,9 +542,10 @@ export function notifyDownloadCompleted(options: {
     updatedAt: Date.now(),
   });
 
-  if (resolvedToolId) {
+  if (resolvedToolId && (currentActiveRunId === null || !cancelledRunIds.has(currentActiveRunId))) {
     emitToolLifecycle({
       type: 'result_ready',
+      runId: currentActiveRunId ?? undefined,
       toolId: resolvedToolId,
       result: {
         title: 'Download Complete!',
@@ -547,8 +580,10 @@ export async function runWithForegroundProgress<T>(
   task: () => Promise<T>
 ): Promise<T> {
   const toolId = activeToolContextId;
+  const runId = nextRunId++;
+  currentActiveRunId = runId;
   if (toolId) {
-    emitToolLifecycle({ type: 'processing_start', toolId, title, message });
+    emitToolLifecycle({ type: 'processing_start', runId, toolId, title, message });
   }
   await nativeNotifications.startForegroundTask(title, message, -1);
   let failed = false;
@@ -560,7 +595,10 @@ export async function runWithForegroundProgress<T>(
   } finally {
     await nativeNotifications.stopForegroundTask();
     if (toolId) {
-      emitToolLifecycle({ type: 'processing_end', toolId, failed });
+      emitToolLifecycle({ type: 'processing_end', runId, toolId, failed });
+    }
+    if (currentActiveRunId === runId) {
+      currentActiveRunId = null;
     }
   }
 }

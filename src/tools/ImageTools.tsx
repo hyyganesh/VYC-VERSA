@@ -3,7 +3,7 @@ import JSZip from 'jszip';
 import { PDFDocument } from 'pdf-lib';
 import { Download, FileText, FlipHorizontal, FlipVertical, FolderArchive, RotateCw, Trash2, Upload } from 'lucide-react';
 import { MonoButtonPrimary, MonoButtonSecondary, MonoInputClass, MonoSurface, ResultActionBar } from '../components/ToolShell';
-import { notify, notifyConversionCompleted, runWithForegroundProgress } from '../services/notifications';
+import { notify, notifyConversionCompleted, registerResultBlob, runWithForegroundProgress } from '../services/notifications';
 import { downloadBlob } from '../services/storage';
 import { ToolRuntimeProps } from '../types/tool';
 
@@ -206,15 +206,21 @@ export const ImageToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHistory 
           });
           return;
         }
+        const nextUrl = URL.createObjectURL(blob);
         setOutputBlob(blob);
-        setOutputUrl(URL.createObjectURL(blob));
+        setOutputUrl(nextUrl);
         onLogHistory(`${tool.name}: ${formatBytes(blob.size)}`);
         const outExt = mime === 'image/jpeg' ? 'jpg' : mime === 'image/webp' ? 'webp' : 'png';
+        const outFileName = `vyc-${tool.id}.${outExt}`;
+        const resultBlobKey = registerResultBlob(blob, outFileName);
         notifyConversionCompleted({
           toolId: tool.id,
-          fileName: `vyc-${tool.id}.${outExt}`,
+          fileName: outFileName,
           summary: summaryText ? `${summaryText} · ${formatBytes(blob.size)}` : formatBytes(blob.size),
           source: tool.name,
+          previewUrl: nextUrl,
+          previewKind: 'image',
+          resultBlobKey,
         });
       },
       mime,

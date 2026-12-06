@@ -33,6 +33,7 @@ import {
   transitionToolStage,
 } from './services/navigationStack';
 import {
+  cancelProcessingRun,
   initRealtimeNotificationBridge,
   notify,
   setActiveToolContext,
@@ -226,6 +227,7 @@ export default function App() {
           if (!top || top.kind !== 'tool' || top.toolId !== event.toolId) return prev;
           saveCurrentOverlayScroll(prev);
           return transitionToolStage(prev, event.toolId, 'processing', {
+            runId: event.runId,
             processingTitle: event.title,
             processingMessage: event.message,
           });
@@ -273,7 +275,7 @@ export default function App() {
     (fromHardwareOrGesture = false) => {
       if (fromHardwareOrGesture) {
         const now = Date.now();
-        if (now - lastBackTimeRef.current < 220) return;
+        if (now - lastBackTimeRef.current < 45) return;
         lastBackTimeRef.current = now;
       }
 
@@ -302,6 +304,9 @@ export default function App() {
       const stack = navStackRef.current;
       const popped = popAppRoute(stack);
       if (!popped.shouldConfirmExit) {
+        if (popped.poppedRoute?.kind === 'tool' && popped.poppedRoute.stage === 'processing') {
+          cancelProcessingRun(popped.poppedRoute.runId);
+        }
         if (popped.poppedRoute) {
           scrollPositionsRef.current.delete(`${stack.length - 1}:${routeKey(popped.poppedRoute)}`);
         }

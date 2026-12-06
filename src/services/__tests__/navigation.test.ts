@@ -9,8 +9,16 @@ import {
   serializeNavStack,
   transitionToolStage,
 } from '../navigationStack';
+import {
+  cancelProcessingRun,
+  notifyConversionCompleted,
+  runWithForegroundProgress,
+  setActiveToolContext,
+  subscribeToolLifecycle,
+  ToolLifecycleEvent,
+} from '../notifications';
 
-function runNavigationTests() {
+async function runNavigationTests() {
   // 1. Full Level 1 -> Level 6 forward flow and Smart Back unwinding:
   // Home -> Category -> Tool -> Input -> Processing -> Result -> Back -> Tool -> Back -> Category -> Back -> Home
   let stack = [...INITIAL_NAV_STACK];
@@ -119,7 +127,34 @@ function runNavigationTests() {
   const corrupted = deserializeNavStack('{bad json', () => true, () => true);
   assert.deepEqual(corrupted, INITIAL_NAV_STACK);
 
-  console.log('All VycVersa v2.2.3 Level 1-6 navigation & Smart Back tests passed.');
+  // 5. Prevent 2-step oscillating tab loops (Home -> Explore -> Favorites -> back onto Explore pops instead of duplicating)
+  let loopStack = pushAppRoute(INITIAL_NAV_STACK, { kind: 'tab', tab: 'explore', category: 'image' });
+  loopStack = pushAppRoute(loopStack, { kind: 'tab', tab: 'favorites' });
+  loopStack = pushAppRoute(loopStack, { kind: 'tab', tab: 'explore', category: 'image' });
+  assert.equal(loopStack.length, 2);
+  assert.deepEqual(loopStack[1], { kind: 'tab', tab: 'explore', category: 'image' });
+
+  // 6. Cancelling Processing via Back suppresses delayed result_ready hijack while completing safely
+  setActiveToolContext('image-compressor');
+  const capturedEvents: ToolLifecycleEvent[] = [];
+  const unsub = subscribeToolLifecycle((ev) => capturedEvents.push(ev));
+  try {
+    await runWithForegroundProgress('Compressing', 'Working...', async () => {
+      const startEv = capturedEvents.find((e) => e.type === 'processing_start');
+      assert.ok(startEv && startEv.type === 'processing_start');
+      cancelProcessingRun(startEv.runId);
+      notifyConversionCompleted({ toolId: 'image-compressor', fileName: 'out.jpg' });
+    });
+    assert.equal(capturedEvents.some((e) => e.type === 'result_ready'), false);
+  } finally {
+    unsub();
+    setActiveToolContext(null);
+  }
+
+  console.log('All VycVersa v2.2.4 Level 1-6 navigation, Smart Back & cancel-safety tests passed.');
 }
 
-runNavigationTests();
+void runNavigationTests().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

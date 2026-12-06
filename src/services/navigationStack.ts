@@ -14,6 +14,9 @@ export interface ToolResultSummary {
   sizeLabel?: string;
   displayPath?: string;
   summary?: string;
+  previewUrl?: string;
+  previewKind?: 'image';
+  resultBlobKey?: string;
 }
 
 export type AppScreenRoute =
@@ -23,6 +26,7 @@ export type AppScreenRoute =
       kind: 'tool';
       toolId: string;
       stage?: ToolLevelStage;
+      runId?: number;
       processingTitle?: string;
       processingMessage?: string;
       result?: ToolResultSummary;
@@ -74,6 +78,13 @@ export function pushAppRoute(stack: AppScreenRoute[], nextRoute: AppScreenRoute)
       : nextRoute;
   const top = stack[stack.length - 1];
   if (routesEqual(top, normalized)) return stack;
+  // Prevent oscillating 2-step tab loops (e.g. Explore -> Favorites -> Explore pushes duplicate loop)
+  if (stack.length >= 2) {
+    const prev = stack[stack.length - 2];
+    if (prev && prev.kind === 'tab' && normalized.kind === 'tab' && routesEqual(prev, normalized)) {
+      return stack.slice(0, -1);
+    }
+  }
   return [...stack, normalized];
 }
 
@@ -82,6 +93,7 @@ export function transitionToolStage(
   toolId: string,
   stage: ToolLevelStage,
   extra?: {
+    runId?: number;
     processingTitle?: string;
     processingMessage?: string;
     result?: ToolResultSummary;
@@ -104,6 +116,7 @@ export function transitionToolStage(
     kind: 'tool',
     toolId,
     stage,
+    runId: extra?.runId,
     processingTitle: extra?.processingTitle,
     processingMessage: extra?.processingMessage,
     result: extra?.result,
