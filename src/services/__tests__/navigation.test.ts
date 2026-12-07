@@ -106,6 +106,32 @@ async function runNavigationTests() {
   s2 = popAppRoute(s2).nextStack;
   assert.deepEqual(s2[s2.length - 1], { kind: 'tab', tab: 'home' });
 
+  // 2b. Selecting Home from a nested tool preserves stack instead of wiping history
+  let homeSelectionStack = pushAppRoute(INITIAL_NAV_STACK, {
+    kind: 'tab',
+    tab: 'explore',
+    category: 'image',
+  });
+  homeSelectionStack = pushAppRoute(homeSelectionStack, {
+    kind: 'tool',
+    toolId: 'image-compressor',
+  });
+  homeSelectionStack = pushAppRoute(homeSelectionStack, { kind: 'tab', tab: 'home' });
+  assert.equal(homeSelectionStack.length, 4);
+  assert.deepEqual(homeSelectionStack[3], { kind: 'tab', tab: 'home' });
+  homeSelectionStack = popAppRoute(homeSelectionStack).nextStack;
+  assert.deepEqual(homeSelectionStack[2], {
+    kind: 'tool',
+    toolId: 'image-compressor',
+    stage: 'input',
+  });
+  homeSelectionStack = popAppRoute(homeSelectionStack).nextStack;
+  assert.deepEqual(homeSelectionStack[1], {
+    kind: 'tab',
+    tab: 'explore',
+    category: 'image',
+  });
+
   // 3. Deep link from external notification while on Home builds Category -> Tool stack
   const deepLinked = buildDeepLinkStack(INITIAL_NAV_STACK, 'temp-converter', 'converters');
   assert.equal(deepLinked.length, 3);

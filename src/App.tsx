@@ -493,7 +493,9 @@ export default function App() {
       }
 
       if (swipeTab === 'home') {
-        setNavStack(INITIAL_NAV_STACK);
+        // Treat Home as a normal navigation destination so Back returns to the
+        // previous screen instead of discarding nested navigation history.
+        pushRoute({ kind: 'tab', tab: 'home' });
         return;
       }
 
@@ -790,13 +792,13 @@ export default function App() {
           </SwipeTabPager>
         </div>
 
-        {/* Active Tool Level Overlay (stays mounted underneath Settings/Processing/Result so Back preserves inputs) */}
+        {/* Active Tool Level Overlay (stays mounted underneath Tabs/Settings/Processing/Result so Back preserves inputs) */}
         <AnimatePresence>
           {mountedTool && mountedToolRoute && (
             <motion.div
               key={`tool-overlay-${mountedTool.id}`}
               ref={overlayScrollRef}
-              aria-hidden={isProfileRoute}
+              aria-hidden={!activeTool}
               initial={
                 prefs.visualExperience.animationsEnabled
                   ? { opacity: 0, x: 24 }
@@ -815,7 +817,7 @@ export default function App() {
               }
               style={{ WebkitOverflowScrolling: 'touch' }}
               className={`absolute inset-0 z-10 overflow-y-auto overscroll-y-contain bg-white dark:bg-black ${
-                isProfileRoute ? 'invisible pointer-events-none' : ''
+                !activeTool ? 'invisible pointer-events-none' : ''
               }`}
             >
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
