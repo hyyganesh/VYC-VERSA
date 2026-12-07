@@ -56,6 +56,18 @@ public class MainActivity extends BridgeActivity {
     }
 
     @Override
+    public void onResume() {
+        super.onResume();
+        VycTimerStorage.setAppInForeground(this, true);
+    }
+
+    @Override
+    public void onPause() {
+        VycTimerStorage.setAppInForeground(this, false);
+        super.onPause();
+    }
+
+    @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
@@ -75,7 +87,7 @@ public class MainActivity extends BridgeActivity {
                     ? "application/octet-stream"
                     : mimeType;
 
-                if (bytes.length > 256 * 1024) {
+                if (bytes.length >= 64 * 1024) {
                     showProgress = true;
                     VycBackgroundTaskService.startOrUpdate(
                         MainActivity.this,

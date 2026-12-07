@@ -3,9 +3,14 @@ import { Check, ChevronLeft, ChevronRight, Pause, Play, Plus, Trash2 } from 'luc
 import { MonoButtonPrimary, MonoButtonSecondary, MonoInputClass, MonoSurface, ResultActionBar } from '../components/ToolShell';
 import {
   cancelBackgroundNotification,
+  getNativeActiveTimers,
   notify,
   notifyTimerCompleted,
+  pauseNativeBackgroundTimer,
   scheduleTimerCompletionNotification,
+  startNativeBackgroundTimer,
+  stopNativeBackgroundTimer,
+  subscribeNativeTimerChanges,
 } from '../services/notifications';
 import { downloadText, storageService } from '../services/storage';
 import { HabitItem, NoteItem, PlannerEvent, TodoItem, ToolRuntimeProps } from '../types/tool';
@@ -192,6 +197,9 @@ const CountdownTimerTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
     if (!running) {
       endAtRef.current = null;
       void cancelBackgroundNotification('vyc-countdown-timer');
+      if (remaining > 0 && runIdRef.current) {
+        void pauseNativeBackgroundTimer(runIdRef.current, remaining * 1000);
+      }
       return;
     }
 
@@ -202,6 +210,12 @@ const CountdownTimerTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
 
     const activeRunId = runIdRef.current;
     const msLeft = Math.max(1000, endAtRef.current - Date.now());
+    void startNativeBackgroundTimer({
+      id: activeRunId,
+      title: 'Countdown Timer',
+      toolId: 'countdown-timer',
+      remainingMs: msLeft,
+    });
     void scheduleTimerCompletionNotification({
       id: 'vyc-countdown-timer',
       delayMs: msLeft,
@@ -219,6 +233,7 @@ const CountdownTimerTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
         setDone(true);
         playTone();
         void cancelBackgroundNotification('vyc-countdown-timer');
+        void stopNativeBackgroundTimer(activeRunId);
         notifyTimerCompleted({
           id: activeRunId,
           toolId: 'countdown-timer',
@@ -238,7 +253,48 @@ const CountdownTimerTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
     };
   }, [running, totalConfigured, onLogHistory]);
 
+  useEffect(() => {
+    const reconcileFromNative = async () => {
+      const timers = await getNativeActiveTimers();
+      const match = timers.find((t) => t.id === runIdRef.current);
+      if (!match) return;
+      if (match.status === 'paused') {
+        endAtRef.current = null;
+        setRemaining(Math.max(0, Math.ceil((match.remainingMs ?? 0) / 1000)));
+        setRunning(false);
+      } else if (match.status === 'stopped') {
+        endAtRef.current = null;
+        setRunning(false);
+        setRemaining(totalConfigured || 300);
+      } else if (match.status === 'running' && match.endTimestamp) {
+        endAtRef.current = match.endTimestamp;
+        setRemaining(Math.max(0, Math.ceil((match.endTimestamp - Date.now()) / 1000)));
+        setDone(false);
+        setRunning(true);
+      } else if (match.status === 'completed') {
+        endAtRef.current = null;
+        setRunning(false);
+        setRemaining(0);
+        setDone(true);
+      }
+    };
+    const unsub = subscribeNativeTimerChanges(() => {
+      void reconcileFromNative();
+    });
+    const onResume = () => {
+      void reconcileFromNative();
+    };
+    window.addEventListener('focus', onResume);
+    return () => {
+      unsub();
+      window.removeEventListener('focus', onResume);
+    };
+  }, [totalConfigured]);
+
   const applyPreset = (sec: number) => {
+    if (runIdRef.current) {
+      void stopNativeBackgroundTimer(runIdRef.current);
+    }
     endAtRef.current = null;
     setRunning(false);
     setDone(false);
@@ -408,6 +464,9 @@ const PomodoroTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
     if (!running) {
       endAtRef.current = null;
       void cancelBackgroundNotification('vyc-pomodoro-timer');
+      if (remaining > 0 && runIdRef.current) {
+        void pauseNativeBackgroundTimer(runIdRef.current, remaining * 1000);
+      }
       return;
     }
     if (!endAtRef.current || endAtRef.current <= Date.now()) {
@@ -417,6 +476,14 @@ const PomodoroTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
 
     const activeRunId = runIdRef.current;
     const msLeft = Math.max(1000, endAtRef.current - Date.now());
+    const phaseTitle =
+      phase === 'focus' ? 'Pomodoro Focus' : phase === 'short' ? 'Pomodoro Short Break' : 'Pomodoro Long Break';
+    void startNativeBackgroundTimer({
+      id: activeRunId,
+      title: phaseTitle,
+      toolId: 'pomodoro-timer',
+      remainingMs: msLeft,
+    });
     void scheduleTimerCompletionNotification({
       id: 'vyc-pomodoro-timer',
       delayMs: msLeft,
@@ -433,6 +500,7 @@ const PomodoroTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
         setRunning(false);
         playTone();
         void cancelBackgroundNotification('vyc-pomodoro-timer');
+        void stopNativeBackgroundTimer(activeRunId);
         notifyTimerCompleted({
           id: activeRunId,
           toolId: 'pomodoro-timer',
@@ -455,7 +523,46 @@ const PomodoroTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
     };
   }, [running, phase, onLogHistory]);
 
+  useEffect(() => {
+    const reconcileFromNative = async () => {
+      const timers = await getNativeActiveTimers();
+      const match = timers.find((t) => t.id === runIdRef.current);
+      if (!match) return;
+      if (match.status === 'paused') {
+        endAtRef.current = null;
+        setRemaining(Math.max(0, Math.ceil((match.remainingMs ?? 0) / 1000)));
+        setRunning(false);
+      } else if (match.status === 'stopped') {
+        endAtRef.current = null;
+        setRunning(false);
+        setRemaining(durations[phase]);
+      } else if (match.status === 'running' && match.endTimestamp) {
+        endAtRef.current = match.endTimestamp;
+        setRemaining(Math.max(0, Math.ceil((match.endTimestamp - Date.now()) / 1000)));
+        setRunning(true);
+      } else if (match.status === 'completed') {
+        endAtRef.current = null;
+        setRunning(false);
+        setRemaining(0);
+      }
+    };
+    const unsub = subscribeNativeTimerChanges(() => {
+      void reconcileFromNative();
+    });
+    const onResume = () => {
+      void reconcileFromNative();
+    };
+    window.addEventListener('focus', onResume);
+    return () => {
+      unsub();
+      window.removeEventListener('focus', onResume);
+    };
+  }, [phase]);
+
   const switchPhase = (p: 'focus' | 'short' | 'long') => {
+    if (runIdRef.current) {
+      void stopNativeBackgroundTimer(runIdRef.current);
+    }
     endAtRef.current = null;
     setRunning(false);
     setPhase(p);

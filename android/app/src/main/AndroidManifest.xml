@@ -52,6 +52,15 @@
             android:name=".VycBackgroundTaskService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <service
+            android:name=".VycTimerForegroundService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <receiver
+            android:name=".VycTimerActionReceiver"
+            android:exported="false" />
     </application>
 
     <!-- Permissions -->

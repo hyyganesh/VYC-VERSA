@@ -1,6 +1,7 @@
 import {
   DeliveredBackgroundNotification,
   nativeNotifications,
+  NativeTimerRecord,
   NotificationChannelType,
   NotificationSystemStatus,
   NotificationTapPayload,
@@ -71,6 +72,7 @@ const feedListeners = new Set<FeedListener>();
 const statusListeners = new Set<StatusListener>();
 const tapListeners = new Set<TapListener>();
 const toolLifecycleListeners = new Set<ToolLifecycleListener>();
+const timerSyncListeners = new Set<() => void>();
 
 function loadJson<T>(key: string, fallback: T): T {
   if (typeof window === 'undefined') return fallback;
@@ -365,6 +367,44 @@ export async function scheduleBackgroundNotification(options: {
   return ok;
 }
 
+export function subscribeNativeTimerChanges(listener: () => void): () => void {
+  timerSyncListeners.add(listener);
+  return () => {
+    timerSyncListeners.delete(listener);
+  };
+}
+
+export async function startNativeBackgroundTimer(options: {
+  id: string;
+  title: string;
+  toolId: string;
+  remainingMs: number;
+}): Promise<void> {
+  if (!notifPrefs.outsideAppEnabled) return;
+  await ensureSystemNotificationPermissionOnce();
+  upsertTaskRecord({
+    id: options.id,
+    kind: 'timer',
+    status: 'running',
+    title: options.title,
+    toolId: options.toolId,
+    updatedAt: Date.now(),
+  });
+  await nativeNotifications.startBackgroundTimer(options);
+}
+
+export async function pauseNativeBackgroundTimer(id: string, remainingMs: number): Promise<void> {
+  await nativeNotifications.pauseBackgroundTimer(id, remainingMs);
+}
+
+export async function stopNativeBackgroundTimer(id: string): Promise<void> {
+  await nativeNotifications.stopBackgroundTimer(id);
+}
+
+export async function getNativeActiveTimers(): Promise<NativeTimerRecord[]> {
+  return nativeNotifications.getActiveTimers();
+}
+
 export async function scheduleTimerCompletionNotification(options: {
   id: string;
   delayMs: number;
@@ -502,6 +542,8 @@ export function notifyConversionCompleted(options: {
     });
   }
 
+  void ensureSystemNotificationPermissionOnce();
+
   return notify({
     type: 'success',
     title: 'Conversion Completed!',
@@ -559,6 +601,8 @@ export function notifyDownloadCompleted(options: {
     });
   }
 
+  void ensureSystemNotificationPermissionOnce();
+
   return notify({
     type: 'success',
     title: 'Download Complete!',
@@ -582,6 +626,9 @@ export async function runWithForegroundProgress<T>(
   const toolId = activeToolContextId;
   const runId = nextRunId++;
   currentActiveRunId = runId;
+  if (notifPrefs.outsideAppEnabled) {
+    void ensureSystemNotificationPermissionOnce();
+  }
   if (toolId) {
     emitToolLifecycle({ type: 'processing_start', runId, toolId, title, message });
   }
@@ -635,6 +682,10 @@ export function initRealtimeNotificationBridge(): () => void {
       onTapped: (payload) => {
         if (!active) return;
         emitTap(payload);
+      },
+      onTimerChanged: () => {
+        if (!active) return;
+        timerSyncListeners.forEach((fn) => fn());
       },
     })
     .then((fn) => {

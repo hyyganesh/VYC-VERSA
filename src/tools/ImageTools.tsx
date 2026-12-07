@@ -328,7 +328,15 @@ export const ImageToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHistory 
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'PDF conversion failed.';
         setStatus(msg);
-        notify({ type: 'error', title: 'Conversion Failed', message: msg });
+        notify({
+          type: 'error',
+          title: 'Conversion Failed',
+          message: msg,
+          source: tool.name,
+          channel: 'conversions',
+          toolId: tool.id,
+          systemAlso: true,
+        });
       }
       return;
     }
@@ -446,6 +454,10 @@ export const ImageToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHistory 
         type: 'error',
         title: 'Conversion Failed',
         message: msg,
+        source: tool.name,
+        channel: 'conversions',
+        toolId: tool.id,
+        systemAlso: true,
       });
     }
   };

@@ -25,10 +25,19 @@ public class VycNotificationReceiver extends BroadcastReceiver {
             channelType = "general";
         }
 
-        String dedupKey = repeatDaily ? null : ("alarm:" + id);
+        boolean isTimerAlarm = id.startsWith("timer:");
+        String timerId = isTimerAlarm ? id.substring("timer:".length()) : null;
+        if (isTimerAlarm && timerId != null && !timerId.isEmpty()) {
+            VycTimerStorage.markCompleted(context, timerId, System.currentTimeMillis());
+            VycTimerForegroundService.sync(context);
+        }
+
+        String dedupKey = repeatDaily
+            ? null
+            : (isTimerAlarm && timerId != null && !timerId.isEmpty() ? "timer-done:" + timerId : "alarm:" + id);
         VycNotificationHelper.showRichNotification(
             context,
-            id,
+            isTimerAlarm && timerId != null ? "timer-done:" + timerId : id,
             title,
             message,
             source,

@@ -4,6 +4,7 @@ import { Capacitor } from '@capacitor/core';
 import { AnimatePresence, motion } from 'motion/react';
 import { Bell, Moon, Sun, User, WifiOff } from 'lucide-react';
 import { ExitConfirmModal } from './components/ExitConfirmModal';
+import { FeedbackModal } from './components/FeedbackModal';
 import { FloatingDock } from './components/FloatingDock';
 import { NotificationCenter } from './components/NotificationCenter';
 import { NotificationCenterPanel } from './components/NotificationCenterPanel';
@@ -69,6 +70,7 @@ export default function App() {
   const [isNotificationCenterOpen, setIsNotificationCenterOpen] = useState(false);
   const [unreadNotifCount, setUnreadNotifCount] = useState(0);
   const [isExitDialogOpen, setIsExitDialogOpen] = useState(false);
+  const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [scrollToTopSignal, setScrollToTopSignal] = useState<{ tab: NavTab; nonce: number } | null>(null);
 
@@ -894,6 +896,7 @@ export default function App() {
                   onOpenImageLab={() => openToolById('image-cropper')}
                   onUpdatePrefs={setPrefs}
                   onWipeData={handleWipeData}
+                  onOpenFeedback={() => setIsFeedbackOpen(true)}
                   onBack={() => goBack(false)}
                 />
               </div>
@@ -928,6 +931,12 @@ export default function App() {
         animationsEnabled={prefs.visualExperience.animationsEnabled}
         onCancel={() => setIsExitDialogOpen(false)}
         onConfirmExit={handleConfirmExit}
+      />
+
+      <FeedbackModal
+        open={isFeedbackOpen}
+        animationsEnabled={prefs.visualExperience.animationsEnabled}
+        onClose={() => setIsFeedbackOpen(false)}
       />
     </div>
     </NavigationProvider>

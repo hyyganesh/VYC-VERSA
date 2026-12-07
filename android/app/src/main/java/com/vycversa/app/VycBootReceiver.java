@@ -15,6 +15,7 @@ public class VycBootReceiver extends BroadcastReceiver {
             Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)
         ) {
             VycNotificationHelper.rescheduleAllFromStorage(context);
+            VycTimerStorage.restoreAfterBoot(context);
         }
     }
 }

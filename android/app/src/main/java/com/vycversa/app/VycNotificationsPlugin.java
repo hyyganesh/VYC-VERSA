@@ -94,6 +94,15 @@ public class VycNotificationsPlugin extends Plugin {
         }
     }
 
+    public static void emitTimerStateSync() {
+        VycNotificationsPlugin plugin = activePlugin;
+        if (plugin != null) {
+            JSObject ret = new JSObject();
+            ret.put("timestamp", System.currentTimeMillis());
+            plugin.notifyListeners("timerStateChanged", ret, true);
+        }
+    }
+
     private boolean isIgnoringBatteryOptimizations() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true;
         try {
@@ -300,6 +309,117 @@ public class VycNotificationsPlugin extends Plugin {
         }
         JSObject ret = new JSObject();
         ret.put("items", out);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void getDeviceInfo(PluginCall call) {
+        JSObject ret = new JSObject();
+        ret.put("manufacturer", Build.MANUFACTURER != null ? Build.MANUFACTURER : "");
+        ret.put("model", Build.MODEL != null ? Build.MODEL : "");
+        ret.put("osVersion", Build.VERSION.RELEASE != null ? Build.VERSION.RELEASE : "");
+        ret.put("sdkInt", Build.VERSION.SDK_INT);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void startBackgroundTimer(PluginCall call) {
+        String id = call.getString("id", "");
+        String title = call.getString("title", "Timer");
+        String toolId = call.getString("toolId", "countdown-timer");
+        long remainingMs = call.getLong("remainingMs", 0L);
+
+        if (id == null || id.isEmpty() || remainingMs <= 0L) {
+            call.resolve();
+            return;
+        }
+
+        long now = System.currentTimeMillis();
+        long endTs = now + remainingMs;
+        try {
+            JSONObject obj = new JSONObject();
+            obj.put("id", id);
+            obj.put("title", title);
+            obj.put("toolId", toolId);
+            obj.put("status", "running");
+            obj.put("endTimestamp", endTs);
+            obj.put("remainingMs", remainingMs);
+            obj.put("durationMs", remainingMs);
+            VycTimerStorage.upsertTimer(getContext(), obj);
+        } catch (Exception ignored) {
+        }
+
+        VycNotificationHelper.scheduleNotification(
+            getContext(),
+            "timer:" + id,
+            "Timer Completed!",
+            title + " has finished. Tap to open Vyc Versa.",
+            endTs,
+            false,
+            title,
+            "timers",
+            toolId
+        );
+        VycTimerForegroundService.sync(getContext());
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void pauseBackgroundTimer(PluginCall call) {
+        String id = call.getString("id", "");
+        long remainingMs = call.getLong("remainingMs", 0L);
+        if (id != null && !id.isEmpty()) {
+            JSONObject existing = VycTimerStorage.getTimer(getContext(), id);
+            if (existing != null) {
+                try {
+                    existing.put("status", "paused");
+                    existing.put("remainingMs", Math.max(0L, remainingMs));
+                    existing.put("endTimestamp", 0L);
+                    VycTimerStorage.upsertTimer(getContext(), existing);
+                } catch (Exception ignored) {
+                }
+            }
+            VycNotificationHelper.cancelScheduledNotification(getContext(), "timer:" + id);
+            VycTimerForegroundService.sync(getContext());
+        }
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void stopBackgroundTimer(PluginCall call) {
+        String id = call.getString("id", "");
+        if (id != null && !id.isEmpty()) {
+            JSONObject existing = VycTimerStorage.getTimer(getContext(), id);
+            if (existing != null) {
+                try {
+                    existing.put("status", "stopped");
+                    existing.put("remainingMs", 0L);
+                    existing.put("endTimestamp", 0L);
+                    VycTimerStorage.upsertTimer(getContext(), existing);
+                } catch (Exception ignored) {
+                }
+            }
+            VycNotificationHelper.cancelScheduledNotification(getContext(), "timer:" + id);
+            VycTimerForegroundService.sync(getContext());
+        }
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void getActiveTimers(PluginCall call) {
+        JSONArray raw = VycTimerStorage.getAllTimersArray(getContext());
+        JSArray out = new JSArray();
+        for (int i = 0; i < raw.length(); i++) {
+            JSONObject obj = raw.optJSONObject(i);
+            if (obj != null) {
+                try {
+                    out.put(JSObject.fromJSONObject(obj));
+                } catch (Exception ignored) {
+                }
+            }
+        }
+        JSObject ret = new JSObject();
+        ret.put("timers", out);
         call.resolve(ret);
     }
 }

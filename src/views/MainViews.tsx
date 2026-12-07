@@ -10,6 +10,7 @@ import {
   FileText,
   Heart,
   Image,
+  MessageSquare,
   Moon,
   Plus,
   QrCode,
@@ -21,6 +22,7 @@ import { ToolIcon } from '../components/ToolIcon';
 import { MonoButtonPrimary, MonoButtonSecondary, MonoInputClass, MonoSurface } from '../components/ToolShell';
 import { UniversalSearch } from '../components/UniversalSearch';
 import { VisualExperienceEntryCard, VisualExperiencePanel } from '../components/VisualExperienceSection';
+import { SUPPORT_EMAIL } from '../services/appInfo';
 import { CATEGORY_MAP, TOOL_CATEGORIES, TOOL_MAP, TOOLS_REGISTRY } from '../registry/toolsRegistry';
 import { notify } from '../services/notifications';
 import { downloadText, storageService } from '../services/storage';
@@ -735,6 +737,7 @@ interface ProfileViewProps {
   onOpenImageLab: () => void;
   onUpdatePrefs: (next: UserPreferences) => void;
   onWipeData: () => void;
+  onOpenFeedback?: () => void;
   onBack?: () => void;
 }
 
@@ -750,6 +753,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onOpenImageLab,
   onUpdatePrefs,
   onWipeData,
+  onOpenFeedback,
   onBack,
 }) => {
   const [confirmWipe, setConfirmWipe] = useState(false);
@@ -928,6 +932,28 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           })}
         </div>
       </div>
+
+      {/* Feedback & Direct Support */}
+      {onOpenFeedback && (
+        <div className={`${MonoSurface} flex flex-wrap items-center justify-between gap-4`}>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-base font-semibold flex items-center gap-2">
+              <MessageSquare className="w-4 h-4" />
+              <span>Feedback &amp; Support</span>
+            </h2>
+            <p className="mt-1 text-xs text-neutral-500">
+              Send suggestions, ratings, or bug reports directly to {SUPPORT_EMAIL}.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenFeedback}
+            className={MonoButtonSecondary}
+          >
+            <MessageSquare className="w-4 h-4" /> Send Feedback
+          </button>
+        </div>
+      )}
 
       {/* Local Data Management */}
       <div className={`${MonoSurface} space-y-4`}>

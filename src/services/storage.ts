@@ -232,6 +232,9 @@ export function downloadBlob(blob: Blob, filename: string): void {
         type: 'error',
         title: 'Download Failed',
         message: `Generated file "${filename}" was empty.`,
+        source: 'Downloads',
+        channel: 'downloads',
+        systemAlso: true,
       });
       return;
     }
@@ -266,6 +269,8 @@ export function downloadBlob(blob: Blob, filename: string): void {
               title: 'Save Failed',
               message: res.replace(/^ERROR:/, '') || `Could not save ${filename}.`,
               source: 'Downloads',
+              channel: 'downloads',
+              systemAlso: true,
             });
           }
         })
@@ -274,6 +279,9 @@ export function downloadBlob(blob: Blob, filename: string): void {
             type: 'error',
             title: 'Save Failed',
             message: err instanceof Error ? err.message : `Could not save ${filename}.`,
+            source: 'Downloads',
+            channel: 'downloads',
+            systemAlso: true,
           });
         });
       return;
@@ -297,6 +305,9 @@ export function downloadBlob(blob: Blob, filename: string): void {
       type: 'error',
       title: 'Download Failed',
       message: err instanceof Error ? err.message : `Could not save ${filename}.`,
+      source: 'Downloads',
+      channel: 'downloads',
+      systemAlso: true,
     });
   }
 }
@@ -307,6 +318,9 @@ export function downloadText(content: string, filename: string, mime = 'text/pla
       type: 'error',
       title: 'Download Failed',
       message: 'There is no content to download yet.',
+      source: 'Downloads',
+      channel: 'downloads',
+      systemAlso: true,
     });
     return;
   }

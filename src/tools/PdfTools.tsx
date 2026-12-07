@@ -126,7 +126,15 @@ export const PdfToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHistory })
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Unable to parse PDF file.';
         setStatus(msg);
-        notify({ type: 'error', title: 'PDF Load Failed', message: msg });
+        notify({
+          type: 'error',
+          title: 'PDF Load Failed',
+          message: msg,
+          source: tool.name,
+          channel: 'conversions',
+          toolId: tool.id,
+          systemAlso: true,
+        });
       }
     } else {
       setStatus(`Loaded encrypted container ${single.name} (${fmtBytes(single.size)})`);
@@ -352,6 +360,10 @@ export const PdfToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHistory })
         type: 'error',
         title: 'PDF Conversion Failed',
         message: msg,
+        source: tool.name,
+        channel: 'conversions',
+        toolId: tool.id,
+        systemAlso: true,
       });
     } finally {
       setBusy(false);

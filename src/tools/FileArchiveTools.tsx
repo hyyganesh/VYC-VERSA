@@ -206,6 +206,10 @@ export const FileArchiveToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHi
         type: 'error',
         title: 'ZIP Creation Failed',
         message: msg,
+        source: tool.name,
+        channel: 'conversions',
+        toolId: tool.id,
+        systemAlso: true,
       });
     }
   };

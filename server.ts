@@ -519,6 +519,167 @@ app.get('/api/countries', async (_req, res) => {
   }
 });
 
+// 10. Real-Time Feedback Email Delivery (never exposes API keys client-side)
+const recentFeedbackSubmissions = new Map<string, number>();
+const FEEDBACK_DEDUP_MS = 5 * 60 * 1000;
+const ALLOWED_FEEDBACK_CATEGORIES = new Set([
+  'General Feedback',
+  'Bug Report',
+  'Feature Request',
+  'UI/UX Suggestions',
+  'Other',
+]);
+
+app.post('/api/feedback', async (req, res) => {
+  const {
+    submissionId,
+    userName,
+    category,
+    rating,
+    message,
+    suggestions,
+    appVersion,
+    submittedAt,
+    deviceInfo,
+  } = req.body ?? {};
+
+  if (typeof category !== 'string' || !ALLOWED_FEEDBACK_CATEGORIES.has(category)) {
+    res.status(400).json({ ok: false, error: 'Invalid feedback category.' });
+    return;
+  }
+  if (typeof rating !== 'number' || !Number.isInteger(rating) || rating < 1 || rating > 5) {
+    res.status(400).json({ ok: false, error: 'Rating must be an integer between 1 and 5.' });
+    return;
+  }
+  const cleanMsg = typeof message === 'string' ? message.trim() : '';
+  if (!cleanMsg || cleanMsg.length < 3 || cleanMsg.length > 2000) {
+    res.status(400).json({ ok: false, error: 'Feedback message must be 3 to 2000 characters.' });
+    return;
+  }
+  const cleanUserName = typeof userName === 'string' ? userName.trim().slice(0, 80) : '';
+  const cleanSuggestions = typeof suggestions === 'string' ? suggestions.trim().slice(0, 1000) : '';
+
+  const now = Date.now();
+  for (const [k, ts] of recentFeedbackSubmissions.entries()) {
+    if (now - ts > FEEDBACK_DEDUP_MS) recentFeedbackSubmissions.delete(k);
+  }
+  const dedupKey =
+    typeof submissionId === 'string' && submissionId.trim()
+      ? `id:${submissionId.trim()}`
+      : `msg:${category}:${rating}:${cleanMsg}`;
+  if (recentFeedbackSubmissions.has(dedupKey)) {
+    res.status(409).json({ ok: false, error: 'Duplicate feedback submission prevented.' });
+    return;
+  }
+  recentFeedbackSubmissions.set(dedupKey, now);
+
+  const recipient = process.env.FEEDBACK_TO_EMAIL || 'vycversa07@gmail.com';
+  const resendApiKey = process.env.RESEND_API_KEY;
+  const webhookUrl = process.env.FEEDBACK_WEBHOOK_URL;
+  const fromEmail = process.env.FEEDBACK_FROM_EMAIL || 'Vyc Versa <onboarding@resend.dev>';
+
+  const safeVersion = typeof appVersion === 'string' ? appVersion : '2.2.7';
+  const safeSubmittedAt = typeof submittedAt === 'string' ? submittedAt : new Date().toISOString();
+  const deviceLabel = deviceInfo
+    ? `${deviceInfo.manufacturer || ''} ${deviceInfo.model || 'Unknown'}`.trim()
+    : 'Unknown device';
+  const osLabel = deviceInfo
+    ? `${deviceInfo.osVersion || 'Unknown'}${deviceInfo.sdkInt ? ` (API ${deviceInfo.sdkInt})` : ''}`
+    : 'Unknown OS';
+
+  const textEmail = [
+    `App: Vyc Versa`,
+    `User Name: ${cleanUserName || 'Anonymous'}`,
+    `Category: ${category}`,
+    `Rating: ${rating} / 5`,
+    `Feedback: ${cleanMsg}`,
+    `Suggestions: ${cleanSuggestions || 'None'}`,
+    `Submitted At: ${safeSubmittedAt}`,
+    `App Version: ${safeVersion}`,
+    `Device: ${deviceLabel}`,
+    `Operating System: ${osLabel}`,
+  ].join('\n');
+
+  if (resendApiKey) {
+    try {
+      const resendRes = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${resendApiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: fromEmail,
+          to: [recipient],
+          subject: `Vyc Versa – ${category} (${rating}/5)`,
+          text: textEmail,
+        }),
+      });
+      const resendJson = (await resendRes.json().catch(() => null)) as {
+        id?: string;
+        message?: string;
+      } | null;
+      if (!resendRes.ok || !resendJson?.id) {
+        recentFeedbackSubmissions.delete(dedupKey);
+        res.status(502).json({
+          ok: false,
+          error: `Email provider error (${resendRes.status}): ${
+            resendJson?.message || 'Unable to confirm delivery.'
+          }`,
+        });
+        return;
+      }
+      res.json({ ok: true, id: resendJson.id, deliveredTo: recipient });
+      return;
+    } catch {
+      recentFeedbackSubmissions.delete(dedupKey);
+      res.status(502).json({ ok: false, error: 'Failed to reach email delivery provider.' });
+      return;
+    }
+  }
+
+  if (webhookUrl) {
+    try {
+      const hookRes = await fetch(webhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          subject: `Vyc Versa – ${category} (${rating}/5)`,
+          to: recipient,
+          app: 'Vyc Versa',
+          userName: cleanUserName || 'Anonymous',
+          category,
+          rating,
+          feedback: cleanMsg,
+          suggestions: cleanSuggestions || '',
+          date: safeSubmittedAt,
+          appVersion: safeVersion,
+          device: deviceLabel,
+          operatingSystem: osLabel,
+          text: textEmail,
+        }),
+      });
+      if (!hookRes.ok) {
+        recentFeedbackSubmissions.delete(dedupKey);
+        res.status(502).json({ ok: false, error: `Webhook delivery failed (${hookRes.status}).` });
+        return;
+      }
+      res.json({ ok: true, deliveredTo: recipient });
+      return;
+    } catch {
+      recentFeedbackSubmissions.delete(dedupKey);
+      res.status(502).json({ ok: false, error: 'Failed to deliver to feedback webhook.' });
+      return;
+    }
+  }
+
+  recentFeedbackSubmissions.delete(dedupKey);
+  res.status(503).json({
+    ok: false,
+    error: `Email delivery service is not configured yet. Configure RESEND_API_KEY on the backend to deliver to ${recipient}.`,
+  });
+});
+
 async function startServer() {
   const PORT = 3000;
   const httpServer = http.createServer(app);

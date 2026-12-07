@@ -28,6 +28,22 @@ export interface NotificationTapPayload {
   fileName?: string;
 }
 
+export interface DeviceInfoPayload {
+  manufacturer?: string;
+  model?: string;
+  osVersion?: string;
+  sdkInt?: number;
+}
+
+export interface NativeTimerRecord {
+  id: string;
+  title: string;
+  toolId?: string;
+  status: 'running' | 'paused' | 'stopped' | 'completed';
+  endTimestamp?: number;
+  remainingMs?: number;
+}
+
 interface VycNotificationsPluginInterface {
   getStatus(): Promise<NotificationSystemStatus>;
   requestPermission(): Promise<{ granted: boolean }>;
@@ -65,6 +81,16 @@ interface VycNotificationsPluginInterface {
   consumeDeliveredBackgroundNotifications(): Promise<{
     items: DeliveredBackgroundNotification[];
   }>;
+  getDeviceInfo(): Promise<DeviceInfoPayload>;
+  startBackgroundTimer(options: {
+    id: string;
+    title: string;
+    toolId: string;
+    remainingMs: number;
+  }): Promise<void>;
+  pauseBackgroundTimer(options: { id: string; remainingMs: number }): Promise<void>;
+  stopBackgroundTimer(options: { id: string }): Promise<void>;
+  getActiveTimers(): Promise<{ timers: NativeTimerRecord[] }>;
   addListener(
     eventName: 'systemNotificationDelivered',
     listenerFunc: (item: DeliveredBackgroundNotification) => void
@@ -72,6 +98,10 @@ interface VycNotificationsPluginInterface {
   addListener(
     eventName: 'notificationTapped',
     listenerFunc: (payload: NotificationTapPayload) => void
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'timerStateChanged',
+    listenerFunc: () => void
   ): Promise<PluginListenerHandle>;
 }
 
@@ -271,6 +301,7 @@ export const nativeNotifications = {
   async subscribeSystemEvents(handlers: {
     onDelivered: (item: DeliveredBackgroundNotification) => void;
     onTapped?: (payload: NotificationTapPayload) => void;
+    onTimerChanged?: () => void;
   }): Promise<() => void> {
     if (!isNativeAndroid()) return () => {};
     const handles: PluginListenerHandle[] = [];
@@ -278,6 +309,9 @@ export const nativeNotifications = {
       handles.push(await VycNotifications.addListener('systemNotificationDelivered', handlers.onDelivered));
       if (handlers.onTapped) {
         handles.push(await VycNotifications.addListener('notificationTapped', handlers.onTapped));
+      }
+      if (handlers.onTimerChanged) {
+        handles.push(await VycNotifications.addListener('timerStateChanged', handlers.onTimerChanged));
       }
     } catch {
       // Ignore
@@ -287,5 +321,63 @@ export const nativeNotifications = {
         void h.remove();
       });
     };
+  },
+
+  async getDeviceInfo(): Promise<DeviceInfoPayload> {
+    if (!isNativeAndroid()) {
+      const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+      return {
+        manufacturer: 'Web',
+        model: ua.slice(0, 60) || 'Browser',
+        osVersion: typeof navigator !== 'undefined' ? navigator.platform || 'Web' : 'Web',
+      };
+    }
+    try {
+      return await VycNotifications.getDeviceInfo();
+    } catch {
+      return {};
+    }
+  },
+
+  async startBackgroundTimer(options: {
+    id: string;
+    title: string;
+    toolId: string;
+    remainingMs: number;
+  }): Promise<void> {
+    if (!isNativeAndroid()) return;
+    try {
+      await VycNotifications.startBackgroundTimer(options);
+    } catch {
+      // Ignore
+    }
+  },
+
+  async pauseBackgroundTimer(id: string, remainingMs: number): Promise<void> {
+    if (!isNativeAndroid()) return;
+    try {
+      await VycNotifications.pauseBackgroundTimer({ id, remainingMs });
+    } catch {
+      // Ignore
+    }
+  },
+
+  async stopBackgroundTimer(id: string): Promise<void> {
+    if (!isNativeAndroid()) return;
+    try {
+      await VycNotifications.stopBackgroundTimer({ id });
+    } catch {
+      // Ignore
+    }
+  },
+
+  async getActiveTimers(): Promise<NativeTimerRecord[]> {
+    if (!isNativeAndroid()) return [];
+    try {
+      const res = await VycNotifications.getActiveTimers();
+      return Array.isArray(res.timers) ? res.timers : [];
+    } catch {
+      return [];
+    }
   },
 };
