@@ -50,10 +50,10 @@ export const ExitConfirmModal: React.FC<ExitConfirmModalProps> = ({
                 </span>
                 <div>
                   <h2 id="exit-dialog-title" className="text-base font-bold text-black dark:text-white">
-                    Exit Vyc Versa?
+                    Do you want to exit Vyc Versa?
                   </h2>
                   <p id="exit-dialog-desc" className="mt-0.5 text-xs text-neutral-500">
-                    Are you sure you want to close the application?
+                    Press Cancel to keep the application open.
                   </p>
                 </div>
               </div>

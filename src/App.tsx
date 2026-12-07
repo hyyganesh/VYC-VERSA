@@ -324,15 +324,15 @@ export default function App() {
     [restoreOverlayScroll]
   );
 
-  // Native Android hardware & gesture back via @capacitor/app + browser popstate fallback
+  // Native Android hardware & gesture back via OnBackPressedDispatcher bridge + browser popstate fallback
   useEffect(() => {
+    // Always listen for the native bridge event. Registering it unconditionally
+    // also covers WebView builds where platform detection is delayed or wrapped.
+    const onNativeBack = () => goBack(true);
+    window.addEventListener('vycNativeBack', onNativeBack);
+
     if (Capacitor.isNativePlatform()) {
-      const listenerPromise = CapacitorApp.addListener('backButton', () => {
-        goBack(true);
-      });
-      return () => {
-        void listenerPromise.then((handle) => handle.remove());
-      };
+      return () => window.removeEventListener('vycNativeBack', onNativeBack);
     }
 
     try {
@@ -352,7 +352,10 @@ export default function App() {
     };
 
     window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      window.removeEventListener('vycNativeBack', onNativeBack);
+    };
   }, [goBack]);
 
   useEffect(() => {

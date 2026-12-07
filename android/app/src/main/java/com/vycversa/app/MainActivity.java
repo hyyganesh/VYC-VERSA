@@ -10,6 +10,7 @@ import android.provider.MediaStore;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import androidx.activity.EdgeToEdge;
+import androidx.activity.OnBackPressedCallback;
 import androidx.core.content.FileProvider;
 import com.getcapacitor.BridgeActivity;
 import java.io.File;
@@ -27,6 +28,31 @@ public class MainActivity extends BridgeActivity {
             this.bridge.getWebView().addJavascriptInterface(new VycDownloadBridge(), "VycDownloadBridge");
         }
         VycNotificationsPlugin.handleNotificationIntent(getIntent());
+
+        // Intercept system hardware Back button and Android predictive/edge-swipe Back gestures
+        // directly at the Activity dispatcher so navigation stays in sync with the JS stack.
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                dispatchBackToWebApp();
+            }
+        });
+    }
+
+    private void dispatchBackToWebApp() {
+        if (this.bridge == null || this.bridge.getWebView() == null) {
+            // Keep the Activity alive while the WebView initializes; a subsequent
+            // Back press will be delivered once the app's listener is ready.
+            return;
+        }
+        this.bridge.getWebView().post(() -> {
+            if (this.bridge != null && this.bridge.getWebView() != null) {
+                this.bridge.getWebView().evaluateJavascript(
+                    "window.dispatchEvent(new Event('vycNativeBack'));",
+                    null
+                );
+            }
+        });
     }
 
     @Override
