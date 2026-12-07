@@ -680,6 +680,16 @@ app.post('/api/feedback', async (req, res) => {
   });
 });
 
+app.get(['/privacy-policy', '/privacy-policy.html'], (_req, res) => {
+  const distFile = path.resolve(__dirname, 'dist', 'privacy-policy.html');
+  const publicFile = path.resolve(__dirname, 'public', 'privacy-policy.html');
+  res.sendFile(publicFile, (err) => {
+    if (err) {
+      res.sendFile(distFile);
+    }
+  });
+});
+
 async function startServer() {
   const PORT = 3000;
   const httpServer = http.createServer(app);

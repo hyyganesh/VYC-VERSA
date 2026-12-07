@@ -193,12 +193,15 @@ export const FooterSection: React.FC = () => {
             <a href="#contact" className="hover:text-white transition-colors">
               Contact
             </a>
+            <a href="./privacy-policy.html" className="hover:text-white transition-colors">
+              Privacy Policy
+            </a>
             <button
               type="button"
               onClick={() => setLegalModal('privacy')}
               className="hover:text-white transition-colors"
             >
-              Privacy Policy
+              Privacy Summary
             </button>
             <button
               type="button"
@@ -287,7 +290,17 @@ export const FooterSection: React.FC = () => {
                 </div>
               )}
 
-              <div className="pt-2 flex justify-end">
+              <div className="pt-2 flex items-center justify-between gap-3">
+                {legalModal === 'privacy' ? (
+                  <a
+                    href="./privacy-policy.html"
+                    className="text-xs text-cyan-300 hover:text-cyan-200 underline underline-offset-4"
+                  >
+                    Open full Privacy Policy URL
+                  </a>
+                ) : (
+                  <span />
+                )}
                 <button
                   type="button"
                   onClick={() => setLegalModal(null)}
