@@ -21,33 +21,40 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Verify APK exists
+      - name: Verify APK and compute SHA-256 checksum
         run: |
           if [ ! -f "apk/Vyc-Versa-latest.apk" ]; then
             echo "Error: apk/Vyc-Versa-latest.apk not found"
             exit 1
           fi
-          ls -lh apk/Vyc-Versa-latest.apk
+          sha256sum apk/Vyc-Versa-latest.apk > apk/Vyc-Versa-latest.apk.sha256
+          ls -lh apk/Vyc-Versa-latest.apk apk/Vyc-Versa-latest.apk.sha256
+          cat apk/Vyc-Versa-latest.apk.sha256
 
       - name: Publish GitHub Release with APK
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG_NAME="${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}"
+          APK_SHA256="$(awk '{print $1}' apk/Vyc-Versa-latest.apk.sha256)"
           printf "%s\n" \
             "## Vyc Versa Android Release ($TAG_NAME)" \
             "" \
-            "- Signed non-debuggable Android release APK (targetSdk 35, minSdk 26, APK Signature Scheme v2/v3)" \
-            "- Clean Home view without homescreen widgets" \
+            "- Signed non-debuggable Android release APK (targetSdk 35, minSdk 26, APK Signature Scheme v2/v3, R8 + shrinkResources)" \
+            "- Hardened security: \`allowBackup=\"false\"\`, HTTPS-only \`usesCleartextTraffic=\"false\"\`, strict \`network_security_config.xml\`, zero ad/tracking SDKs" \
             "- Real-time notifications in-app and normal Android status-bar/lockscreen alerts when outside the app" \
-            "- Hierarchical Android Back navigation, custom app icon, and vertical floating glass toolbar" \
+            "- Hierarchical Android Back navigation, custom app icon, and compact Feedback screen" \
             "" \
-            "> Upgrade note: If an older debug-signed 1.0 build is installed on your phone, uninstall it once before installing this release-signed APK." \
+            "### Risk-Free Verification Checksums" \
+            "- **APK SHA-256:** \`$APK_SHA256\`" \
+            "- **Signing Certificate SHA-256 (CN=Vyc Versa):** \`72791a228ef5f380f5cbacb2ae37eed472e4558cb97ca893fc0846efc8493b92\`" \
+            "" \
+            "> Mobile install note: Direct APKs installed outside Google Play show Android's standard browser permission / Play Protect verification prompt. Tap **Install anyway** (or **Scan app**) after confirming the release URL and SHA-256 above." \
             > release-notes.md
           if gh release view "$TAG_NAME" >/dev/null 2>&1; then
-            gh release upload "$TAG_NAME" apk/Vyc-Versa-latest.apk --clobber
+            gh release upload "$TAG_NAME" apk/Vyc-Versa-latest.apk apk/Vyc-Versa-latest.apk.sha256 --clobber
           else
-            gh release create "$TAG_NAME" apk/Vyc-Versa-latest.apk \
+            gh release create "$TAG_NAME" apk/Vyc-Versa-latest.apk apk/Vyc-Versa-latest.apk.sha256 \
               --title "Vyc Versa $TAG_NAME" \
               --notes-file release-notes.md
           fi
