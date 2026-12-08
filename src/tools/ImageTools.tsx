@@ -2,10 +2,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import JSZip from 'jszip';
 import { PDFDocument } from 'pdf-lib';
 import { Download, FileText, FlipHorizontal, FlipVertical, FolderArchive, RotateCw, Trash2, Upload } from 'lucide-react';
+import { NumericInput } from '../components/NumericInput';
 import { MonoButtonPrimary, MonoButtonSecondary, MonoInputClass, MonoSurface, ResultActionBar } from '../components/ToolShell';
 import { notify, notifyConversionCompleted, registerResultBlob, runWithForegroundProgress } from '../services/notifications';
 import { downloadBlob } from '../services/storage';
 import { ToolRuntimeProps } from '../types/tool';
+import { isValidNumericInput, parseNumericInput } from '../utils/numericInput';
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -76,8 +78,8 @@ export const ImageToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHistory 
   const [targetFormat, setTargetFormat] = useState<'image/jpeg' | 'image/png' | 'image/webp'>(
     tool.id === 'image-compressor' ? 'image/jpeg' : 'image/webp'
   );
-  const [width, setWidth] = useState(800);
-  const [height, setHeight] = useState(600);
+  const [width, setWidth] = useState('800');
+  const [height, setHeight] = useState('600');
   const [lockRatio, setLockRatio] = useState(true);
 
   const [cropX, setCropX] = useState(10);
@@ -135,8 +137,8 @@ export const ImageToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHistory 
     const img = new Image();
     img.onload = () => {
       setImgEl(img);
-      setWidth(img.naturalWidth);
-      setHeight(img.naturalHeight);
+      setWidth(String(img.naturalWidth));
+      setHeight(String(img.naturalHeight));
     };
     img.onerror = () => {
       setStatus('Unable to decode this image file.');
@@ -362,8 +364,23 @@ export const ImageToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHistory 
         setResultFromCanvas(canvas, targetFormat, quality, `Converted to ${fmtLabel}`);
         setStatus('Image encoded.');
       } else if (tool.id === 'image-resizer') {
-        canvas.width = Math.max(1, width);
-        canvas.height = Math.max(1, height);
+        const targetW = parseNumericInput(width, 0, { integer: true });
+        const targetH = parseNumericInput(height, 0, { integer: true });
+        if (!isValidNumericInput(width) || !isValidNumericInput(height) || targetW < 1 || targetH < 1) {
+          const msg = 'Enter valid width and height (at least 1 px).';
+          setStatus(msg);
+          notify({
+            type: 'error',
+            title: 'Invalid Dimensions',
+            message: msg,
+            source: tool.name,
+            channel: 'conversions',
+            toolId: tool.id,
+          });
+          return;
+        }
+        canvas.width = targetW;
+        canvas.height = targetH;
         ctx.drawImage(imgEl, 0, 0, canvas.width, canvas.height);
         setResultFromCanvas(canvas, 'image/png', undefined, `Resized to ${canvas.width} × ${canvas.height}px`);
         setStatus(`Resized to ${canvas.width} × ${canvas.height}px.`);
@@ -599,28 +616,38 @@ export const ImageToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHistory 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs text-neutral-500 mb-1">Width (px)</label>
-                    <input
-                      type="number"
-                      min={1}
+                    <NumericInput
+                      allowDecimal={false}
+                      allowNegative={false}
                       value={width}
-                      onChange={(e) => {
-                        const w = Math.max(1, Number(e.target.value));
-                        setWidth(w);
-                        if (lockRatio) setHeight(Math.max(1, Math.round((w / imgEl.naturalWidth) * imgEl.naturalHeight)));
+                      placeholder="Width"
+                      onValueChange={(next) => {
+                        setWidth(next);
+                        if (lockRatio && isValidNumericInput(next)) {
+                          const w = Math.trunc(Number(next));
+                          if (w >= 1) {
+                            setHeight(String(Math.max(1, Math.round((w / imgEl.naturalWidth) * imgEl.naturalHeight))));
+                          }
+                        }
                       }}
                       className={`${MonoInputClass} font-mono`}
                     />
                   </div>
                   <div>
                     <label className="block text-xs text-neutral-500 mb-1">Height (px)</label>
-                    <input
-                      type="number"
-                      min={1}
+                    <NumericInput
+                      allowDecimal={false}
+                      allowNegative={false}
                       value={height}
-                      onChange={(e) => {
-                        const h = Math.max(1, Number(e.target.value));
-                        setHeight(h);
-                        if (lockRatio) setWidth(Math.max(1, Math.round((h / imgEl.naturalHeight) * imgEl.naturalWidth)));
+                      placeholder="Height"
+                      onValueChange={(next) => {
+                        setHeight(next);
+                        if (lockRatio && isValidNumericInput(next)) {
+                          const h = Math.trunc(Number(next));
+                          if (h >= 1) {
+                            setWidth(String(Math.max(1, Math.round((h / imgEl.naturalHeight) * imgEl.naturalWidth))));
+                          }
+                        }
                       }}
                       className={`${MonoInputClass} font-mono`}
                     />

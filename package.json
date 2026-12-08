@@ -1,7 +1,7 @@
 {
   "name": "vyc-versa",
   "private": true,
-  "version": "2.2.8",
+  "version": "2.2.9",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx src/services/__tests__/navigation.test.ts && tsx src/services/__tests__/feedback.test.ts"
+    "test": "tsx src/services/__tests__/navigation.test.ts && tsx src/services/__tests__/feedback.test.ts && tsx src/services/__tests__/numericInput.test.ts"
   },
   "dependencies": {
     "@capacitor/android": "^9.1.0",

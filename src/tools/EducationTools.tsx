@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
+import { NumericInput } from '../components/NumericInput';
 import { MonoButtonSecondary, MonoInputClass, MonoSurface, ResultActionBar } from '../components/ToolShell';
 import { ToolRuntimeProps } from '../types/tool';
+import { isValidNumericInput } from '../utils/numericInput';
 
 // All 118 chemical elements: [atomicNumber, symbol, name, atomicMass, category]
 const ELEMENTS: Array<[number, string, string, string, string]> = [
@@ -132,14 +134,17 @@ const RomanNumeralTool: React.FC<ToolRuntimeProps> = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label className="block text-xs text-neutral-500 mb-1">Arabic Integer (1 – 3999)</label>
-          <input
-            type="number"
-            min={1}
-            max={3999}
+          <NumericInput
+            allowDecimal={false}
+            allowNegative={false}
             value={arabic}
-            onChange={(e) => {
-              setArabic(e.target.value);
-              const n = Math.trunc(Number(e.target.value));
+            onValueChange={(next) => {
+              setArabic(next);
+              if (!isValidNumericInput(next)) {
+                setError('Enter an integer between 1 and 3999.');
+                return;
+              }
+              const n = Math.trunc(Number(next));
               if (n >= 1 && n <= 3999) { setRoman(toRoman(n)); setError(''); }
               else setError('Enter an integer between 1 and 3999.');
             }}
@@ -199,6 +204,9 @@ const EquationSolverTool: React.FC<ToolRuntimeProps> = () => {
   const [c, setC] = useState('6');
 
   const solution = useMemo(() => {
+    if (!isValidNumericInput(a) || !isValidNumericInput(b) || !isValidNumericInput(c)) {
+      return { title: '—', detail: 'Enter numeric values for a, b, and c.' };
+    }
     const A = Number(a), B = Number(b), C = Number(c);
     if (mode === 'linear') {
       if (A === 0) return { title: 'No unique solution', detail: 'Coefficient a must be non-zero for ax + b = c.' };
@@ -232,9 +240,9 @@ const EquationSolverTool: React.FC<ToolRuntimeProps> = () => {
       </div>
 
       <div className="grid grid-cols-3 gap-3">
-        <div><label className="block text-xs text-neutral-500 mb-1">a</label><input type="number" step="any" value={a} onChange={(e) => setA(e.target.value)} className={`${MonoInputClass} font-mono`} /></div>
-        <div><label className="block text-xs text-neutral-500 mb-1">b</label><input type="number" step="any" value={b} onChange={(e) => setB(e.target.value)} className={`${MonoInputClass} font-mono`} /></div>
-        <div><label className="block text-xs text-neutral-500 mb-1">c</label><input type="number" step="any" value={c} onChange={(e) => setC(e.target.value)} className={`${MonoInputClass} font-mono`} /></div>
+        <div><label className="block text-xs text-neutral-500 mb-1">a</label><NumericInput allowDecimal allowNegative value={a} onValueChange={setA} className={`${MonoInputClass} font-mono`} /></div>
+        <div><label className="block text-xs text-neutral-500 mb-1">b</label><NumericInput allowDecimal allowNegative value={b} onValueChange={setB} className={`${MonoInputClass} font-mono`} /></div>
+        <div><label className="block text-xs text-neutral-500 mb-1">c</label><NumericInput allowDecimal allowNegative value={c} onValueChange={setC} className={`${MonoInputClass} font-mono`} /></div>
       </div>
 
       <div className="p-5 rounded-xl bg-black text-white dark:bg-white dark:text-black">
@@ -274,7 +282,8 @@ function factorize(n: number): number[] {
 
 const PrimeCheckerTool: React.FC<ToolRuntimeProps> = () => {
   const [val, setVal] = useState('7919');
-  const n = Math.trunc(Number(val));
+  const validNum = isValidNumericInput(val);
+  const n = validNum ? Math.trunc(Number(val)) : NaN;
   const valid = Number.isFinite(n) && n >= 2 && n <= 1e12;
   const prime = valid ? isPrime(n) : false;
   const factors = valid ? factorize(n) : [];
@@ -283,7 +292,7 @@ const PrimeCheckerTool: React.FC<ToolRuntimeProps> = () => {
 
   return (
     <div className={`${MonoSurface} space-y-4`}>
-      <input type="number" min={2} max={1000000000000} value={val} onChange={(e) => setVal(e.target.value)} className={`${MonoInputClass} font-mono text-lg`} />
+      <NumericInput allowDecimal={false} allowNegative={false} value={val} onValueChange={setVal} placeholder="Enter integer ≥ 2" className={`${MonoInputClass} font-mono text-lg`} />
       {valid ? (
         <div className="space-y-3">
           <div className="p-4 rounded-xl bg-black text-white dark:bg-white dark:text-black font-semibold">
@@ -301,28 +310,37 @@ const PrimeCheckerTool: React.FC<ToolRuntimeProps> = () => {
 };
 
 const MultiplicationTableTool: React.FC<ToolRuntimeProps> = () => {
-  const [base, setBase] = useState(12);
-  const [rows, setRows] = useState(15);
-  const lines = Array.from({ length: Math.min(100, Math.max(1, rows)) }, (_, i) => ({
-    i: i + 1,
-    val: base * (i + 1),
-  }));
+  const [base, setBase] = useState('12');
+  const [rows, setRows] = useState('15');
+  const validInputs = isValidNumericInput(base) && isValidNumericInput(rows);
+  const baseNum = validInputs ? Math.trunc(Number(base)) : 0;
+  const rowsNum = validInputs ? Math.min(100, Math.max(1, Math.trunc(Number(rows)))) : 0;
+  const lines = validInputs
+    ? Array.from({ length: rowsNum }, (_, i) => ({
+        i: i + 1,
+        val: baseNum * (i + 1),
+      }))
+    : [];
 
   return (
     <div className={`${MonoSurface} space-y-4`}>
       <div className="grid grid-cols-2 gap-3">
-        <div><label className="block text-xs text-neutral-500 mb-1">Number</label><input type="number" value={base} onChange={(e) => setBase(Number(e.target.value))} className={`${MonoInputClass} font-mono`} /></div>
-        <div><label className="block text-xs text-neutral-500 mb-1">Rows (1–100)</label><input type="number" min={1} max={100} value={rows} onChange={(e) => setRows(Number(e.target.value))} className={`${MonoInputClass} font-mono`} /></div>
+        <div><label className="block text-xs text-neutral-500 mb-1">Number</label><NumericInput allowDecimal={false} allowNegative value={base} onValueChange={setBase} placeholder="12" className={`${MonoInputClass} font-mono`} /></div>
+        <div><label className="block text-xs text-neutral-500 mb-1">Rows (1–100)</label><NumericInput allowDecimal={false} allowNegative={false} value={rows} onValueChange={setRows} placeholder="1–100" className={`${MonoInputClass} font-mono`} /></div>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 font-mono text-sm tabular-nums">
-        {lines.map((l) => (
-          <div key={l.i} className="px-3.5 py-2 rounded-xl border border-black/10 dark:border-white/10 flex justify-between">
-            <span className="text-neutral-500">{base} × {l.i}</span>
-            <span className="font-semibold">{l.val.toLocaleString()}</span>
-          </div>
-        ))}
-      </div>
-      <ResultActionBar copyText={lines.map((l) => `${base} × ${l.i} = ${l.val}`).join('\n')} shareTitle={`Table of ${base}`} />
+      {lines.length > 0 ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 font-mono text-sm tabular-nums">
+          {lines.map((l) => (
+            <div key={l.i} className="px-3.5 py-2 rounded-xl border border-black/10 dark:border-white/10 flex justify-between">
+              <span className="text-neutral-500">{baseNum} × {l.i}</span>
+              <span className="font-semibold">{l.val.toLocaleString()}</span>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="text-xs text-neutral-500">Enter a number and row count (1–100).</p>
+      )}
+      <ResultActionBar copyText={lines.map((l) => `${baseNum} × ${l.i} = ${l.val}`).join('\n')} shareTitle={`Table of ${baseNum}`} />
     </div>
   );
 };

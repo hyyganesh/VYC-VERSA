@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Pause, Play, Plus, Trash2 } from 'lucide-react';
+import { NumericInput } from '../components/NumericInput';
 import { MonoButtonPrimary, MonoButtonSecondary, MonoInputClass, MonoSurface, ResultActionBar } from '../components/ToolShell';
 import {
   cancelBackgroundNotification,
@@ -14,6 +15,7 @@ import {
 } from '../services/notifications';
 import { downloadText, storageService } from '../services/storage';
 import { HabitItem, NoteItem, PlannerEvent, TodoItem, ToolRuntimeProps } from '../types/tool';
+import { parseNumericInput } from '../utils/numericInput';
 
 function playTone() {
   try {
@@ -147,9 +149,15 @@ const CountdownTimerTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
     }
   }, []);
 
-  const [hours, setHours] = useState(savedCountdown?.hours ?? 0);
-  const [minutes, setMinutes] = useState(savedCountdown?.minutes ?? 5);
-  const [seconds, setSeconds] = useState(savedCountdown?.seconds ?? 0);
+  const [hours, setHours] = useState(() =>
+    savedCountdown?.hours !== undefined ? String(savedCountdown.hours) : '0'
+  );
+  const [minutes, setMinutes] = useState(() =>
+    savedCountdown?.minutes !== undefined ? String(savedCountdown.minutes) : '5'
+  );
+  const [seconds, setSeconds] = useState(() =>
+    savedCountdown?.seconds !== undefined ? String(savedCountdown.seconds) : '0'
+  );
   const [remaining, setRemaining] = useState(() => {
     if (savedCountdown?.running && savedCountdown.endAtMs) {
       return Math.max(0, Math.ceil((savedCountdown.endAtMs - Date.now()) / 1000));
@@ -172,7 +180,10 @@ const CountdownTimerTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
   );
   const runIdRef = useRef<string>(savedCountdown?.runId || `cd-${Date.now()}`);
 
-  const totalConfigured = hours * 3600 + minutes * 60 + seconds;
+  const totalConfigured =
+    parseNumericInput(hours, 0, { min: 0, max: 99, integer: true }) * 3600 +
+    parseNumericInput(minutes, 0, { min: 0, max: 59, integer: true }) * 60 +
+    parseNumericInput(seconds, 0, { min: 0, max: 59, integer: true });
 
   useEffect(() => {
     try {
@@ -298,9 +309,9 @@ const CountdownTimerTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
     endAtRef.current = null;
     setRunning(false);
     setDone(false);
-    setHours(Math.floor(sec / 3600));
-    setMinutes(Math.floor((sec % 3600) / 60));
-    setSeconds(sec % 60);
+    setHours(String(Math.floor(sec / 3600)));
+    setMinutes(String(Math.floor((sec % 3600) / 60)));
+    setSeconds(String(sec % 60));
     setRemaining(sec);
   };
 
@@ -317,15 +328,54 @@ const CountdownTimerTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
       <div className="grid grid-cols-3 gap-3">
         <div>
           <label className="block text-xs text-neutral-500 mb-1">Hours</label>
-          <input type="number" min={0} max={99} value={hours} onChange={(e) => { const v = Math.max(0, Number(e.target.value)); setHours(v); setRemaining(v * 3600 + minutes * 60 + seconds); }} className={`${MonoInputClass} font-mono`} />
+          <NumericInput
+            allowDecimal={false}
+            allowNegative={false}
+            value={hours}
+            placeholder="0"
+            onValueChange={(next) => {
+              setHours(next);
+              const h = parseNumericInput(next, 0, { min: 0, max: 99, integer: true });
+              const m = parseNumericInput(minutes, 0, { min: 0, max: 59, integer: true });
+              const s = parseNumericInput(seconds, 0, { min: 0, max: 59, integer: true });
+              setRemaining(h * 3600 + m * 60 + s);
+            }}
+            className={`${MonoInputClass} font-mono`}
+          />
         </div>
         <div>
           <label className="block text-xs text-neutral-500 mb-1">Minutes</label>
-          <input type="number" min={0} max={59} value={minutes} onChange={(e) => { const v = Math.max(0, Math.min(59, Number(e.target.value))); setMinutes(v); setRemaining(hours * 3600 + v * 60 + seconds); }} className={`${MonoInputClass} font-mono`} />
+          <NumericInput
+            allowDecimal={false}
+            allowNegative={false}
+            value={minutes}
+            placeholder="0"
+            onValueChange={(next) => {
+              setMinutes(next);
+              const h = parseNumericInput(hours, 0, { min: 0, max: 99, integer: true });
+              const m = parseNumericInput(next, 0, { min: 0, max: 59, integer: true });
+              const s = parseNumericInput(seconds, 0, { min: 0, max: 59, integer: true });
+              setRemaining(h * 3600 + m * 60 + s);
+            }}
+            className={`${MonoInputClass} font-mono`}
+          />
         </div>
         <div>
           <label className="block text-xs text-neutral-500 mb-1">Seconds</label>
-          <input type="number" min={0} max={59} value={seconds} onChange={(e) => { const v = Math.max(0, Math.min(59, Number(e.target.value))); setSeconds(v); setRemaining(hours * 3600 + minutes * 60 + v); }} className={`${MonoInputClass} font-mono`} />
+          <NumericInput
+            allowDecimal={false}
+            allowNegative={false}
+            value={seconds}
+            placeholder="0"
+            onValueChange={(next) => {
+              setSeconds(next);
+              const h = parseNumericInput(hours, 0, { min: 0, max: 99, integer: true });
+              const m = parseNumericInput(minutes, 0, { min: 0, max: 59, integer: true });
+              const s = parseNumericInput(next, 0, { min: 0, max: 59, integer: true });
+              setRemaining(h * 3600 + m * 60 + s);
+            }}
+            className={`${MonoInputClass} font-mono`}
+          />
         </div>
       </div>
 
@@ -338,7 +388,28 @@ const CountdownTimerTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
       </div>
 
       <div className="flex gap-3">
-        <button type="button" onClick={() => { if (remaining > 0) { setDone(false); setRunning((r) => !r); } }} className={MonoButtonPrimary}>
+        <button
+          type="button"
+          onClick={() => {
+            if (!running) {
+              const h = parseNumericInput(hours, 0, { min: 0, max: 99, integer: true });
+              const m = parseNumericInput(minutes, 0, { min: 0, max: 59, integer: true });
+              const s = parseNumericInput(seconds, 0, { min: 0, max: 59, integer: true });
+              const nextRem = remaining > 0 ? remaining : h * 3600 + m * 60 + s;
+              if (nextRem > 0) {
+                setHours(String(h));
+                setMinutes(String(m));
+                setSeconds(String(s));
+                setRemaining(nextRem);
+                setDone(false);
+                setRunning(true);
+              }
+            } else {
+              setRunning(false);
+            }
+          }}
+          className={MonoButtonPrimary}
+        >
           {running ? 'Pause' : 'Start Timer'}
         </button>
         <button type="button" onClick={() => applyPreset(totalConfigured || 300)} className={MonoButtonSecondary}>

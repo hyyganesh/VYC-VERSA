@@ -1,9 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { Download, Lock, Pause, Play, RefreshCw, Unlock } from 'lucide-react';
+import { NumericInput } from '../components/NumericInput';
 import { MonoButtonPrimary, MonoButtonSecondary, MonoInputClass, MonoSurface, ResultActionBar } from '../components/ToolShell';
+import { notify } from '../services/notifications';
 import { copyToClipboard, downloadBlob, downloadText } from '../services/storage';
 import { ToolRuntimeProps } from '../types/tool';
+import { isValidNumericInput, parseNumericInput } from '../utils/numericInput';
 import { formatStopwatch } from './ProductivityTools';
 
 function secureRandInt(min: number, max: number): number {
@@ -253,17 +256,28 @@ const ColorPaletteTool: React.FC<ToolRuntimeProps> = () => {
 };
 
 const RandomNumberTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
-  const [min, setMin] = useState(1);
-  const [max, setMax] = useState(100);
-  const [count, setCount] = useState(1);
+  const [min, setMin] = useState('1');
+  const [max, setMax] = useState('100');
+  const [count, setCount] = useState('1');
   const [unique, setUnique] = useState(true);
   const [results, setResults] = useState<number[]>([42]);
 
   const roll = () => {
-    const lo = Math.min(min, max);
-    const hi = Math.max(min, max);
+    if (!isValidNumericInput(min) || !isValidNumericInput(max) || !isValidNumericInput(count)) {
+      notify({
+        type: 'error',
+        title: 'Invalid Range',
+        message: 'Enter valid integers for Min, Max, and Count.',
+        source: 'Random Number',
+      });
+      return;
+    }
+    const minVal = Math.trunc(Number(min));
+    const maxVal = Math.trunc(Number(max));
+    const lo = Math.min(minVal, maxVal);
+    const hi = Math.max(minVal, maxVal);
     const span = hi - lo + 1;
-    const target = Math.min(50, Math.max(1, count));
+    const target = parseNumericInput(count, 1, { min: 1, max: 50, integer: true });
     if (unique && target <= span) {
       const set = new Set<number>();
       while (set.size < target) set.add(secureRandInt(lo, hi));
@@ -280,9 +294,9 @@ const RandomNumberTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
   return (
     <div className={`${MonoSurface} space-y-5`}>
       <div className="grid grid-cols-3 gap-3">
-        <div><label className="block text-xs text-neutral-500 mb-1">Min</label><input type="number" value={min} onChange={(e) => setMin(Number(e.target.value))} className={`${MonoInputClass} font-mono`} /></div>
-        <div><label className="block text-xs text-neutral-500 mb-1">Max</label><input type="number" value={max} onChange={(e) => setMax(Number(e.target.value))} className={`${MonoInputClass} font-mono`} /></div>
-        <div><label className="block text-xs text-neutral-500 mb-1">Count</label><input type="number" min={1} max={50} value={count} onChange={(e) => setCount(Number(e.target.value))} className={`${MonoInputClass} font-mono`} /></div>
+        <div><label className="block text-xs text-neutral-500 mb-1">Min</label><NumericInput allowDecimal={false} allowNegative value={min} onValueChange={setMin} placeholder="Min" className={`${MonoInputClass} font-mono`} /></div>
+        <div><label className="block text-xs text-neutral-500 mb-1">Max</label><NumericInput allowDecimal={false} allowNegative value={max} onValueChange={setMax} placeholder="Max" className={`${MonoInputClass} font-mono`} /></div>
+        <div><label className="block text-xs text-neutral-500 mb-1">Count</label><NumericInput allowDecimal={false} allowNegative={false} value={count} onValueChange={setCount} placeholder="1–50" className={`${MonoInputClass} font-mono`} /></div>
       </div>
 
       <label className="inline-flex items-center gap-2 text-xs"><input type="checkbox" checked={unique} onChange={(e) => setUnique(e.target.checked)} /> Non-repeating unique draws</label>

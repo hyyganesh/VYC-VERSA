@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeftRight, CheckCircle2, RefreshCw } from 'lucide-react';
+import { NumericInput } from '../components/NumericInput';
 import { MonoButtonPrimary, MonoButtonSecondary, MonoInputClass, MonoSurface, ResultActionBar } from '../components/ToolShell';
 import { notify } from '../services/notifications';
 import { storageService } from '../services/storage';
@@ -256,11 +257,11 @@ const GenericUnitConverter: React.FC<ToolRuntimeProps> = ({ tool, onLogHistory }
                 </option>
               ))}
             </select>
-            <input
-              type="number"
-              step="any"
+            <NumericInput
+              allowDecimal
+              allowNegative
               value={value}
-              onChange={(e) => setValue(e.target.value)}
+              onValueChange={setValue}
               placeholder="Enter value"
               className={`${MonoInputClass} font-mono text-lg tabular-nums`}
             />
@@ -630,11 +631,12 @@ const CurrencyConverter: React.FC<ToolRuntimeProps> = ({ isOnline, onLogHistory 
                 </option>
               ))}
             </select>
-            <input
-              type="number"
-              step="any"
+            <NumericInput
+              allowDecimal
+              allowNegative={false}
               value={amount}
-              onChange={(e) => setAmount(e.target.value)}
+              onValueChange={setAmount}
+              placeholder="Amount"
               className={`${MonoInputClass} font-mono text-lg tabular-nums`}
             />
           </div>

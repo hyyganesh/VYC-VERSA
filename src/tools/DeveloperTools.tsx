@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { NumericInput } from '../components/NumericInput';
 import { MonoButtonPrimary, MonoButtonSecondary, MonoInputClass, MonoSurface, ResultActionBar } from '../components/ToolShell';
 import { ToolRuntimeProps } from '../types/tool';
+import { parseNumericInput } from '../utils/numericInput';
 
 // RFC 1321 MD5 implementation for offline digest calculation
 export function md5Hex(input: string | Uint8Array): string {
@@ -252,13 +254,15 @@ const CodeFormatterTool: React.FC<ToolRuntimeProps & { lang: 'json' | 'json-vali
 
 const UuidGeneratorTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
   const [version, setVersion] = useState<'v4' | 'v7'>('v4');
-  const [count, setCount] = useState(5);
+  const [count, setCount] = useState('5');
   const [uppercase, setUppercase] = useState(false);
   const [noHyphens, setNoHyphens] = useState(false);
   const [list, setList] = useState<string[]>(() => Array.from({ length: 5 }, () => generateUuidV4()));
 
   const generate = () => {
-    const next = Array.from({ length: Math.min(25, Math.max(1, count)) }, () => {
+    const parsedCount = parseNumericInput(count, 1, { min: 1, max: 25, integer: true });
+    setCount(String(parsedCount));
+    const next = Array.from({ length: parsedCount }, () => {
       let id = version === 'v7' ? generateUuidV7() : generateUuidV4();
       if (noHyphens) id = id.replace(/-/g, '');
       if (uppercase) id = id.toUpperCase();
@@ -280,7 +284,14 @@ const UuidGeneratorTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
         </div>
         <div>
           <label className="block text-xs text-neutral-500 mb-1">Count (1–25)</label>
-          <input type="number" min={1} max={25} value={count} onChange={(e) => setCount(Number(e.target.value))} className={`${MonoInputClass} font-mono`} />
+          <NumericInput
+            allowDecimal={false}
+            allowNegative={false}
+            value={count}
+            placeholder="1–25"
+            onValueChange={setCount}
+            className={`${MonoInputClass} font-mono`}
+          />
         </div>
         <label className="inline-flex items-center gap-2 text-xs min-h-[44px]"><input type="checkbox" checked={uppercase} onChange={(e) => setUppercase(e.target.checked)} /> Uppercase</label>
         <label className="inline-flex items-center gap-2 text-xs min-h-[44px]"><input type="checkbox" checked={noHyphens} onChange={(e) => setNoHyphens(e.target.checked)} /> No hyphens</label>

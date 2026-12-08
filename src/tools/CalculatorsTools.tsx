@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { NumericInput } from '../components/NumericInput';
 import { MonoButtonPrimary, MonoButtonSecondary, MonoInputClass, MonoSurface, ResultActionBar } from '../components/ToolShell';
 import { ToolRuntimeProps } from '../types/tool';
 
@@ -314,11 +315,11 @@ const PercentageCalculator: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
         <div>
           <label className="block text-xs text-neutral-500 mb-1">What is X%</label>
-          <input type="number" value={a1} onChange={(e) => setA1(e.target.value)} className={`${MonoInputClass} font-mono`} />
+          <NumericInput allowDecimal allowNegative value={a1} onValueChange={setA1} className={`${MonoInputClass} font-mono`} />
         </div>
         <div>
           <label className="block text-xs text-neutral-500 mb-1">of Y</label>
-          <input type="number" value={b1} onChange={(e) => setB1(e.target.value)} className={`${MonoInputClass} font-mono`} />
+          <NumericInput allowDecimal allowNegative value={b1} onValueChange={setB1} className={`${MonoInputClass} font-mono`} />
         </div>
         <div className="min-h-[44px] px-3.5 py-2.5 rounded-xl bg-black text-white dark:bg-white dark:text-black font-mono font-semibold tabular-nums flex items-center justify-between">
           <span className="text-xs opacity-70">Result</span>
@@ -329,11 +330,11 @@ const PercentageCalculator: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end pt-4 border-t border-black/10 dark:border-white/10">
         <div>
           <label className="block text-xs text-neutral-500 mb-1">Value X</label>
-          <input type="number" value={a2} onChange={(e) => setA2(e.target.value)} className={`${MonoInputClass} font-mono`} />
+          <NumericInput allowDecimal allowNegative value={a2} onValueChange={setA2} className={`${MonoInputClass} font-mono`} />
         </div>
         <div>
           <label className="block text-xs text-neutral-500 mb-1">is what % of Y</label>
-          <input type="number" value={b2} onChange={(e) => setB2(e.target.value)} className={`${MonoInputClass} font-mono`} />
+          <NumericInput allowDecimal allowNegative value={b2} onValueChange={setB2} className={`${MonoInputClass} font-mono`} />
         </div>
         <div className="min-h-[44px] px-3.5 py-2.5 rounded-xl bg-neutral-200 dark:bg-neutral-800 font-mono font-semibold tabular-nums flex items-center justify-between">
           <span className="text-xs text-neutral-500">Share</span>
@@ -344,11 +345,11 @@ const PercentageCalculator: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end pt-4 border-t border-black/10 dark:border-white/10">
         <div>
           <label className="block text-xs text-neutral-500 mb-1">From Initial</label>
-          <input type="number" value={a3} onChange={(e) => setA3(e.target.value)} className={`${MonoInputClass} font-mono`} />
+          <NumericInput allowDecimal allowNegative value={a3} onValueChange={setA3} className={`${MonoInputClass} font-mono`} />
         </div>
         <div>
           <label className="block text-xs text-neutral-500 mb-1">To Final</label>
-          <input type="number" value={b3} onChange={(e) => setB3(e.target.value)} className={`${MonoInputClass} font-mono`} />
+          <NumericInput allowDecimal allowNegative value={b3} onValueChange={setB3} className={`${MonoInputClass} font-mono`} />
         </div>
         <div className="min-h-[44px] px-3.5 py-2.5 rounded-xl bg-neutral-200 dark:bg-neutral-800 font-mono font-semibold tabular-nums flex items-center justify-between">
           <span className="text-xs text-neutral-500">Change</span>
@@ -546,22 +547,22 @@ const BmiCalculator: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label className="block text-xs text-neutral-500 mb-1.5">Weight ({unit === 'metric' ? 'kg' : 'lbs'})</label>
-          <input type="number" step="any" value={weight} onChange={(e) => setWeight(e.target.value)} className={`${MonoInputClass} font-mono`} />
+          <NumericInput allowDecimal allowNegative={false} value={weight} onValueChange={setWeight} className={`${MonoInputClass} font-mono`} />
         </div>
         {unit === 'metric' ? (
           <div>
             <label className="block text-xs text-neutral-500 mb-1.5">Height (cm)</label>
-            <input type="number" step="any" value={height} onChange={(e) => setHeight(e.target.value)} className={`${MonoInputClass} font-mono`} />
+            <NumericInput allowDecimal allowNegative={false} value={height} onValueChange={setHeight} className={`${MonoInputClass} font-mono`} />
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs text-neutral-500 mb-1.5">Feet</label>
-              <input type="number" value={feet} onChange={(e) => setFeet(e.target.value)} className={`${MonoInputClass} font-mono`} />
+              <NumericInput allowDecimal={false} allowNegative={false} value={feet} onValueChange={setFeet} className={`${MonoInputClass} font-mono`} />
             </div>
             <div>
               <label className="block text-xs text-neutral-500 mb-1.5">Inches</label>
-              <input type="number" value={inches} onChange={(e) => setInches(e.target.value)} className={`${MonoInputClass} font-mono`} />
+              <NumericInput allowDecimal={false} allowNegative={false} value={inches} onValueChange={setInches} className={`${MonoInputClass} font-mono`} />
             </div>
           </div>
         )}
@@ -645,15 +646,15 @@ const EmiAndLoanCalculator: React.FC<ToolRuntimeProps & { showSchedule?: boolean
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
             <label className="block text-xs text-neutral-500 mb-1.5">Loan Principal</label>
-            <input type="number" value={principal} onChange={(e) => setPrincipal(e.target.value)} className={`${MonoInputClass} font-mono`} />
+            <NumericInput allowDecimal allowNegative={false} value={principal} onValueChange={setPrincipal} className={`${MonoInputClass} font-mono`} />
           </div>
           <div>
             <label className="block text-xs text-neutral-500 mb-1.5">Annual Interest (%)</label>
-            <input type="number" step="0.1" value={rate} onChange={(e) => setRate(e.target.value)} className={`${MonoInputClass} font-mono`} />
+            <NumericInput allowDecimal allowNegative={false} value={rate} onValueChange={setRate} className={`${MonoInputClass} font-mono`} />
           </div>
           <div>
             <label className="block text-xs text-neutral-500 mb-1.5">Tenure (Years)</label>
-            <input type="number" step="0.5" value={years} onChange={(e) => setYears(e.target.value)} className={`${MonoInputClass} font-mono`} />
+            <NumericInput allowDecimal allowNegative={false} value={years} onValueChange={setYears} className={`${MonoInputClass} font-mono`} />
           </div>
         </div>
 
@@ -770,11 +771,11 @@ const GstCalculator: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label className="block text-xs text-neutral-500 mb-1.5">Amount</label>
-          <input type="number" step="any" value={amount} onChange={(e) => setAmount(e.target.value)} className={`${MonoInputClass} font-mono`} />
+          <NumericInput allowDecimal allowNegative={false} value={amount} onValueChange={setAmount} className={`${MonoInputClass} font-mono`} />
         </div>
         <div>
           <label className="block text-xs text-neutral-500 mb-1.5">GST Rate (%)</label>
-          <input type="number" step="0.1" value={gstRate} onChange={(e) => setGstRate(e.target.value)} className={`${MonoInputClass} font-mono`} />
+          <NumericInput allowDecimal allowNegative={false} value={gstRate} onValueChange={setGstRate} className={`${MonoInputClass} font-mono`} />
         </div>
       </div>
 
@@ -825,19 +826,19 @@ const DiscountCalculator: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div>
           <label className="block text-xs text-neutral-500 mb-1.5">Original Price</label>
-          <input type="number" step="any" value={price} onChange={(e) => setPrice(e.target.value)} className={`${MonoInputClass} font-mono`} />
+          <NumericInput allowDecimal allowNegative={false} value={price} onValueChange={setPrice} className={`${MonoInputClass} font-mono`} />
         </div>
         <div>
           <label className="block text-xs text-neutral-500 mb-1.5">Discount (%)</label>
-          <input type="number" step="any" value={disc1} onChange={(e) => setDisc1(e.target.value)} className={`${MonoInputClass} font-mono`} />
+          <NumericInput allowDecimal allowNegative={false} value={disc1} onValueChange={setDisc1} className={`${MonoInputClass} font-mono`} />
         </div>
         <div>
           <label className="block text-xs text-neutral-500 mb-1.5">Extra Off (%)</label>
-          <input type="number" step="any" value={disc2} onChange={(e) => setDisc2(e.target.value)} className={`${MonoInputClass} font-mono`} />
+          <NumericInput allowDecimal allowNegative={false} value={disc2} onValueChange={setDisc2} className={`${MonoInputClass} font-mono`} />
         </div>
         <div>
           <label className="block text-xs text-neutral-500 mb-1.5">Sales Tax (%)</label>
-          <input type="number" step="any" value={tax} onChange={(e) => setTax(e.target.value)} className={`${MonoInputClass} font-mono`} />
+          <NumericInput allowDecimal allowNegative={false} value={tax} onValueChange={setTax} className={`${MonoInputClass} font-mono`} />
         </div>
       </div>
 
@@ -886,15 +887,15 @@ const ProfitLossCalculator: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div>
           <label className="block text-xs text-neutral-500 mb-1.5">Cost Price (per unit)</label>
-          <input type="number" step="any" value={cost} onChange={(e) => setCost(e.target.value)} className={`${MonoInputClass} font-mono`} />
+          <NumericInput allowDecimal allowNegative={false} value={cost} onValueChange={setCost} className={`${MonoInputClass} font-mono`} />
         </div>
         <div>
           <label className="block text-xs text-neutral-500 mb-1.5">Selling Price (per unit)</label>
-          <input type="number" step="any" value={sell} onChange={(e) => setSell(e.target.value)} className={`${MonoInputClass} font-mono`} />
+          <NumericInput allowDecimal allowNegative={false} value={sell} onValueChange={setSell} className={`${MonoInputClass} font-mono`} />
         </div>
         <div>
           <label className="block text-xs text-neutral-500 mb-1.5">Quantity</label>
-          <input type="number" min="1" value={qty} onChange={(e) => setQty(e.target.value)} className={`${MonoInputClass} font-mono`} />
+          <NumericInput allowDecimal={false} allowNegative={false} value={qty} onValueChange={setQty} className={`${MonoInputClass} font-mono`} />
         </div>
       </div>
 
@@ -946,15 +947,15 @@ const InterestCalculator: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div>
           <label className="block text-xs text-neutral-500 mb-1.5">Principal</label>
-          <input type="number" value={principal} onChange={(e) => setPrincipal(e.target.value)} className={`${MonoInputClass} font-mono`} />
+          <NumericInput allowDecimal allowNegative={false} value={principal} onValueChange={setPrincipal} className={`${MonoInputClass} font-mono`} />
         </div>
         <div>
           <label className="block text-xs text-neutral-500 mb-1.5">Annual Rate (%)</label>
-          <input type="number" step="0.1" value={rate} onChange={(e) => setRate(e.target.value)} className={`${MonoInputClass} font-mono`} />
+          <NumericInput allowDecimal allowNegative={false} value={rate} onValueChange={setRate} className={`${MonoInputClass} font-mono`} />
         </div>
         <div>
           <label className="block text-xs text-neutral-500 mb-1.5">Time (Years)</label>
-          <input type="number" step="0.5" value={years} onChange={(e) => setYears(e.target.value)} className={`${MonoInputClass} font-mono`} />
+          <NumericInput allowDecimal allowNegative={false} value={years} onValueChange={setYears} className={`${MonoInputClass} font-mono`} />
         </div>
         <div>
           <label className="block text-xs text-neutral-500 mb-1.5">Compounding</label>
@@ -1019,7 +1020,7 @@ const SalaryCalculator: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div>
           <label className="block text-xs text-neutral-500 mb-1.5">Pay Amount</label>
-          <input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} className={`${MonoInputClass} font-mono`} />
+          <NumericInput allowDecimal allowNegative={false} value={amount} onValueChange={setAmount} className={`${MonoInputClass} font-mono`} />
         </div>
         <div>
           <label className="block text-xs text-neutral-500 mb-1.5">Pay Period</label>
@@ -1031,11 +1032,11 @@ const SalaryCalculator: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
         </div>
         <div>
           <label className="block text-xs text-neutral-500 mb-1.5">Hours / Week</label>
-          <input type="number" value={hoursPerWeek} onChange={(e) => setHoursPerWeek(e.target.value)} className={`${MonoInputClass} font-mono`} />
+          <NumericInput allowDecimal allowNegative={false} value={hoursPerWeek} onValueChange={setHoursPerWeek} className={`${MonoInputClass} font-mono`} />
         </div>
         <div>
           <label className="block text-xs text-neutral-500 mb-1.5">Est. Tax / Ded. (%)</label>
-          <input type="number" value={taxRate} onChange={(e) => setTaxRate(e.target.value)} className={`${MonoInputClass} font-mono`} />
+          <NumericInput allowDecimal allowNegative={false} value={taxRate} onValueChange={setTaxRate} className={`${MonoInputClass} font-mono`} />
         </div>
       </div>
 
@@ -1103,11 +1104,11 @@ const UnitPriceCalculator: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs text-neutral-500 mb-1">Price</label>
-              <input type="number" step="any" value={priceA} onChange={(e) => setPriceA(e.target.value)} className={`${MonoInputClass} font-mono`} />
+              <NumericInput allowDecimal allowNegative={false} value={priceA} onValueChange={setPriceA} className={`${MonoInputClass} font-mono`} />
             </div>
             <div>
               <label className="block text-xs text-neutral-500 mb-1">Quantity ({unit})</label>
-              <input type="number" step="any" value={qtyA} onChange={(e) => setQtyA(e.target.value)} className={`${MonoInputClass} font-mono`} />
+              <NumericInput allowDecimal allowNegative={false} value={qtyA} onValueChange={setQtyA} className={`${MonoInputClass} font-mono`} />
             </div>
           </div>
           <div className="text-xs font-mono text-neutral-500 tabular-nums">
@@ -1120,11 +1121,11 @@ const UnitPriceCalculator: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs text-neutral-500 mb-1">Price</label>
-              <input type="number" step="any" value={priceB} onChange={(e) => setPriceB(e.target.value)} className={`${MonoInputClass} font-mono`} />
+              <NumericInput allowDecimal allowNegative={false} value={priceB} onValueChange={setPriceB} className={`${MonoInputClass} font-mono`} />
             </div>
             <div>
               <label className="block text-xs text-neutral-500 mb-1">Quantity ({unit})</label>
-              <input type="number" step="any" value={qtyB} onChange={(e) => setQtyB(e.target.value)} className={`${MonoInputClass} font-mono`} />
+              <NumericInput allowDecimal allowNegative={false} value={qtyB} onValueChange={setQtyB} className={`${MonoInputClass} font-mono`} />
             </div>
           </div>
           <div className="text-xs font-mono text-neutral-500 tabular-nums">
@@ -1199,9 +1200,9 @@ const FractionCalculator: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
     <div className={`${MonoSurface} space-y-5`}>
       <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] gap-4 items-center">
         <div className="space-y-2">
-          <input type="number" value={n1} onChange={(e) => setN1(e.target.value)} className={`${MonoInputClass} font-mono text-center`} placeholder="Numerator" />
+          <NumericInput allowDecimal={false} allowNegative value={n1} onValueChange={setN1} className={`${MonoInputClass} font-mono text-center`} placeholder="Numerator" />
           <div className="h-[2px] bg-black dark:bg-white rounded-full" />
-          <input type="number" value={d1} onChange={(e) => setD1(e.target.value)} className={`${MonoInputClass} font-mono text-center`} placeholder="Denominator" />
+          <NumericInput allowDecimal={false} allowNegative value={d1} onValueChange={setD1} className={`${MonoInputClass} font-mono text-center`} placeholder="Denominator" />
         </div>
 
         <div className="flex sm:flex-col gap-1.5 justify-center">
@@ -1220,9 +1221,9 @@ const FractionCalculator: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
         </div>
 
         <div className="space-y-2">
-          <input type="number" value={n2} onChange={(e) => setN2(e.target.value)} className={`${MonoInputClass} font-mono text-center`} placeholder="Numerator" />
+          <NumericInput allowDecimal={false} allowNegative value={n2} onValueChange={setN2} className={`${MonoInputClass} font-mono text-center`} placeholder="Numerator" />
           <div className="h-[2px] bg-black dark:bg-white rounded-full" />
-          <input type="number" value={d2} onChange={(e) => setD2(e.target.value)} className={`${MonoInputClass} font-mono text-center`} placeholder="Denominator" />
+          <NumericInput allowDecimal={false} allowNegative value={d2} onValueChange={setD2} className={`${MonoInputClass} font-mono text-center`} placeholder="Denominator" />
         </div>
       </div>
 
