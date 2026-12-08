@@ -1,4 +1,19 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://vycversa.com/sitemap.xml
+User-agent: Googlebot
+Allow: /
+
+User-agent: Googlebot-Image
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+User-agent: Applebot
+Allow: /
+
+User-agent: DuckDuckBot
+Allow: /
+
+Sitemap: https://royals123pk.github.io/VYC-VERSA/sitemap.xml

@@ -34,7 +34,7 @@ export const HeroSection: React.FC = () => {
         >
           <div className="inline-flex items-center gap-2.5 ocean-glass-pill rounded-full px-4 py-1.5 text-xs text-cyan-200/90">
             <span className="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_12px_rgba(34,211,238,0.8)]" />
-            <span className="font-mono-tech tracking-wide">Vyc Versa v2.2.1 · Spatial Utility Suite</span>
+            <span className="font-mono-tech tracking-wide">Vyc Versa v2.2.9 · Spatial Utility Suite</span>
           </div>
 
           <h1 className="text-4xl sm:text-5xl lg:text-[62px] font-extrabold tracking-[-0.035em] leading-[1.05] text-white">

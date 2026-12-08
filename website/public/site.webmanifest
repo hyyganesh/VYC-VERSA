@@ -1,8 +1,9 @@
 {
   "name": "Vyc Versa",
   "short_name": "Vyc Versa",
-  "description": "Discover Vyc Versa — a smarter, more immersive digital workspace designed around you.",
-  "start_url": "/",
+  "description": "130+ free offline-ready tools across 13 categories including PDF studio, image lab, unit converters, scientific calculators, QR tools, and timers.",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#02060D",
   "theme_color": "#02060D",
@@ -11,6 +12,16 @@
       "src": "./favicon.svg",
       "sizes": "any",
       "type": "image/svg+xml"
+    },
+    {
+      "src": "./pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
     }
   ]
 }

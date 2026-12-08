@@ -1,15 +1,28 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset
+  xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+  xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"
+>
   <url>
-    <loc>https://vycversa.com/</loc>
-    <lastmod>2026-12-07</lastmod>
+    <loc>https://royals123pk.github.io/VYC-VERSA/</loc>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://royals123pk.github.io/VYC-VERSA/og-image.png</image:loc>
+      <image:title>Vyc Versa — 130+ Free Offline Tools &amp; Android Suite</image:title>
+    </image:image>
   </url>
   <url>
-    <loc>https://vycversa.com/privacy-policy</loc>
-    <lastmod>2026-12-07</lastmod>
+    <loc>https://royals123pk.github.io/VYC-VERSA/privacy-policy/</loc>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://royals123pk.github.io/VYC-VERSA/privacy-policy.html</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
   </url>
 </urlset>
