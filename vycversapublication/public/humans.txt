@@ -1,0 +1,9 @@
+/* TEAM */
+Product: Vyc Versa
+Contact: vycversa07 [at] gmail.com
+GitHub: https://github.com/royals123pk/VYC-VERSA
+Site: https://royals123pk.github.io/VYC-VERSA/
+
+/* SITE */
+Last update: 2026/12/08
+Standards: HTML5, CSS3, React, TypeScript, Schema.org JSON-LD

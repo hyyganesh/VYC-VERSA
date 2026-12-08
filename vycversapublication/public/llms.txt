@@ -1,0 +1,16 @@
+# Vyc Versa
+
+> Vyc Versa is a privacy-first, offline-ready digital utility suite for Android featuring 130+ tools across 13 categories—PDF studio, image editing lab, unit & currency converters, scientific calculators, QR/barcode scanner & generator, developer utilities, productivity timers, and encrypted local storage.
+
+## Key Links
+- Official Site: https://royals123pk.github.io/VYC-VERSA/
+- Latest Android APK (v2.2.9): https://github.com/royals123pk/VYC-VERSA/releases/download/v2.2.9/Vyc-Versa-latest.apk
+- GitHub Releases: https://github.com/royals123pk/VYC-VERSA/releases/tag/v2.2.9
+- Privacy Policy: https://royals123pk.github.io/VYC-VERSA/privacy-policy/
+- Support Email: vycversa07@gmail.com
+
+## Highlights
+- 130+ built-in utilities across 13 categories
+- Local-first processing (PDF merge, split, compress, AES-256-GCM lock/unlock, image resize, crop, watermark, background removal, ZIP archives)
+- Real-time native Android notifications for countdown/Pomodoro timers, file conversions, and downloads
+- Signed Android release APK (targetSdk 35, minSdk 26, APK Signature v2/v3, R8-minified, SHA-256 verified, zero ad/tracking SDKs)
