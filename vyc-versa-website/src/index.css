@@ -1,0 +1,147 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    background-color: #02060d;
+    color: #f1f5f9;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    overflow-x: hidden;
+    background-color: #02060d;
+  }
+}
+
+.font-mono-tech {
+  font-family: var(--font-mono);
+}
+
+/* Liquid Glassmorphism Surfaces */
+.ocean-glass-pill {
+  background: linear-gradient(
+    135deg,
+    rgba(13, 28, 52, 0.56) 0%,
+    rgba(7, 17, 34, 0.68) 100%
+  );
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  border: 1px solid rgba(165, 224, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -1px 0 rgba(56, 189, 248, 0.08),
+    0 20px 50px -18px rgba(0, 6, 18, 0.9);
+}
+
+.ocean-glass-card {
+  background: linear-gradient(
+    155deg,
+    rgba(15, 32, 58, 0.44) 0%,
+    rgba(6, 15, 30, 0.62) 100%
+  );
+  backdrop-filter: blur(24px) saturate(155%);
+  -webkit-backdrop-filter: blur(24px) saturate(155%);
+  border: 1px solid rgba(148, 210, 255, 0.13);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 rgba(14, 165, 233, 0.06),
+    0 24px 60px -22px rgba(0, 5, 16, 0.88);
+  transition:
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.35s ease,
+    box-shadow 0.35s ease;
+}
+
+.ocean-glass-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(125, 211, 252, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 28px 70px -20px rgba(8, 51, 88, 0.55);
+}
+
+.ocean-cta-primary {
+  background: linear-gradient(
+    135deg,
+    rgba(186, 230, 253, 0.24) 0%,
+    rgba(56, 189, 248, 0.18) 50%,
+    rgba(14, 116, 144, 0.28) 100%
+  );
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(186, 230, 253, 0.38);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    0 18px 44px -14px rgba(14, 165, 233, 0.4);
+  transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ocean-cta-primary:hover {
+  transform: translateY(-2px) scale(1.015);
+  border-color: rgba(224, 242, 254, 0.6);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 22px 54px -12px rgba(56, 189, 248, 0.52);
+}
+
+.ocean-cta-secondary {
+  background: rgba(12, 26, 48, 0.36);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ocean-cta-secondary:hover {
+  background: rgba(18, 38, 68, 0.54);
+  border-color: rgba(125, 211, 252, 0.34);
+  transform: translateY(-2px);
+}
+
+@keyframes abyssDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(28px, -22px, 0) scale(1.06);
+  }
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+.animate-abyss-drift {
+  animation: abyssDrift 18s ease-in-out infinite;
+}
+
+.animate-abyss-drift-reverse {
+  animation: abyssDrift 22s ease-in-out infinite reverse;
+}
+
+.animate-float-slow {
+  animation: floatSlow 6.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-abyss-drift,
+  .animate-abyss-drift-reverse,
+  .animate-float-slow {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}

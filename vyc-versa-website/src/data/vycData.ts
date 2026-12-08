@@ -1,0 +1,186 @@
+export const APP_VERSION = '2.2.9';
+
+export const APP_DOWNLOAD_URL =
+  'https://github.com/royals123pk/VYC-VERSA/releases/download/v2.2.9/Vyc-Versa-latest.apk';
+
+export const APP_CHECKSUM_URL =
+  'https://github.com/royals123pk/VYC-VERSA/releases/download/v2.2.9/Vyc-Versa-latest.apk.sha256';
+
+export const APP_RELEASES_URL =
+  'https://github.com/royals123pk/VYC-VERSA/releases/tag/v2.2.9';
+
+export const APP_APK_SHA256 =
+  'd84c3be744108163fa4b18e7ee2c563d10c4f400b312660a33b8a51e55109c48';
+
+export const APP_CERT_SHA256 =
+  '72791a228ef5f380f5cbacb2ae37eed472e4558cb97ca893fc0846efc8493b92';
+
+export const APP_APK_SIZE_LABEL = '2.67 MB';
+
+export const GITHUB_REPO_URL = 'https://github.com/royals123pk/VYC-VERSA';
+
+export interface AboutHighlight {
+  id: string;
+  eyebrow: string;
+  title: string;
+  description: string;
+  icon: 'compass' | 'layers' | 'sparkles' | 'shield';
+}
+
+export const ABOUT_HIGHLIGHTS: AboutHighlight[] = [
+  {
+    id: 'what',
+    eyebrow: 'What It Is',
+    title: 'One Unified Digital Workspace',
+    description:
+      'Vyc Versa brings 130 everyday utilities, converters, PDF & image processors, QR tools, and productivity companions into a single calm interface.',
+    icon: 'compass',
+  },
+  {
+    id: 'purpose',
+    eyebrow: 'Main Purpose',
+    title: 'Zero Single-Use Clutter',
+    description:
+      'Built to replace dozens of ad-heavy websites and scattered single-purpose apps with fast, reliable processing directly on your own device.',
+    icon: 'layers',
+  },
+  {
+    id: 'unique',
+    eyebrow: 'What Makes It Unique',
+    title: 'Spatial Ergonomics & Reach',
+    description:
+      'Engineered with translucent liquid-glass controls, hierarchical swipe navigation, and a thumb-friendly vertical toolbar built for modern mobile screens.',
+    icon: 'sparkles',
+  },
+  {
+    id: 'why',
+    eyebrow: 'Why Experience It',
+    title: 'Private, Offline-First Speed',
+    description:
+      'Sensitive files, documents, and personal notes never need to leave your phone. Launch tools instantly whether you are online or completely offline.',
+    icon: 'shield',
+  },
+];
+
+export interface FeatureItem {
+  id: string;
+  title: string;
+  description: string;
+  tag: string;
+  icon:
+    | 'grid'
+    | 'fileText'
+    | 'image'
+    | 'qrCode'
+    | 'bell'
+    | 'shieldCheck'
+    | 'clock'
+    | 'placeholder';
+  isPlaceholder?: boolean;
+}
+
+export const APP_FEATURES: FeatureItem[] = [
+  {
+    id: 'suite',
+    title: '130 Tools Across 13 Categories',
+    description:
+      'Converters, calculators, text utilities, file & archive tools, developer formatters, network checks, security generators, and everyday helpers.',
+    tag: 'Verified Core',
+    icon: 'grid',
+  },
+  {
+    id: 'pdf',
+    title: 'On-Device PDF Studio',
+    description:
+      'Merge, split, compress, reorder, rotate, watermark, render PDF pages to PNG, and encrypt documents locally with AES-256-GCM.',
+    tag: 'PDF & Docs',
+    icon: 'fileText',
+  },
+  {
+    id: 'image',
+    title: 'Image Processing Lab',
+    description:
+      'Compress, resize, crop, rotate, watermark, sample palette colors, remove backgrounds, and convert photos into single or separate PDFs.',
+    tag: 'Media Lab',
+    icon: 'image',
+  },
+  {
+    id: 'qr',
+    title: 'QR & Barcode Suite',
+    description:
+      'Scan QR codes and barcodes via live camera or photo upload, and export crisp SVG/PNG codes for links, Wi-Fi cards, and vCards.',
+    tag: 'Camera & Export',
+    icon: 'qrCode',
+  },
+  {
+    id: 'notifications',
+    title: 'Real-Time Native Alerts',
+    description:
+      'Dedicated Android notification channels for Timers, Conversions, and Downloads with background alarms and tap-to-open deep links.',
+    tag: 'Android Native',
+    icon: 'bell',
+  },
+  {
+    id: 'timers',
+    title: 'Focus & Productivity Tools',
+    description:
+      'Wall-clock accurate Pomodoro and Countdown timers, world clocks, daily planner, habit tracker, to-do list, and local notes.',
+    tag: 'Time & Focus',
+    icon: 'clock',
+  },
+  {
+    id: 'privacy',
+    title: 'Local Storage & Offline Ready',
+    description:
+      'No forced account creation or cloud uploads for local conversions. Your favorites, history, and preferences stay stored on-device.',
+    tag: 'Privacy First',
+    icon: 'shieldCheck',
+  },
+  {
+    id: 'placeholder-upcoming',
+    title: 'Upcoming Module — Sync & Extensions',
+    description:
+      'Placeholder card reserved for upcoming Vyc Versa capabilities and platform details not yet finalized or provided.',
+    tag: 'Coming Later',
+    icon: 'placeholder',
+    isPlaceholder: true,
+  },
+];
+
+export interface WhyChooseItem {
+  id: string;
+  metric: string;
+  title: string;
+  description: string;
+}
+
+export const WHY_CHOOSE_ITEMS: WhyChooseItem[] = [
+  {
+    id: 'local-speed',
+    metric: '01',
+    title: 'Instant On-Device Execution',
+    description:
+      'Documents, images, archives, and calculations run directly in local memory without waiting on remote upload queues.',
+  },
+  {
+    id: 'privacy',
+    metric: '02',
+    title: 'Designed Around Your Privacy',
+    description:
+      'Sensitive security tools never log output to history, and local tools work seamlessly even in airplane or offline mode.',
+  },
+  {
+    id: 'spatial-design',
+    metric: '03',
+    title: 'Calm Spatial Craftsmanship',
+    description:
+      'Refined layered glass surfaces, adaptive light/dark visual presets, and distraction-free spacing make complex utilities effortless.',
+  },
+  {
+    id: 'android-integration',
+    metric: '04',
+    title: 'Native Android Reliability',
+    description:
+      'Hierarchical hardware back gestures, foreground background-task safety, and direct Downloads saving feel genuinely native.',
+  },
+];
