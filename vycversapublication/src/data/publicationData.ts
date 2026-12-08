@@ -1,23 +1,23 @@
 export const APP_NAME = 'Vyc Versa';
-export const APP_VERSION = '2.2.9';
-export const APP_SIZE_LABEL = '2.67 MB';
+export const APP_VERSION = '2.2.10';
+export const APP_SIZE_LABEL = '3.63 MB';
 export const APK_FILE_NAME = 'Vyc-Versa-latest.apk';
 
 export const APK_DOWNLOAD_URL =
-  'https://github.com/royals123pk/VYC-VERSA/releases/download/v2.2.9/Vyc-Versa-latest.apk';
+  'https://github.com/royals123pk/VYC-VERSA/releases/download/v2.2.10/Vyc-Versa-latest.apk';
 
 export const APK_CHECKSUM_URL =
-  'https://github.com/royals123pk/VYC-VERSA/releases/download/v2.2.9/Vyc-Versa-latest.apk.sha256';
+  'https://github.com/royals123pk/VYC-VERSA/releases/download/v2.2.10/Vyc-Versa-latest.apk.sha256';
 
 export const RELEASES_URL =
-  'https://github.com/royals123pk/VYC-VERSA/releases/tag/v2.2.9';
+  'https://github.com/royals123pk/VYC-VERSA/releases/tag/v2.2.10';
 
 export const GITHUB_REPO_URL = 'https://github.com/royals123pk/VYC-VERSA';
 export const SUPPORT_EMAIL = 'vycversa07@gmail.com';
 export const PRIVACY_POLICY_URL = './privacy-policy.html';
 
 export const APK_SHA256 =
-  'd84c3be744108163fa4b18e7ee2c563d10c4f400b312660a33b8a51e55109c48';
+  '26dfb7ab0bd0208fb4ebed072e421e8371f853c5ef598c6a89ec83dc1c83f5bc';
 export const CERT_SHA256 =
   '72791a228ef5f380f5cbacb2ae37eed472e4558cb97ca893fc0846efc8493b92';
 

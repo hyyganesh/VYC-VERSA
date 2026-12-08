@@ -67,6 +67,12 @@ export interface UserPreferences {
   visualExperience: VisualExperienceSettings;
 }
 
+export interface UserProfile {
+  username: string;
+  avatarDataUrl?: string;
+  updatedAt?: number;
+}
+
 export interface TodoItem {
   id: string;
   text: string;

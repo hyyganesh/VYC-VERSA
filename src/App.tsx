@@ -2,12 +2,14 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { AnimatePresence, motion } from 'motion/react';
-import { Bell, Moon, Sun, User, WifiOff } from 'lucide-react';
+import { User, WifiOff } from 'lucide-react';
 import { ExitConfirmModal } from './components/ExitConfirmModal';
 import { FeedbackModal } from './components/FeedbackModal';
 import { FloatingDock } from './components/FloatingDock';
+import { GlassThemeToggle } from './components/GlassThemeToggle';
 import { NotificationCenter } from './components/NotificationCenter';
 import { NotificationCenterPanel } from './components/NotificationCenterPanel';
+import { ProfileMenu } from './components/ProfileMenu';
 import { QuickSearchModal } from './components/QuickSearchModal';
 import { SWIPE_TABS, SwipeTabPager } from './components/SwipeTabPager';
 import { ToolErrorBoundary } from './components/ToolErrorBoundary';
@@ -46,7 +48,7 @@ import { nativeNotifications } from './services/nativeNotifications';
 import { storageService } from './services/storage';
 import { applyGlobalVisualTheme, VISUAL_PRESETS } from './services/visualPresets';
 import { ToolRenderer } from './tools/ToolRenderer';
-import { HistoryEntry, NavTab, ToolDefinition, UserPreferences, VisualPreset } from './types/tool';
+import { HistoryEntry, NavTab, ToolDefinition, UserPreferences, UserProfile, VisualPreset } from './types/tool';
 import { ExploreView, FavoritesView, HistoryView, HomeView, ProfileView } from './views/MainViews';
 
 function readInitialNavStack(): AppScreenRoute[] {
@@ -75,6 +77,9 @@ export default function App() {
   const [scrollToTopSignal, setScrollToTopSignal] = useState<{ tab: NavTab; nonce: number } | null>(null);
 
   const [prefs, setPrefs] = useState<UserPreferences>(() => storageService.getPreferences());
+  const [userProfile, setUserProfile] = useState<UserProfile>(() => storageService.getUserProfile());
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const [focusUsernameSetup, setFocusUsernameSetup] = useState(false);
   const [favoriteIds, setFavoriteIds] = useState<string[]>(() => storageService.getFavorites());
   const [recentIds, setRecentIds] = useState<string[]>(() => storageService.getRecents());
   const [history, setHistory] = useState<HistoryEntry[]>(() => storageService.getHistory());
@@ -613,12 +618,27 @@ export default function App() {
   const handleWipeData = () => {
     storageService.wipeAllLocalData();
     setPrefs(storageService.getPreferences());
+    setUserProfile(storageService.getUserProfile());
     setFavoriteIds(storageService.getFavorites());
     setRecentIds([]);
     setHistory([]);
     setRecentSearches([]);
     setNavStack(INITIAL_NAV_STACK);
   };
+
+  const handleUpdateUserProfile = useCallback((next: UserProfile) => {
+    setUserProfile(storageService.setUserProfile(next));
+  }, []);
+
+  const handleResetUserProfile = useCallback(() => {
+    setUserProfile(storageService.clearUserProfile());
+  }, []);
+
+  const handleOpenProfileMenu = useCallback((setupUsername = false) => {
+    setIsDrawerOpen(false);
+    setFocusUsernameSetup(setupUsername);
+    setIsProfileMenuOpen(true);
+  }, []);
 
   const navContextValue = useMemo(
     () => ({ registerSubBackHandler, goBack: () => goBack(false), setToolStage }),
@@ -636,95 +656,52 @@ export default function App() {
         onClose={() => setIsNotificationCenterOpen(false)}
       />
 
-      {/* Strict 3-Zone Monochrome Top Bar */}
+      {/* Strict 3-Zone Monochrome Top Navigation Header */}
       <header className="vyc-glass-header shrink-0 z-30 pt-[env(safe-area-inset-top)] bg-white/90 dark:bg-black/90 border-b border-black/10 dark:border-white/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
-          {/* Zone 1: Single-line Brand Wordmark */}
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+          {/* LEFT: Circular Glass Profile Icon (or natural-color uploaded avatar) */}
+          <motion.button
+            type="button"
+            whileTap={prefs.visualExperience.animationsEnabled ? { scale: 0.92 } : undefined}
+            whileHover={prefs.visualExperience.animationsEnabled ? { scale: 1.05 } : undefined}
+            transition={
+              prefs.visualExperience.animationsEnabled
+                ? { type: 'spring', stiffness: 420, damping: 24 }
+                : { duration: 0 }
+            }
+            onClick={() => handleOpenProfileMenu(false)}
+            aria-label={userProfile.username ? `${userProfile.username} profile menu` : 'Open profile menu'}
+            title={userProfile.username || 'Profile & Account'}
+            aria-expanded={isProfileMenuOpen}
+            className="vyc-spatial-toggle relative overflow-hidden w-11 h-11 rounded-full flex items-center justify-center shrink-0 text-black dark:text-white border border-black/16 dark:border-white/24 shadow-[inset_0_1px_1px_rgba(255,255,255,0.65),0_6px_18px_rgba(0,0,0,0.12)] dark:shadow-[inset_0_1px_1px_rgba(255,255,255,0.28),0_6px_20px_rgba(0,0,0,0.55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
+          >
+            {userProfile.avatarDataUrl ? (
+              <img
+                src={userProfile.avatarDataUrl}
+                alt={userProfile.username ? `${userProfile.username} avatar` : 'Profile avatar'}
+                className="relative z-10 w-full h-full object-cover"
+              />
+            ) : (
+              <User className="relative z-10 w-[19px] h-[19px]" strokeWidth={2} />
+            )}
+          </motion.button>
+
+          {/* CENTER: Exact Horizontal Centered Monochrome Branding */}
           <button
             type="button"
             onClick={() => handleSelectTab('home')}
-            className="font-display text-lg font-bold tracking-tight text-black dark:text-white whitespace-nowrap shrink-0 focus-visible:outline-none"
+            aria-label="VYC VERSA Home"
+            className="absolute left-1/2 -translate-x-1/2 font-display text-[15px] sm:text-base font-extrabold uppercase tracking-[0.2em] sm:tracking-[0.24em] text-black dark:text-white whitespace-nowrap select-none focus-visible:outline-none"
           >
-            Vyc Versa
+            VYC VERSA
           </button>
 
-          {/* Zone 2: 4 Clean Single-Line Navigation Links */}
-          <nav aria-label="Main navigation" className="hidden md:flex items-center gap-7 text-sm font-medium">
-            {([
-              { id: 'home', label: 'Home' },
-              { id: 'explore', label: 'Explore' },
-              { id: 'favorites', label: 'Favorites' },
-              { id: 'history', label: 'History' },
-            ] as const).map((item) => {
-              const isActive = !activeTool && activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => handleSelectTab(item.id)}
-                  className={`whitespace-nowrap shrink-0 py-1 transition-colors border-b-2 ${
-                    isActive
-                      ? 'text-black dark:text-white border-black dark:border-white'
-                      : 'text-neutral-500 border-transparent hover:text-black dark:hover:text-white'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
-          </nav>
-
-          {/* Zone 3: Circular Glass Round Actions (Notifications, Theme Switch & Profile) */}
-          <div className="flex items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => setIsNotificationCenterOpen(true)}
-              aria-label="Notification Center"
-              title="Notification Center"
-              className="vyc-spatial-toggle vyc-bounce-icon relative w-11 h-11 rounded-full flex items-center justify-center text-black dark:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white hover:scale-105"
-            >
-              <Bell className="relative z-10 w-[19px] h-[19px]" strokeWidth={2} />
-              {unreadNotifCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 z-20 min-w-[18px] h-[18px] px-1 rounded-full bg-black text-white dark:bg-white dark:text-black text-[10px] font-mono font-bold flex items-center justify-center border border-white/60 dark:border-black/40 shadow-sm">
-                  {unreadNotifCount > 99 ? '99+' : unreadNotifCount}
-                </span>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() =>
-                setPrefs((prev) => ({
-                  ...prev,
-                  theme: prev.theme === 'dark' ? 'light' : 'dark',
-                }))
-              }
-              aria-label={prefs.theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-              title={prefs.theme === 'dark' ? 'Switch to Light' : 'Switch to Dark'}
-              className="vyc-spatial-toggle vyc-bounce-icon w-11 h-11 rounded-full flex items-center justify-center text-black dark:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white hover:scale-105"
-            >
-              {prefs.theme === 'dark' ? (
-                <Sun className="relative z-10 w-[19px] h-[19px]" strokeWidth={2} />
-              ) : (
-                <Moon className="relative z-10 w-[19px] h-[19px]" strokeWidth={2} />
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleSelectTab('profile')}
-              aria-label="Profile"
-              title="Profile"
-              aria-current={!activeTool && activeTab === 'profile' ? 'page' : undefined}
-              className={`vyc-bounce-icon relative overflow-hidden w-11 h-11 rounded-full flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white hover:scale-105 ${
-                !activeTool && activeTab === 'profile'
-                  ? 'bg-black text-white dark:bg-white dark:text-black border border-black/20 dark:border-white/40 shadow-[0_12px_28px_-8px_rgba(0,0,0,0.55)]'
-                  : 'vyc-spatial-toggle text-black dark:text-white'
-              }`}
-            >
-              <User className="relative z-10 w-[19px] h-[19px]" strokeWidth={2} />
-            </button>
-          </div>
+          {/* RIGHT: Glass Bubble Sliding Dark/Light Theme Toggle */}
+          <GlassThemeToggle
+            theme={prefs.theme}
+            animationsEnabled={prefs.visualExperience.animationsEnabled}
+            onToggle={handleToggleTheme}
+          />
         </div>
       </header>
 
@@ -745,12 +722,14 @@ export default function App() {
         >
           <SwipeTabPager
             activeTab={pagerTab}
-            disabled={isOverlayOpen || isDrawerOpen}
+            disabled={isOverlayOpen || isDrawerOpen || isProfileMenuOpen || isNotificationCenterOpen}
             onChangeTab={handleSwipeChangeTab}
             scrollToTopSignal={scrollToTopSignal}
             exploreRouteKey={`explore:${selectedCategory}`}
           >
             <HomeView
+              username={userProfile.username}
+              onOpenUsernameSetup={() => handleOpenProfileMenu(true)}
               searchQuery={searchQuery}
               onSearchQueryChange={setSearchQuery}
               recentSearches={recentSearches}
@@ -886,6 +865,8 @@ export default function App() {
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
                 <ProfileView
                   prefs={prefs}
+                  userProfile={userProfile}
+                  onOpenProfileMenu={() => handleOpenProfileMenu(false)}
                   favoriteCount={favoriteIds.length}
                   historyCount={history.length}
                   isVisualExperienceOpen={isVisualExperienceOpen}
@@ -931,6 +912,23 @@ export default function App() {
         animationsEnabled={prefs.visualExperience.animationsEnabled}
         onCancel={() => setIsExitDialogOpen(false)}
         onConfirmExit={handleConfirmExit}
+      />
+
+      <ProfileMenu
+        open={isProfileMenuOpen}
+        profile={userProfile}
+        unreadNotifCount={unreadNotifCount}
+        animationsEnabled={prefs.visualExperience.animationsEnabled}
+        focusUsernameSetup={focusUsernameSetup}
+        onClose={() => {
+          setIsProfileMenuOpen(false);
+          setFocusUsernameSetup(false);
+        }}
+        onUpdateProfile={handleUpdateUserProfile}
+        onResetProfile={handleResetUserProfile}
+        onOpenMyProfile={() => handleSelectTab('profile')}
+        onOpenNotifications={() => setIsNotificationCenterOpen(true)}
+        onOpenAppSettings={() => handleOpenVisualExperience(true)}
       />
 
       <FeedbackModal

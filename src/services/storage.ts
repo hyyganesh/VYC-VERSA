@@ -6,6 +6,7 @@ import {
   PlannerEvent,
   TodoItem,
   UserPreferences,
+  UserProfile,
   VisualExperienceSettings,
 } from '../types/tool';
 
@@ -25,6 +26,7 @@ const KEYS = {
   EVENTS: 'vyc_versa_events',
   VAULT: 'vyc_versa_privacy_vault',
   CURRENCY_CACHE: 'vyc_versa_currency_cache',
+  USER_PROFILE: 'vyc_versa_user_profile',
 } as const;
 
 export const DEFAULT_VISUAL_EXPERIENCE: VisualExperienceSettings = {
@@ -145,6 +147,33 @@ export const storageService = {
   setCurrencyCache: (data: { base: string; updatedAt: string; rates: Record<string, number> }) =>
     safeSet(KEYS.CURRENCY_CACHE, data),
 
+  getUserProfile: (): UserProfile => {
+    const saved = safeGet<Partial<UserProfile>>(KEYS.USER_PROFILE, {});
+    return {
+      username: typeof saved.username === 'string' ? saved.username : '',
+      avatarDataUrl: typeof saved.avatarDataUrl === 'string' ? saved.avatarDataUrl : undefined,
+      updatedAt: typeof saved.updatedAt === 'number' ? saved.updatedAt : undefined,
+    };
+  },
+  setUserProfile: (profile: UserProfile): UserProfile => {
+    const normalized: UserProfile = {
+      username: profile.username.trim(),
+      avatarDataUrl: profile.avatarDataUrl || undefined,
+      updatedAt: Date.now(),
+    };
+    safeSet(KEYS.USER_PROFILE, normalized);
+    return normalized;
+  },
+  clearUserProfile: (): UserProfile => {
+    const empty: UserProfile = { username: '', avatarDataUrl: undefined, updatedAt: Date.now() };
+    try {
+      localStorage.removeItem(KEYS.USER_PROFILE);
+    } catch {
+      // ignore
+    }
+    return empty;
+  },
+
   exportAllData: (): string => {
     const payload = {
       exportedAt: new Date().toISOString(),
@@ -157,6 +186,7 @@ export const storageService = {
       notes: storageService.getNotes(),
       habits: storageService.getHabits(),
       events: storageService.getEvents(),
+      userProfile: storageService.getUserProfile(),
     };
     return JSON.stringify(payload, null, 2);
   },

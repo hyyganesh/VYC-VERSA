@@ -17,6 +17,7 @@ import {
   Sun,
   Trash2,
   Type,
+  User,
 } from 'lucide-react';
 import { ToolIcon } from '../components/ToolIcon';
 import { MonoButtonPrimary, MonoButtonSecondary, MonoInputClass, MonoSurface } from '../components/ToolShell';
@@ -26,7 +27,7 @@ import { SUPPORT_EMAIL } from '../services/appInfo';
 import { CATEGORY_MAP, TOOL_CATEGORIES, TOOL_MAP, TOOLS_REGISTRY } from '../registry/toolsRegistry';
 import { notify } from '../services/notifications';
 import { downloadText, storageService } from '../services/storage';
-import { FontPreset, HistoryEntry, ToolCategoryId, ToolDefinition, UserPreferences } from '../types/tool';
+import { FontPreset, HistoryEntry, ToolCategoryId, ToolDefinition, UserPreferences, UserProfile } from '../types/tool';
 
 const FONT_OPTIONS: Array<{
   id: FontPreset;
@@ -133,6 +134,8 @@ const ToolCard: React.FC<ToolCardProps> = ({ tool, isFavorite, onOpen, onToggleF
 };
 
 interface HomeViewProps {
+  username?: string;
+  onOpenUsernameSetup?: () => void;
   searchQuery: string;
   onSearchQueryChange: (q: string) => void;
   recentSearches: string[];
@@ -147,6 +150,8 @@ interface HomeViewProps {
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
+  username,
+  onOpenUsernameSetup,
   searchQuery,
   onSearchQueryChange,
   recentSearches,
@@ -190,14 +195,31 @@ export const HomeView: React.FC<HomeViewProps> = ({
         className="pointer-events-none fixed -bottom-24 -left-24 w-[320px] h-[320px] rounded-full bg-black/[0.02] dark:bg-white/[0.025] blur-2xl -z-10"
       />
 
-      {/* Compact Editorial Hero + Quick Action Pills Row */}
+      {/* Personalized Workspace Greeting & Editorial Hero */}
       <section className="space-y-4">
-        <div className="space-y-1">
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <p className="text-base sm:text-lg font-semibold tracking-tight text-black dark:text-white">
+              {username?.trim() ? `Hey, ${username.trim()} 👋` : 'Hey there 👋'}
+            </p>
+            {!username?.trim() && onOpenUsernameSetup && (
+              <button
+                type="button"
+                onClick={onOpenUsernameSetup}
+                className="vyc-bounce inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-black/14 dark:border-white/18 bg-black/[0.04] dark:bg-white/[0.06] text-[11px] font-medium text-neutral-700 dark:text-neutral-300 hover:border-black/35 dark:hover:border-white/35"
+              >
+                <span>Set your name</span>
+              </button>
+            )}
+          </div>
+          <div className="text-xs font-semibold uppercase tracking-[0.18em] text-neutral-500 dark:text-neutral-400 pt-0.5">
+            All-in-One Tools
+          </div>
           <h1 className="text-[28px] sm:text-4xl font-bold tracking-tight text-black dark:text-white leading-tight">
-            Everything in one place.
+            Everything you need in one place.
           </h1>
           <p className="text-sm text-neutral-500 dark:text-neutral-400">
-            Your everyday monochrome utility workspace · 130 tools
+            Your everyday utility workspace – 130+ tools.
           </p>
         </div>
 
@@ -727,6 +749,8 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
 
 interface ProfileViewProps {
   prefs: UserPreferences;
+  userProfile?: UserProfile;
+  onOpenProfileMenu?: () => void;
   favoriteCount: number;
   historyCount: number;
   isVisualExperienceOpen: boolean;
@@ -743,6 +767,8 @@ interface ProfileViewProps {
 
 export const ProfileView: React.FC<ProfileViewProps> = ({
   prefs,
+  userProfile,
+  onOpenProfileMenu,
   favoriteCount,
   historyCount,
   isVisualExperienceOpen,
@@ -780,23 +806,48 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       )}
 
       <div className={isVisualExperienceOpen ? 'hidden' : 'max-w-3xl mx-auto space-y-6 pb-28'}>
-        <div className="flex items-start gap-3">
-          {onBack && (
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start gap-3">
+            {onBack && (
+              <button
+                type="button"
+                onClick={onBack}
+                aria-label="Back to previous screen"
+                className="vyc-bounce vyc-spatial-tile min-h-[44px] min-w-[44px] shrink-0 rounded-xl flex items-center justify-center text-black dark:text-white hover:bg-black/10 dark:hover:bg-white/14 transition-colors mt-0.5"
+              >
+                <ArrowLeft className="w-5 h-5" />
+              </button>
+            )}
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Profile & Preferences</h1>
+              <p className="mt-1 text-sm text-neutral-500">
+                Manage appearance and local storage privacy.
+              </p>
+            </div>
+          </div>
+
+          {onOpenProfileMenu && (
             <button
               type="button"
-              onClick={onBack}
-              aria-label="Back to previous screen"
-              className="vyc-bounce vyc-spatial-tile min-h-[44px] min-w-[44px] shrink-0 rounded-xl flex items-center justify-center text-black dark:text-white hover:bg-black/10 dark:hover:bg-white/14 transition-colors mt-0.5"
+              onClick={onOpenProfileMenu}
+              className="vyc-bounce inline-flex items-center gap-2.5 px-3 py-1.5 rounded-2xl border border-black/12 dark:border-white/14 bg-black/[0.03] dark:bg-white/[0.04] hover:border-black/30 dark:hover:border-white/30 shrink-0"
             >
-              <ArrowLeft className="w-5 h-5" />
+              <span className="w-8 h-8 rounded-full overflow-hidden border border-black/15 dark:border-white/20 flex items-center justify-center bg-black/[0.05] dark:bg-white/[0.08]">
+                {userProfile?.avatarDataUrl ? (
+                  <img
+                    src={userProfile.avatarDataUrl}
+                    alt={userProfile.username || 'Profile'}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <User className="w-4 h-4 text-black dark:text-white" />
+                )}
+              </span>
+              <span className="text-xs font-semibold text-black dark:text-white max-w-[110px] truncate">
+                {userProfile?.username?.trim() || 'Edit Profile'}
+              </span>
             </button>
           )}
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Profile & Preferences</h1>
-            <p className="mt-1 text-sm text-neutral-500">
-              Manage appearance and local storage privacy.
-            </p>
-          </div>
         </div>
 
       {/* Visual Experience Settings Section */}
