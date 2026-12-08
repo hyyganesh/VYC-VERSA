@@ -4,8 +4,9 @@
 
 ## Key Links
 - Official Site: https://royals123pk.github.io/VYC-VERSA/
-- Latest Android APK (v2.2.9): https://github.com/royals123pk/VYC-VERSA/releases/download/v2.2.9/Vyc-Versa-latest.apk
-- GitHub Releases: https://github.com/royals123pk/VYC-VERSA/releases/tag/v2.2.9
+- Direct Website APK (v2.2.10): ./Vyc-Versa-latest.apk
+- Latest Android APK (v2.2.10): https://github.com/royals123pk/VYC-VERSA/releases/download/v2.2.10/Vyc-Versa-latest.apk
+- GitHub Releases: https://github.com/royals123pk/VYC-VERSA/releases/tag/v2.2.10
 - Privacy Policy: https://royals123pk.github.io/VYC-VERSA/privacy-policy/
 - Support Email: vycversa07@gmail.com
 

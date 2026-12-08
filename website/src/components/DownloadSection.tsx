@@ -2,10 +2,12 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { Check, CheckCircle2, Clock, Copy, Download, ExternalLink, Lock, ShieldCheck, Smartphone } from 'lucide-react';
 import {
+  APP_APK_FILENAME,
   APP_APK_SHA256,
   APP_APK_SIZE_LABEL,
   APP_CERT_SHA256,
   APP_CHECKSUM_URL,
+  APP_DIRECT_APK_URL,
   APP_DOWNLOAD_URL,
   APP_RELEASES_URL,
   APP_VERSION,
@@ -61,7 +63,8 @@ export const DownloadSection: React.FC = () => {
             {/* Large Prominent DOWNLOAD NOW CTA */}
             <div className="pt-4 flex flex-col items-center gap-4">
               <a
-                href={APP_DOWNLOAD_URL}
+                href={APP_DIRECT_APK_URL}
+                download={APP_APK_FILENAME}
                 className="ocean-cta-primary rounded-full px-10 py-4.5 text-base font-bold tracking-wider uppercase text-white inline-flex items-center justify-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
               >
                 <Download className="w-5 h-5 text-cyan-200" />
@@ -69,6 +72,15 @@ export const DownloadSection: React.FC = () => {
               </a>
 
               <div className="flex flex-wrap items-center justify-center gap-4 text-xs font-mono-tech">
+                <a
+                  href={APP_DOWNLOAD_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-slate-400 hover:text-cyan-200 inline-flex items-center gap-1.5 transition-colors"
+                >
+                  <span>GitHub Mirror</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
                 <a
                   href={APP_RELEASES_URL}
                   target="_blank"

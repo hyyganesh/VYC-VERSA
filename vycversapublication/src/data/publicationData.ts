@@ -2,12 +2,12 @@ export const APP_NAME = 'Vyc Versa';
 export const APP_VERSION = '2.2.10';
 export const APP_SIZE_LABEL = '3.63 MB';
 export const APK_FILE_NAME = 'Vyc-Versa-latest.apk';
+export const APK_DIRECT_URL = './Vyc-Versa-latest.apk';
 
 export const APK_DOWNLOAD_URL =
   'https://github.com/royals123pk/VYC-VERSA/releases/download/v2.2.10/Vyc-Versa-latest.apk';
 
-export const APK_CHECKSUM_URL =
-  'https://github.com/royals123pk/VYC-VERSA/releases/download/v2.2.10/Vyc-Versa-latest.apk.sha256';
+export const APK_CHECKSUM_URL = './Vyc-Versa-latest.apk.sha256';
 
 export const RELEASES_URL =
   'https://github.com/royals123pk/VYC-VERSA/releases/tag/v2.2.10';

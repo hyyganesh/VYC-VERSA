@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Download, Menu, X } from 'lucide-react';
-import { APK_DOWNLOAD_URL, APK_FILE_NAME, APP_NAME } from '../data/publicationData';
+import { APK_DIRECT_URL, APK_FILE_NAME, APP_NAME } from '../data/publicationData';
 
 interface NavbarProps {
   onNavigate: (sectionId: string) => void;
@@ -56,7 +56,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onNavigate, onDownloadTriggered 
           {/* Right CTA + Mobile Menu Toggle */}
           <div className="flex items-center gap-2">
             <a
-              href={APK_DOWNLOAD_URL}
+              href={APK_DIRECT_URL}
               download={APK_FILE_NAME}
               onClick={onDownloadTriggered}
               className="vyc-skeuo-btn-primary rounded-full px-4 py-2 text-xs font-semibold text-white inline-flex items-center gap-1.5"

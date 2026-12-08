@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { Check, CheckCircle2, Copy, Download, ExternalLink, Lock, ShieldCheck, Smartphone } from 'lucide-react';
 import {
   APK_CHECKSUM_URL,
+  APK_DIRECT_URL,
   APK_DOWNLOAD_URL,
   APK_FILE_NAME,
   APK_SHA256,
@@ -55,7 +56,7 @@ export const DownloadSection: React.FC<DownloadSectionProps> = ({ onDownloadTrig
 
           <div className="flex flex-col items-center gap-4 pt-1">
             <a
-              href={APK_DOWNLOAD_URL}
+              href={APK_DIRECT_URL}
               download={APK_FILE_NAME}
               onClick={onDownloadTriggered}
               className="vyc-skeuo-btn-primary rounded-2xl px-9 py-4.5 text-sm sm:text-base font-bold text-white inline-flex items-center gap-3"
@@ -65,6 +66,15 @@ export const DownloadSection: React.FC<DownloadSectionProps> = ({ onDownloadTrig
             </a>
 
             <div className="flex flex-wrap items-center justify-center gap-4 text-xs font-mono-tech">
+              <a
+                href={APK_DOWNLOAD_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-slate-300 hover:text-cyan-300 inline-flex items-center gap-1.5 transition-colors"
+              >
+                <span>GitHub Mirror</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
               <a
                 href={RELEASES_URL}
                 target="_blank"

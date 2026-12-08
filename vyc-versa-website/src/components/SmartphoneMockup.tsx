@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-  Bell,
   Bookmark,
   CheckCircle2,
   Clock,
@@ -13,9 +12,9 @@ import {
   QrCode,
   Search,
   Sparkles,
+  Sun,
   User,
 } from 'lucide-react';
-import { VycBrandMark } from './VycBrandMark';
 
 export type MockupScreenVariant = 'home' | 'workspace' | 'notifications';
 
@@ -47,31 +46,41 @@ export const SmartphoneMockup: React.FC<SmartphoneMockupProps> = ({
           <span>100%</span>
         </div>
 
-        {/* Vyc Versa App Top Bar */}
-        <div className="px-4 py-2 flex items-center justify-between border-b border-white/10 z-10">
-          <div className="flex items-center gap-2">
-            <VycBrandMark className="w-5 h-5" />
-            <span className="text-xs font-bold tracking-tight text-white">Vyc Versa</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="w-6 h-6 rounded-full bg-white/[0.07] border border-white/15 flex items-center justify-center relative">
-              <Bell className="w-3 h-3 text-slate-200" />
-              <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-cyan-400" />
+        {/* Vyc Versa Monochrome 3-Zone Top Bar */}
+        <div className="relative px-3.5 py-2 flex items-center justify-between border-b border-white/10 z-10">
+          <span className="w-7 h-7 rounded-full bg-white/[0.08] border border-white/25 flex items-center justify-center shadow-[inset_0_1px_1px_rgba(255,255,255,0.4)]">
+            <User className="w-3.5 h-3.5 text-white" />
+          </span>
+          <span className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-white">
+            VYC VERSA
+          </span>
+          <span className="relative inline-flex items-center w-[48px] h-[20px] rounded-full bg-white/[0.08] border border-white/25 px-1.5">
+            <span className="text-[7px] font-semibold text-white/90">Dark</span>
+            <span className="absolute -right-0.5 w-[22px] h-[22px] rounded-full bg-white/20 border border-white/55 backdrop-blur-md flex items-center justify-center shadow-[0_0_8px_rgba(255,255,255,0.35)]">
+              <Sun className="w-2.5 h-2.5 text-white" />
             </span>
-            <span className="w-6 h-6 rounded-full bg-white/[0.07] border border-white/15 flex items-center justify-center">
-              <User className="w-3 h-3 text-slate-200" />
-            </span>
-          </div>
+          </span>
         </div>
 
         {/* Screen Content */}
-        <div className="relative flex-1 px-3.5 py-3 space-y-3 overflow-hidden">
+        <div className="relative flex-1 px-3.5 py-2.5 space-y-2.5 overflow-hidden">
           {variant === 'home' && (
             <>
+              {/* Personalized Greeting */}
+              <div className="space-y-0.5">
+                <div className="text-[10px] font-semibold text-white">Hey, Rishi 👋</div>
+                <div className="text-[8px] uppercase tracking-[0.16em] text-slate-400">
+                  All-in-One Tools
+                </div>
+                <div className="text-[11px] font-bold text-white leading-tight">
+                  Everything you need in one place.
+                </div>
+              </div>
+
               {/* Search Pill */}
-              <div className="rounded-2xl bg-white/[0.05] border border-white/12 px-3 py-2.5 flex items-center gap-2">
+              <div className="rounded-2xl bg-white/[0.05] border border-white/12 px-3 py-2 flex items-center gap-2">
                 <Search className="w-3.5 h-3.5 text-slate-400" />
-                <span className="text-[11px] text-slate-400">Search 130+ offline tools...</span>
+                <span className="text-[10px] text-slate-400">Search 130+ offline tools...</span>
               </div>
 
               {/* Hero Quick Actions */}

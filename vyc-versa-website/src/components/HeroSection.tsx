@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowDownRight, BellRing, Download, Shield, Sparkles } from 'lucide-react';
-import { APP_DOWNLOAD_URL } from '../data/vycData';
+import { APP_APK_FILENAME, APP_DIRECT_APK_URL } from '../data/vycData';
 import { SmartphoneMockup } from './SmartphoneMockup';
 
 export const HeroSection: React.FC = () => {
@@ -50,7 +50,8 @@ export const HeroSection: React.FC = () => {
 
           <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5 pt-2">
             <a
-              href={APP_DOWNLOAD_URL}
+              href={APP_DIRECT_APK_URL}
+              download={APP_APK_FILENAME}
               className="w-full sm:w-auto ocean-cta-primary rounded-full px-7 py-3.5 text-sm font-semibold text-white inline-flex items-center justify-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
             >
               <Download className="w-4 h-4 text-cyan-200" />

@@ -12,6 +12,7 @@ import {
   Timer,
 } from 'lucide-react';
 import {
+  APK_DIRECT_URL,
   APK_DOWNLOAD_URL,
   APK_FILE_NAME,
   APP_SIZE_LABEL,
@@ -81,7 +82,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           {/* Primary Functional APK Download CTA + Secondary Actions */}
           <div className="pt-1 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5">
             <a
-              href={APK_DOWNLOAD_URL}
+              href={APK_DIRECT_URL}
               download={APK_FILE_NAME}
               onClick={onDownloadTriggered}
               className="w-full sm:w-auto vyc-skeuo-btn-primary rounded-2xl px-7 py-4 text-sm sm:text-base font-bold text-white inline-flex items-center justify-center gap-3"
