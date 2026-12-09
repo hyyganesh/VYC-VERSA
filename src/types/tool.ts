@@ -46,7 +46,7 @@ export interface HistoryEntry {
   timestamp: number;
 }
 
-export type FontPreset = 'dot-matrix' | 'modern' | 'system' | 'editorial' | 'geometric' | 'mono';
+export type FontPreset = 'modern' | 'system' | 'editorial' | 'geometric' | 'mono' | 'dot-matrix';
 
 export type VisualPreset = 'realistic' | 'natural' | 'soft';
 export type ColorThemeId = 'midnight-blue' | 'monochrome' | 'midnight-crimson' | 'aurora-blue';

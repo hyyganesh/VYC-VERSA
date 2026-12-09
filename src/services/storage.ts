@@ -44,9 +44,9 @@ export const DEFAULT_VISUAL_EXPERIENCE: VisualExperienceSettings = {
 const DEFAULT_PREFS: UserPreferences = {
   theme: 'dark',
   colorTheme: 'midnight-blue',
-  fontFamily: 'dot-matrix',
-  dotMatrixEnabled: true,
-  dotMatrixScale: 115,
+  fontFamily: 'modern',
+  dotMatrixEnabled: false,
+  dotMatrixScale: 105,
   syncLauncherIcon: true,
   autoCheckUpdates: true,
   updateNotificationsEnabled: true,
@@ -123,13 +123,16 @@ export const storageService = {
     const colorTheme = isValidColorTheme(saved.colorTheme)
       ? saved.colorTheme
       : DEFAULT_PREFS.colorTheme;
-    const dotMatrixEnabled =
-      typeof saved.dotMatrixEnabled === 'boolean'
-        ? saved.dotMatrixEnabled
-        : DEFAULT_PREFS.dotMatrixEnabled;
-    const rawScale = typeof saved.dotMatrixScale === 'number' ? saved.dotMatrixScale : 115;
-    const dotMatrixScale = Math.max(100, Math.min(135, Math.round(rawScale)));
-    const fontFamily = saved.fontFamily || (dotMatrixEnabled ? 'dot-matrix' : 'modern');
+    const rawScale = typeof saved.dotMatrixScale === 'number' ? saved.dotMatrixScale : 105;
+    const dotMatrixScale = Math.max(90, Math.min(135, Math.round(rawScale)));
+    const validFonts: readonly string[] = ['modern', 'system', 'geometric', 'editorial', 'mono', 'dot-matrix'];
+    const fontFamily =
+      saved.fontFamily && validFonts.includes(saved.fontFamily)
+        ? saved.fontFamily
+        : saved.dotMatrixEnabled
+          ? 'dot-matrix'
+          : DEFAULT_PREFS.fontFamily;
+    const dotMatrixEnabled = fontFamily === 'dot-matrix';
     return {
       ...DEFAULT_PREFS,
       ...saved,

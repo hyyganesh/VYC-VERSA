@@ -1029,46 +1029,46 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </div>
       </div>
 
-      {/* Dot Matrix Typography Controls (Visibility, Size & Preview) */}
+      {/* Typography, Restored Fonts (incl. Dot Matrix) & Global Font Size */}
       <div className={`${MonoSurface} space-y-4`}>
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 className="text-base font-semibold flex items-center gap-2">
               <Type className="w-4 h-4" />
-              <span>Dot Matrix Typography</span>
+              <span>Typography, Fonts &amp; Size</span>
             </h2>
             <p className="mt-1 text-xs text-neutral-500">
-              Enable or adjust crisp circular Dot Matrix lettering, spacing, and scale across supported screens.
+              Choose any typeface (all restored fonts + Dot Matrix) and adjust global text scale across every screen.
             </p>
           </div>
           <label className="inline-flex items-center gap-2 text-xs font-mono cursor-pointer shrink-0">
             <input
               type="checkbox"
-              checked={prefs.dotMatrixEnabled}
+              checked={prefs.fontFamily === 'dot-matrix'}
               onChange={(e) => {
                 const enabled = e.target.checked;
                 onUpdatePrefs({
                   ...prefs,
                   dotMatrixEnabled: enabled,
-                  fontFamily: enabled ? 'dot-matrix' : prefs.fontFamily === 'dot-matrix' ? 'modern' : prefs.fontFamily,
+                  fontFamily: enabled ? 'dot-matrix' : 'modern',
                 });
               }}
             />
-            <span>{prefs.dotMatrixEnabled ? 'Enabled' : 'Disabled'}</span>
+            <span>{prefs.fontFamily === 'dot-matrix' ? 'Dot Matrix' : 'Standard'}</span>
           </label>
         </div>
 
-        <div className="space-y-2.5">
+        {/* Adjustable Font Size Slider & Quick Presets */}
+        <div className="space-y-2.5 pt-2 border-t border-black/10 dark:border-white/10">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-medium">Dot Matrix Scale</span>
+            <span className="font-medium">Font Size Scale</span>
             <span className="font-mono font-semibold tabular-nums">{prefs.dotMatrixScale}%</span>
           </div>
           <input
             type="range"
-            min={100}
+            min={90}
             max={135}
             step={5}
-            disabled={!prefs.dotMatrixEnabled}
             value={prefs.dotMatrixScale}
             onChange={(e) =>
               onUpdatePrefs({
@@ -1076,17 +1076,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 dotMatrixScale: Number(e.target.value),
               })
             }
-            aria-label="Dot Matrix typography size"
-            className="w-full cursor-pointer disabled:opacity-45"
+            aria-label="Global font size adjustment"
+            className="w-full cursor-pointer"
           />
           <div className="flex flex-wrap gap-2">
-            {[105, 115, 125, 135].map((pct) => (
+            {[90, 100, 110, 120, 130].map((pct) => (
               <button
                 key={pct}
                 type="button"
-                disabled={!prefs.dotMatrixEnabled}
                 onClick={() => onUpdatePrefs({ ...prefs, dotMatrixScale: pct })}
-                className={`vyc-bounce px-3 py-1 rounded-xl border text-xs font-mono disabled:opacity-40 ${
+                className={`vyc-bounce px-3 py-1 rounded-xl border text-xs font-mono ${
                   prefs.dotMatrixScale === pct
                     ? 'bg-black text-white dark:bg-white dark:text-black border-transparent'
                     : 'border-black/12 dark:border-white/14'
@@ -1098,14 +1097,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
         </div>
 
-        {/* Live Dot Matrix Typography Preview */}
+        {/* Live Typography & Size Preview */}
         <div
           className="rounded-2xl border border-black/12 dark:border-white/14 bg-black/[0.03] dark:bg-white/[0.04] p-4 space-y-1.5"
           style={{
-            fontFamily: prefs.dotMatrixEnabled ? '"VycDotMatrix", sans-serif' : '"Plus Jakarta Sans", sans-serif',
-            fontVariationSettings: prefs.dotMatrixEnabled ? '"ROND" 100' : 'normal',
-            fontSize: `${Math.round((15 * (prefs.dotMatrixEnabled ? prefs.dotMatrixScale : 100)) / 100)}px`,
-            letterSpacing: prefs.dotMatrixEnabled ? '0.04em' : 'normal',
+            fontFamily:
+              FONT_OPTIONS.find((f) => f.id === (prefs.fontFamily || 'modern'))?.previewFamily ||
+              '"Plus Jakarta Sans", sans-serif',
+            fontVariationSettings: prefs.fontFamily === 'dot-matrix' ? '"ROND" 100' : 'normal',
+            fontSize: `${Math.round((15 * (prefs.dotMatrixScale || 105)) / 100)}px`,
+            letterSpacing: prefs.fontFamily === 'dot-matrix' ? '0.03em' : 'normal',
           }}
         >
           <div className="font-bold">PREVIEW · 130+ TOOLS READY</div>
@@ -1113,23 +1114,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             12:45 PM · 1,920 × 1,080 PX · 100% OFFLINE
           </div>
         </div>
-      </div>
 
-      {/* Typography & Separate Fonts (including System Font) */}
-      <div className={`${MonoSurface} space-y-4`}>
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 className="text-base font-semibold flex items-center gap-2">
-              <Type className="w-4 h-4" />
-              <span>Typography & Fonts</span>
-            </h2>
-            <p className="mt-1 text-xs text-neutral-500">
-              Choose a separate display & interface typeface, or switch to your device&apos;s native System Font.
-            </p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-black/10 dark:border-white/10">
           {FONT_OPTIONS.map((font) => {
             const active = (prefs.fontFamily || 'modern') === font.id;
             return (
@@ -1156,7 +1142,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <span
-                    style={{ fontFamily: font.previewFamily }}
+                    style={{
+                      fontFamily: font.previewFamily,
+                      fontVariationSettings: font.id === 'dot-matrix' ? '"ROND" 100' : 'normal',
+                    }}
                     className={`w-10 h-10 rounded-lg flex items-center justify-center text-base font-bold shrink-0 ${
                       active
                         ? 'bg-white/15 dark:bg-black/15 text-white dark:text-black'
@@ -1166,7 +1155,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     Aa
                   </span>
                   <div className="min-w-0">
-                    <div style={{ fontFamily: font.previewFamily }} className="text-sm font-semibold truncate">
+                    <div
+                      style={{
+                        fontFamily: font.previewFamily,
+                        fontVariationSettings: font.id === 'dot-matrix' ? '"ROND" 100' : 'normal',
+                      }}
+                      className="text-sm font-semibold truncate"
+                    >
                       {font.name}
                     </div>
                     <div className={`text-[11px] truncate ${active ? 'opacity-75' : 'text-neutral-500'}`}>

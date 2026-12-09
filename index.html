@@ -66,14 +66,12 @@
               if (metaDark) metaDark.setAttribute('content', colorTheme === 'monochrome' ? '#000000' : '#030304');
             }
           }
-          var font = localStorage.getItem('vyc_versa_font') || 'dot-matrix';
+          var font = localStorage.getItem('vyc_versa_font') || 'modern';
           document.documentElement.setAttribute('data-font', font);
-          var dm = localStorage.getItem('vyc_versa_dot_matrix');
-          var dmEnabled = dm ? dm === 'on' : true;
-          document.documentElement.setAttribute('data-dot-matrix', dmEnabled ? 'on' : 'off');
-          var dmScale = parseInt(localStorage.getItem('vyc_versa_dot_matrix_scale') || '115', 10);
-          if (!isNaN(dmScale) && dmScale >= 100 && dmScale <= 135) {
-            document.documentElement.style.setProperty('--vyc-dot-scale', (dmScale / 100).toFixed(2));
+          document.documentElement.setAttribute('data-dot-matrix', font === 'dot-matrix' ? 'on' : 'off');
+          var fontScale = parseInt(localStorage.getItem('vyc_versa_dot_matrix_scale') || '105', 10);
+          if (!isNaN(fontScale) && fontScale >= 90 && fontScale <= 135) {
+            document.documentElement.style.setProperty('--vyc-font-scale', (fontScale / 100).toFixed(2));
           }
           var rawPrefs = localStorage.getItem('vyc_versa_prefs');
           if (rawPrefs) {

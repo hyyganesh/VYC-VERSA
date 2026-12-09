@@ -29,10 +29,10 @@ function installMockLocalStorage() {
 function runThemeTests() {
   const store = installMockLocalStorage();
 
-  // Default theme is Midnight Electric (Midnight Black + Electric Blue) and Dot Matrix font
+  // Default theme is Midnight Electric (Midnight Black + Electric Blue) and Modern Sans font (with Dot Matrix restored & selectable)
   const initial = storageService.getPreferences();
   assert.equal(initial.colorTheme, 'midnight-blue');
-  assert.equal(initial.fontFamily, 'dot-matrix');
+  assert.equal(initial.fontFamily, 'modern');
   assert.equal(COLOR_THEME_LIST.length, 4);
 
   // Palette design token verification

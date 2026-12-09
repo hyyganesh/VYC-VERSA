@@ -70,19 +70,20 @@ function runUpdateAndDotMatrixTests() {
   const rel15: ReleaseInfo = { ...rel14, version: '2.2.15', tagName: 'v2.2.15' };
   assert.equal(shouldNotifyForRelease(rel15, state, '2.2.13'), true);
 
-  // Dot Matrix + Theme + Launcher + Update preferences persistence
+  // Restored fonts + Dot Matrix + Theme + Launcher + Update preferences persistence
   const prefs = storageService.getPreferences();
-  assert.equal(prefs.dotMatrixEnabled, true);
-  assert.equal(prefs.dotMatrixScale, 115);
+  assert.equal(prefs.fontFamily, 'modern');
+  assert.equal(prefs.dotMatrixEnabled, false);
+  assert.equal(prefs.dotMatrixScale, 105);
   assert.equal(prefs.syncLauncherIcon, true);
   assert.equal(prefs.autoCheckUpdates, true);
   assert.equal(prefs.updateNotificationsEnabled, true);
 
   storageService.setPreferences({
     ...prefs,
-    dotMatrixEnabled: false,
+    dotMatrixEnabled: true,
     dotMatrixScale: 130,
-    fontFamily: 'modern',
+    fontFamily: 'dot-matrix',
     theme: 'light',
     syncLauncherIcon: false,
     autoCheckUpdates: false,
@@ -90,9 +91,9 @@ function runUpdateAndDotMatrixTests() {
   });
 
   const reloaded = storageService.getPreferences();
-  assert.equal(reloaded.dotMatrixEnabled, false);
+  assert.equal(reloaded.dotMatrixEnabled, true);
   assert.equal(reloaded.dotMatrixScale, 130);
-  assert.equal(reloaded.fontFamily, 'modern');
+  assert.equal(reloaded.fontFamily, 'dot-matrix');
   assert.equal(reloaded.theme, 'light');
   assert.equal(reloaded.syncLauncherIcon, false);
   assert.equal(reloaded.autoCheckUpdates, false);

@@ -7,7 +7,6 @@ import { ExitConfirmModal } from './components/ExitConfirmModal';
 import { FeedbackModal } from './components/FeedbackModal';
 import { FloatingDock } from './components/FloatingDock';
 import { GlassThemeToggle } from './components/GlassThemeToggle';
-import { HeaderSearch } from './components/HeaderSearch';
 import { NotificationCenter } from './components/NotificationCenter';
 import { NotificationCenterPanel } from './components/NotificationCenterPanel';
 import { ProfileMenu } from './components/ProfileMenu';
@@ -80,7 +79,6 @@ export default function App() {
   const [navStack, setNavStack] = useState<AppScreenRoute[]>(readInitialNavStack);
   const selectedCategory = useMemo(() => deriveExploreCategory(navStack), [navStack]);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [isHeaderSearchOpen, setIsHeaderSearchOpen] = useState(false);
   const [isQuickSearchOpen, setIsQuickSearchOpen] = useState(false);
   const [updateState, setUpdateState] = useState<PersistedUpdateState>(() =>
     getPersistedUpdateState()
@@ -393,11 +391,11 @@ export default function App() {
     } else {
       root.classList.remove('dark');
     }
-    root.setAttribute('data-font', prefs.fontFamily || (prefs.dotMatrixEnabled ? 'dot-matrix' : 'modern'));
-    root.setAttribute('data-dot-matrix', prefs.dotMatrixEnabled ? 'on' : 'off');
+    root.setAttribute('data-font', prefs.fontFamily || 'modern');
+    root.setAttribute('data-dot-matrix', prefs.fontFamily === 'dot-matrix' ? 'on' : 'off');
     root.style.setProperty(
-      '--vyc-dot-scale',
-      (Math.max(100, Math.min(135, prefs.dotMatrixScale || 115)) / 100).toFixed(2)
+      '--vyc-font-scale',
+      (Math.max(90, Math.min(135, prefs.dotMatrixScale || 105)) / 100).toFixed(2)
     );
     applyGlobalVisualTheme(prefs.visualExperience, prefs.theme, prefs.colorTheme || 'midnight-blue');
 
@@ -789,10 +787,10 @@ export default function App() {
         onClose={() => setIsNotificationCenterOpen(false)}
       />
 
-      {/* Integrated Liquid Glass Header: Account (Left) | Floating Pill VYCVERSA (Center) | Expanding Search + Theme (Right) */}
-      <header className="vyc-glass-header shrink-0 z-30 pt-[env(safe-area-inset-top)] bg-white/90 dark:bg-black/90 border-b border-black/10 dark:border-white/10">
-        <div className="relative max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
-          {/* LEFT: Circular Glass Profile Icon (or natural-color uploaded avatar) */}
+      {/* Premium Floating Liquid Glass Header — Floats Above Continuous Home Screen */}
+      <header className="fixed top-0 inset-x-0 z-30 pointer-events-none pt-[calc(env(safe-area-inset-top)+10px)] px-3.5 sm:px-6 lg:px-8">
+        <div className="relative max-w-7xl mx-auto h-12 flex items-center justify-between">
+          {/* LEFT: Floating Circular Liquid Glass Profile Button */}
           <motion.button
             type="button"
             whileTap={prefs.visualExperience.animationsEnabled ? { scale: 0.92 } : undefined}
@@ -802,14 +800,11 @@ export default function App() {
                 ? { type: 'spring', stiffness: 420, damping: 24 }
                 : { duration: 0 }
             }
-            onClick={() => {
-              setIsHeaderSearchOpen(false);
-              handleOpenProfileMenu(false);
-            }}
+            onClick={() => handleOpenProfileMenu(false)}
             aria-label={userProfile.username ? `${userProfile.username} profile menu` : 'Open profile menu'}
             title={userProfile.username || 'Profile & Account'}
             aria-expanded={isProfileMenuOpen}
-            className="vyc-spatial-toggle relative overflow-hidden w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center shrink-0 text-black dark:text-white border border-black/16 dark:border-white/24 shadow-[inset_0_1px_1px_rgba(255,255,255,0.65),0_6px_18px_rgba(0,0,0,0.12)] dark:shadow-[inset_0_1px_1px_rgba(255,255,255,0.28),0_6px_20px_rgba(0,0,0,0.55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
+            className="vyc-spatial-toggle pointer-events-auto relative overflow-hidden w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center shrink-0 text-black dark:text-white border border-black/16 dark:border-white/24 shadow-[inset_0_1px_1px_rgba(255,255,255,0.65),0_6px_18px_rgba(0,0,0,0.12)] dark:shadow-[inset_0_1px_1px_rgba(255,255,255,0.28),0_6px_20px_rgba(0,0,0,0.55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
           >
             {userProfile.avatarDataUrl ? (
               <img
@@ -822,7 +817,7 @@ export default function App() {
             )}
           </motion.button>
 
-          {/* CENTER: Floating Liquid-Glass VYCVERSA Pill (Retains standard crisp typography; yields safely on <sm only while Search expands) */}
+          {/* CENTER: Floating Liquid-Glass VYCVERSA Element */}
           <button
             type="button"
             onClick={() => handleSelectTab('home')}
@@ -830,52 +825,28 @@ export default function App() {
             style={{
               background:
                 prefs.theme === 'dark'
-                  ? 'linear-gradient(155deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.05) 48%, rgba(255,255,255,0.08) 100%)'
-                  : 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(238,243,252,0.72) 52%, rgba(255,255,255,0.86) 100%)',
+                  ? 'linear-gradient(155deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.04) 55%, rgba(255,255,255,0.08) 100%)'
+                  : 'linear-gradient(155deg, rgba(255,255,255,0.88) 0%, rgba(242,246,253,0.68) 55%, rgba(255,255,255,0.82) 100%)',
               borderColor:
                 prefs.theme === 'dark'
-                  ? 'rgba(255,255,255,0.34)'
+                  ? 'rgba(255,255,255,0.28)'
                   : 'rgba(10,18,36,0.16)',
               boxShadow:
                 prefs.theme === 'dark'
-                  ? 'inset 0 1.5px 0 rgba(255,255,255,0.42), inset 0 -1px 0 rgba(255,255,255,0.12), 0 8px 24px -8px rgba(0,0,0,0.68)'
-                  : 'inset 0 1.5px 0 rgba(255,255,255,0.98), inset 0 -1px 0 rgba(0,0,0,0.06), 0 8px 20px -10px rgba(6,12,26,0.18)',
+                  ? 'inset 0 1px 0 rgba(255,255,255,0.36), inset 0 -1px 0 rgba(255,255,255,0.1), 0 8px 22px -10px rgba(0,0,0,0.62)'
+                  : 'inset 0 1px 0 rgba(255,255,255,0.96), inset 0 -1px 0 rgba(0,0,0,0.06), 0 8px 20px -10px rgba(6,12,26,0.18)',
             }}
-            className={`vyc-brand-pill vyc-bounce absolute left-1/2 -translate-x-1/2 px-4 sm:px-5 py-2 rounded-full border backdrop-blur-2xl font-bold uppercase text-black dark:text-white whitespace-nowrap select-none overflow-hidden transition-all duration-200 focus-visible:outline-none ${
-              isHeaderSearchOpen
-                ? 'opacity-0 scale-90 pointer-events-none sm:opacity-100 sm:scale-100 sm:pointer-events-auto'
-                : 'opacity-100 scale-100'
-            }`}
+            className="vyc-brand-pill vyc-bounce pointer-events-auto absolute left-1/2 -translate-x-1/2 px-3.5 sm:px-4 py-1.5 rounded-full border backdrop-blur-2xl font-bold uppercase text-black dark:text-white whitespace-nowrap select-none overflow-hidden focus-visible:outline-none"
           >
-            {/* Inner Top Liquid Glass Specular Curve */}
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-2.5 top-0.5 h-2 rounded-full bg-gradient-to-b from-white/55 to-transparent dark:from-white/30"
+              className="pointer-events-none absolute inset-x-2.5 top-0.5 h-1.5 rounded-full bg-gradient-to-b from-white/50 to-transparent dark:from-white/25"
             />
             <span className="relative z-10">VYCVERSA</span>
           </button>
 
-          {/* RIGHT: Compact Left-Expanding Glass Search + Sliding Glass Theme Toggle */}
-          <div className="flex items-center justify-end gap-2 shrink-0">
-            <HeaderSearch
-              open={isHeaderSearchOpen}
-              query={searchQuery}
-              recentSearches={recentSearches}
-              favoriteIds={favoriteIds}
-              animationsEnabled={prefs.visualExperience.animationsEnabled}
-              onOpenChange={(next) => {
-                if (next) setIsDrawerOpen(false);
-                setIsHeaderSearchOpen(next);
-              }}
-              onQueryChange={setSearchQuery}
-              onSelectTool={openTool}
-              onToggleFavorite={toggleFavorite}
-              onClearRecentSearches={() => {
-                storageService.clearSearchHistory();
-                setRecentSearches([]);
-              }}
-            />
-
+          {/* RIGHT: Floating Dark/Light Theme Toggle */}
+          <div className="pointer-events-auto shrink-0">
             <GlassThemeToggle
               theme={prefs.theme}
               animationsEnabled={prefs.visualExperience.animationsEnabled}
@@ -885,11 +856,11 @@ export default function App() {
         </div>
       </header>
 
-      {/* Non-intrusive offline notice */}
+      {/* Non-intrusive floating offline pill */}
       {!isOnline && (
-        <div className="shrink-0 bg-neutral-900 text-white dark:bg-neutral-100 dark:text-black text-xs py-2 px-4 text-center flex items-center justify-center gap-2">
+        <div className="pointer-events-none fixed top-[calc(env(safe-area-inset-top)+66px)] left-1/2 -translate-x-1/2 z-30 px-3.5 py-1.5 rounded-full border border-black/15 dark:border-white/20 bg-neutral-900/90 text-white dark:bg-neutral-100/90 dark:text-black backdrop-blur-md text-[11px] flex items-center gap-1.5 shadow-md whitespace-nowrap">
           <WifiOff className="w-3.5 h-3.5" />
-          <span>Offline Mode — All local tools and cached rates remain available.</span>
+          <span>Offline Mode · Tools Ready</span>
         </div>
       )}
 
@@ -984,7 +955,7 @@ export default function App() {
                 !activeTool ? 'invisible pointer-events-none' : ''
               }`}
             >
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-[calc(env(safe-area-inset-top)+76px)]">
                 <ToolShell
                   tool={mountedTool}
                   isFavorite={favoriteIds.includes(mountedTool.id)}
@@ -1042,7 +1013,7 @@ export default function App() {
               style={{ WebkitOverflowScrolling: 'touch' }}
               className="vyc-overlay-surface absolute inset-0 z-20 overflow-y-auto overscroll-y-contain bg-white dark:bg-black"
             >
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-[calc(env(safe-area-inset-top)+76px)]">
                 <ProfileView
                   prefs={prefs}
                   userProfile={userProfile}
@@ -1079,12 +1050,22 @@ export default function App() {
         onToggleFavorite={toggleFavorite}
       />
 
-      {/* Signature Floating Liquid-Glass Morphing Dock + Animated (+) */}
+      {/* Signature Bottom Row ([Nav Dock] [+] + [Mini Search directly above +]) & Video-Style Expanded Search */}
       <FloatingDock
         activeTab={activeTab}
         activeToolId={activeToolId}
         isDrawerOpen={isDrawerOpen}
         animationsEnabled={prefs.visualExperience.animationsEnabled}
+        searchQuery={searchQuery}
+        recentSearches={recentSearches}
+        favoriteIds={favoriteIds}
+        onSearchQueryChange={setSearchQuery}
+        onSelectSearchTool={openTool}
+        onToggleFavorite={toggleFavorite}
+        onClearRecentSearches={() => {
+          storageService.clearSearchHistory();
+          setRecentSearches([]);
+        }}
         onToggleDrawer={handleToggleDrawer}
         onSelectTab={(tab) => handleSelectTab(tab, 'tap')}
         onOpenTool={openToolById}
