@@ -32,6 +32,31 @@ interface QuickShortcut {
   action: { type: 'tool'; toolId: string } | { type: 'category'; categoryId: ToolCategoryId } | { type: 'tab'; tab: NavTab };
 }
 
+/**
+ * Crisp high-contrast Internet Globe SVG icon specifically tuned for dark frosted glass tiles.
+ */
+const InternetGlobeIcon: React.FC<{ className?: string; strokeWidth?: number }> = ({
+  className = 'w-[23px] h-[23px]',
+  strokeWidth = 2,
+}) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={strokeWidth}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden="true"
+  >
+    <circle cx="12" cy="12" r="9.5" />
+    <ellipse cx="12" cy="12" rx="4.2" ry="9.5" />
+    <path d="M2.8 12h18.4" />
+    <path d="M4.6 7.5h14.8" />
+    <path d="M4.6 16.5h14.8" />
+  </svg>
+);
+
 const QUICK_LAUNCH_TILES: QuickShortcut[] = [
   { id: 'ql-calc', label: 'Calc', icon: Calculator, action: { type: 'tool', toolId: 'standard-calculator' } },
   { id: 'ql-convert', label: 'Convert', icon: ArrowLeftRight, action: { type: 'category', categoryId: 'converters' } },
@@ -42,7 +67,7 @@ const QUICK_LAUNCH_TILES: QuickShortcut[] = [
   { id: 'ql-files', label: 'ZIP', icon: FolderArchive, action: { type: 'tool', toolId: 'zip-creator' } },
   { id: 'ql-timer', label: 'Timer', icon: Timer, action: { type: 'tool', toolId: 'stopwatch' } },
   { id: 'ql-dev', label: 'JSON', icon: Code2, action: { type: 'tool', toolId: 'json-formatter' } },
-  { id: 'ql-net', label: 'Network', icon: Globe, action: { type: 'category', categoryId: 'network' } },
+  { id: 'ql-net', label: 'Network', icon: InternetGlobeIcon, action: { type: 'category', categoryId: 'network' } },
   { id: 'ql-vault', label: 'Vault', icon: Shield, action: { type: 'tool', toolId: 'local-privacy-vault' } },
   { id: 'ql-all', label: 'All 130', icon: Layers, action: { type: 'tab', tab: 'explore' } },
 ];
@@ -242,7 +267,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
               if (isDrawerOpen) onToggleDrawer(false);
               if (isSearchExpanded) setIsSearchExpanded(false);
             }}
-            className="fixed inset-0 z-40 bg-black/45 dark:bg-black/68 backdrop-blur-[2px]"
+            className="fixed inset-0 z-40 bg-black/55 dark:bg-black/78 backdrop-blur-[5px]"
             aria-hidden="true"
           />
         )}
@@ -439,12 +464,18 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
                   key="continuous-nav-dock"
                   initial={false}
                   animate={{
-                    height: isDrawerOpen ? 276 : 58,
+                    height: isDrawerOpen ? 318 : 58,
                     borderRadius: isDrawerOpen ? 28 : 29,
                   }}
                   transition={morphTransition}
-                  style={{ transformOrigin: 'bottom right', willChange: 'height, border-radius' }}
-                  className="vyc-spatial-dock relative flex-1 min-w-0 overflow-hidden"
+                  style={{
+                    transformOrigin: 'bottom right',
+                    willChange: 'height, border-radius',
+                    maxHeight: isDrawerOpen ? 'calc(100dvh - 144px)' : undefined,
+                  }}
+                  className={`vyc-spatial-dock relative flex-1 min-w-0 overflow-hidden ${
+                    isDrawerOpen ? 'vyc-plus-drawer-open' : ''
+                  }`}
                 >
                   {/* Top specular sheen line */}
                   <div
@@ -493,7 +524,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
                     })}
                   </motion.nav>
 
-                  {/* Expanded State: 4x3 Glass Tile Quick-Launch Drawer */}
+                  {/* Expanded State: Scrollable 4-Column Liquid-Glass Quick-Launch Drawer */}
                   <motion.div
                     initial={false}
                     animate={
@@ -505,44 +536,47 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
                     role="menu"
                     aria-label="Quick launch tools and categories"
                     aria-hidden={!isDrawerOpen}
-                    className="absolute inset-0 p-4 flex items-center justify-center"
+                    style={{ WebkitOverflowScrolling: 'touch' }}
+                    className="absolute inset-0 overflow-y-auto overflow-x-hidden overscroll-y-contain vyc-no-scrollbar px-3.5 py-4 sm:px-4 sm:py-4"
                   >
-                    <div className="w-full grid grid-cols-4 gap-2.5">
-                      {QUICK_LAUNCH_TILES.map((tile, index) => {
-                        const Icon = tile.icon;
-                        return (
-                          <motion.button
-                            key={tile.id}
-                            type="button"
-                            tabIndex={isDrawerOpen ? 0 : -1}
-                            initial={false}
-                            animate={
-                              isDrawerOpen
-                                ? { opacity: 1, scale: 1, y: 0 }
-                                : { opacity: 0, scale: 0.78, y: 12 }
-                            }
-                            transition={
-                              animationsEnabled
-                                ? {
-                                    ...BOUNCE_SPRING,
-                                    delay: isDrawerOpen ? Math.min(index * 0.012, 0.1) : 0,
-                                  }
-                                : { duration: 0 }
-                            }
-                            whileHover={animationsEnabled ? { scale: 1.07, y: -2 } : undefined}
-                            whileTap={animationsEnabled ? { scale: 0.84 } : undefined}
-                            onClick={() => handleShortcutClick(tile)}
-                            className="group flex flex-col items-center justify-center gap-1.5 py-1 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
-                          >
-                            <span className="vyc-spatial-tile w-12 h-12 rounded-[16px] flex items-center justify-center text-black dark:text-white group-hover:bg-black/14 dark:group-hover:bg-white/18 transition-colors">
-                              <Icon className="w-[21px] h-[21px]" strokeWidth={1.85} />
-                            </span>
-                            <span className="text-[11px] font-medium text-neutral-700 dark:text-neutral-300 leading-none truncate max-w-full whitespace-nowrap">
-                              {tile.label}
-                            </span>
-                          </motion.button>
-                        );
-                      })}
+                    <div className="min-h-full w-full flex items-center justify-center">
+                      <div className="w-full grid grid-cols-4 gap-x-2.5 gap-y-3.5 sm:gap-x-3 sm:gap-y-4">
+                        {QUICK_LAUNCH_TILES.map((tile, index) => {
+                          const Icon = tile.icon;
+                          return (
+                            <motion.button
+                              key={tile.id}
+                              type="button"
+                              tabIndex={isDrawerOpen ? 0 : -1}
+                              initial={false}
+                              animate={
+                                isDrawerOpen
+                                  ? { opacity: 1, scale: 1, y: 0 }
+                                  : { opacity: 0, scale: 0.78, y: 12 }
+                              }
+                              transition={
+                                animationsEnabled
+                                  ? {
+                                      ...BOUNCE_SPRING,
+                                      delay: isDrawerOpen ? Math.min(index * 0.012, 0.1) : 0,
+                                    }
+                                  : { duration: 0 }
+                              }
+                              whileHover={animationsEnabled ? { scale: 1.07, y: -2 } : undefined}
+                              whileTap={animationsEnabled ? { scale: 0.84 } : undefined}
+                              onClick={() => handleShortcutClick(tile)}
+                              className="group flex flex-col items-center justify-start gap-2 py-0.5 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
+                            >
+                              <span className="vyc-spatial-tile vyc-plus-tile w-12 h-12 sm:w-[52px] sm:h-[52px] rounded-[16px] flex items-center justify-center shrink-0 text-neutral-900 dark:text-white group-hover:bg-black/14 dark:group-hover:bg-white/18 transition-colors">
+                                <Icon className="w-[23px] h-[23px] text-neutral-900 dark:text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.45)]" strokeWidth={2} />
+                              </span>
+                              <span className="w-full text-center text-[11px] font-medium tracking-tight text-neutral-800 dark:text-white/95 leading-tight truncate whitespace-nowrap">
+                                {tile.label}
+                              </span>
+                            </motion.button>
+                          );
+                        })}
+                      </div>
                     </div>
                   </motion.div>
                 </motion.div>
