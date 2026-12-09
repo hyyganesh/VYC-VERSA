@@ -24,7 +24,8 @@ import { ThemeSelectorGrid } from '../components/ThemeSelectorGrid';
 import { MonoButtonPrimary, MonoButtonSecondary, MonoInputClass, MonoSurface } from '../components/ToolShell';
 import { VisualExperienceEntryCard, VisualExperiencePanel } from '../components/VisualExperienceSection';
 import { COLOR_THEMES } from '../services/colorThemes';
-import { SUPPORT_EMAIL } from '../services/appInfo';
+import { APP_VERSION, SUPPORT_EMAIL } from '../services/appInfo';
+import { isUpdateAvailable, ReleaseInfo } from '../services/updateChecker';
 import { CATEGORY_MAP, TOOL_CATEGORIES, TOOL_MAP, TOOLS_REGISTRY } from '../registry/toolsRegistry';
 import { notify } from '../services/notifications';
 import { downloadText, storageService } from '../services/storage';
@@ -756,6 +757,10 @@ interface ProfileViewProps {
   onOpenSearch: () => void;
   onOpenImageLab: () => void;
   onUpdatePrefs: (next: UserPreferences) => void;
+  latestRelease?: ReleaseInfo | null;
+  isCheckingUpdate?: boolean;
+  onCheckUpdatesNow?: () => void;
+  onOpenUpdateModal?: (release: ReleaseInfo) => void;
   onWipeData: () => void;
   onOpenFeedback?: () => void;
   onBack?: () => void;
@@ -774,6 +779,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onOpenSearch,
   onOpenImageLab,
   onUpdatePrefs,
+  latestRelease,
+  isCheckingUpdate = false,
+  onCheckUpdatesNow,
+  onOpenUpdateModal,
   onWipeData,
   onOpenFeedback,
   onBack,
@@ -928,6 +937,67 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
         </div>
 
+        {/* Theme-Based Dynamic Launcher Icon Control & Preview */}
+        <div className="py-4 space-y-3">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <div className="text-sm font-semibold">Theme-Based Launcher Icon</div>
+              <div className="text-xs text-neutral-500">
+                Synchronize the Android home screen icon automatically with Dark (#000 / #FFF) &amp; Light (#FFF / #000) modes.
+              </div>
+            </div>
+            <label className="inline-flex items-center gap-2 text-xs font-mono cursor-pointer shrink-0">
+              <input
+                type="checkbox"
+                checked={prefs.syncLauncherIcon}
+                onChange={(e) => onUpdatePrefs({ ...prefs, syncLauncherIcon: e.target.checked })}
+              />
+              <span>{prefs.syncLauncherIcon ? 'Synced' : 'Manual'}</span>
+            </label>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5">
+            {(['dark', 'light'] as const).map((iconMode) => {
+              const isCurrent = (prefs.theme === 'dark') === (iconMode === 'dark');
+              return (
+                <div
+                  key={iconMode}
+                  className={`p-3 rounded-xl border flex items-center gap-3 ${
+                    isCurrent
+                      ? 'border-black/35 dark:border-white/35 bg-black/[0.04] dark:bg-white/[0.06]'
+                      : 'border-black/10 dark:border-white/10 opacity-75'
+                  }`}
+                >
+                  <span
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center border shrink-0 ${
+                      iconMode === 'dark'
+                        ? 'bg-black border-white/20 text-white'
+                        : 'bg-white border-black/15 text-black'
+                    }`}
+                  >
+                    <svg viewBox="0 0 512 512" className="w-7 h-7" aria-hidden="true">
+                      <path
+                        d="M132 152L236 368H276L380 152H328L256 308L184 152H132Z"
+                        fill="currentColor"
+                      />
+                      <path
+                        d="M220 152L256 232L292 152H220Z"
+                        fill={iconMode === 'dark' ? '#A3A3A3' : '#525252'}
+                      />
+                    </svg>
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold capitalize">{iconMode} Icon</div>
+                    <div className="text-[11px] text-neutral-500 truncate">
+                      {isCurrent ? 'Active on theme' : 'Standby'}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
         <div className="py-4 flex items-center justify-between gap-4">
           <div>
             <div className="text-sm font-semibold">Save Tool History</div>
@@ -959,6 +1029,92 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </div>
       </div>
 
+      {/* Dot Matrix Typography Controls (Visibility, Size & Preview) */}
+      <div className={`${MonoSurface} space-y-4`}>
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h2 className="text-base font-semibold flex items-center gap-2">
+              <Type className="w-4 h-4" />
+              <span>Dot Matrix Typography</span>
+            </h2>
+            <p className="mt-1 text-xs text-neutral-500">
+              Enable or adjust crisp circular Dot Matrix lettering, spacing, and scale across supported screens.
+            </p>
+          </div>
+          <label className="inline-flex items-center gap-2 text-xs font-mono cursor-pointer shrink-0">
+            <input
+              type="checkbox"
+              checked={prefs.dotMatrixEnabled}
+              onChange={(e) => {
+                const enabled = e.target.checked;
+                onUpdatePrefs({
+                  ...prefs,
+                  dotMatrixEnabled: enabled,
+                  fontFamily: enabled ? 'dot-matrix' : prefs.fontFamily === 'dot-matrix' ? 'modern' : prefs.fontFamily,
+                });
+              }}
+            />
+            <span>{prefs.dotMatrixEnabled ? 'Enabled' : 'Disabled'}</span>
+          </label>
+        </div>
+
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-medium">Dot Matrix Scale</span>
+            <span className="font-mono font-semibold tabular-nums">{prefs.dotMatrixScale}%</span>
+          </div>
+          <input
+            type="range"
+            min={100}
+            max={135}
+            step={5}
+            disabled={!prefs.dotMatrixEnabled}
+            value={prefs.dotMatrixScale}
+            onChange={(e) =>
+              onUpdatePrefs({
+                ...prefs,
+                dotMatrixScale: Number(e.target.value),
+              })
+            }
+            aria-label="Dot Matrix typography size"
+            className="w-full cursor-pointer disabled:opacity-45"
+          />
+          <div className="flex flex-wrap gap-2">
+            {[105, 115, 125, 135].map((pct) => (
+              <button
+                key={pct}
+                type="button"
+                disabled={!prefs.dotMatrixEnabled}
+                onClick={() => onUpdatePrefs({ ...prefs, dotMatrixScale: pct })}
+                className={`vyc-bounce px-3 py-1 rounded-xl border text-xs font-mono disabled:opacity-40 ${
+                  prefs.dotMatrixScale === pct
+                    ? 'bg-black text-white dark:bg-white dark:text-black border-transparent'
+                    : 'border-black/12 dark:border-white/14'
+                }`}
+              >
+                {pct}%
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Live Dot Matrix Typography Preview */}
+        <div
+          className="rounded-2xl border border-black/12 dark:border-white/14 bg-black/[0.03] dark:bg-white/[0.04] p-4 space-y-1.5"
+          style={{
+            fontFamily: prefs.dotMatrixEnabled ? '"VycDotMatrix", sans-serif' : '"Plus Jakarta Sans", sans-serif',
+            fontVariationSettings: prefs.dotMatrixEnabled ? '"ROND" 100' : 'normal',
+            fontSize: `${Math.round((15 * (prefs.dotMatrixEnabled ? prefs.dotMatrixScale : 100)) / 100)}px`,
+            letterSpacing: prefs.dotMatrixEnabled ? '0.04em' : 'normal',
+          }}
+        >
+          <div className="font-bold">PREVIEW · 130+ TOOLS READY</div>
+          <div className="text-xs opacity-75">
+            12:45 PM · 1,920 × 1,080 PX · 100% OFFLINE
+          </div>
+        </div>
+      </div>
+
       {/* Typography & Separate Fonts (including System Font) */}
       <div className={`${MonoSurface} space-y-4`}>
         <div className="flex items-start justify-between gap-3">
@@ -981,7 +1137,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 key={font.id}
                 type="button"
                 onClick={() => {
-                  onUpdatePrefs({ ...prefs, fontFamily: font.id });
+                  onUpdatePrefs({
+                    ...prefs,
+                    fontFamily: font.id,
+                    dotMatrixEnabled: font.id === 'dot-matrix',
+                  });
                   notify({
                     type: 'info',
                     title: 'Font Updated',
@@ -1018,6 +1178,82 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </button>
             );
           })}
+        </div>
+      </div>
+
+      {/* App Updates & GitHub Releases */}
+      <div className={`${MonoSurface} space-y-4`}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold">App Updates (GitHub Releases)</h2>
+            <p className="mt-1 text-xs text-neutral-500">
+              Installed v{APP_VERSION} ·{' '}
+              {latestRelease
+                ? isUpdateAvailable(latestRelease.version, APP_VERSION)
+                  ? `Latest available: v${latestRelease.version}`
+                  : `Latest checked: v${latestRelease.version} (Up to date)`
+                : 'Latest release not checked yet'}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {onCheckUpdatesNow && (
+              <button
+                type="button"
+                disabled={isCheckingUpdate}
+                onClick={onCheckUpdatesNow}
+                className={MonoButtonSecondary}
+              >
+                {isCheckingUpdate ? 'Checking...' : 'Check Now'}
+              </button>
+            )}
+            {latestRelease && isUpdateAvailable(latestRelease.version, APP_VERSION) && onOpenUpdateModal && (
+              <button
+                type="button"
+                onClick={() => onOpenUpdateModal(latestRelease)}
+                className={MonoButtonPrimary}
+              >
+                Update v{latestRelease.version}
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="space-y-3 pt-2 border-t border-black/10 dark:border-white/10">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <div className="text-sm font-semibold">Automatic Release Checking</div>
+              <div className="text-xs text-neutral-500">
+                Check GitHub Releases automatically on app launch &amp; periodic intervals.
+              </div>
+            </div>
+            <label className="inline-flex items-center gap-2 text-xs font-mono cursor-pointer shrink-0">
+              <input
+                type="checkbox"
+                checked={prefs.autoCheckUpdates}
+                onChange={(e) => onUpdatePrefs({ ...prefs, autoCheckUpdates: e.target.checked })}
+              />
+              <span>{prefs.autoCheckUpdates ? 'On' : 'Off'}</span>
+            </label>
+          </div>
+
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <div className="text-sm font-semibold">Update Notifications</div>
+              <div className="text-xs text-neutral-500">
+                Notify inside the app when a newer Vyc Versa version is published.
+              </div>
+            </div>
+            <label className="inline-flex items-center gap-2 text-xs font-mono cursor-pointer shrink-0">
+              <input
+                type="checkbox"
+                checked={prefs.updateNotificationsEnabled}
+                onChange={(e) =>
+                  onUpdatePrefs({ ...prefs, updateNotificationsEnabled: e.target.checked })
+                }
+              />
+              <span>{prefs.updateNotificationsEnabled ? 'On' : 'Off'}</span>
+            </label>
+          </div>
         </div>
       </div>
 

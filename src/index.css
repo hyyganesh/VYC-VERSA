@@ -67,20 +67,38 @@
   }
 
   /* Selectable Font Presets (including Bundled Offline Dot Matrix & System Font) */
-  :root[data-font="dot-matrix"] {
+  :root[data-dot-matrix="on"],
+  :root[data-font="dot-matrix"][data-dot-matrix="on"] {
     --vyc-font-display: "VycDotMatrix", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
     --vyc-font-sans: "VycDotMatrix", "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
     --vyc-font-mono: "VycDotMatrix", "JetBrains Mono", ui-monospace, monospace;
+    font-size: calc(16px * var(--vyc-dot-scale, 1.15));
   }
 
-  :root[data-font="dot-matrix"] body,
-  :root[data-font="dot-matrix"] button,
-  :root[data-font="dot-matrix"] input,
-  :root[data-font="dot-matrix"] textarea,
-  :root[data-font="dot-matrix"] select,
-  :root[data-font="dot-matrix"] .font-mono {
+  :root[data-dot-matrix="on"] body,
+  :root[data-dot-matrix="on"] button,
+  :root[data-dot-matrix="on"] input,
+  :root[data-dot-matrix="on"] textarea,
+  :root[data-dot-matrix="on"] select,
+  :root[data-dot-matrix="on"] .font-mono {
     font-variation-settings: "ROND" 100;
-    letter-spacing: 0.015em;
+    letter-spacing: 0.03em;
+    line-height: 1.45;
+  }
+
+  :root[data-dot-matrix="off"] {
+    --vyc-font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    --vyc-font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    --vyc-font-mono: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 16px;
+  }
+
+  .vyc-brand-pill {
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif !important;
+    font-variation-settings: normal !important;
+    font-size: 14px !important;
+    letter-spacing: 0.16em !important;
+    line-height: 1 !important;
   }
 
   .vyc-dot-matrix {
@@ -88,7 +106,7 @@
     font-variation-settings: "ROND" 100;
   }
 
-  :root[data-font="modern"] {
+  :root[data-font="modern"][data-dot-matrix="off"] {
     --vyc-font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
     --vyc-font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
     --vyc-font-mono: "JetBrains Mono", ui-monospace, monospace;

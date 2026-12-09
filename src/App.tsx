@@ -7,10 +7,12 @@ import { ExitConfirmModal } from './components/ExitConfirmModal';
 import { FeedbackModal } from './components/FeedbackModal';
 import { FloatingDock } from './components/FloatingDock';
 import { GlassThemeToggle } from './components/GlassThemeToggle';
+import { HeaderSearch } from './components/HeaderSearch';
 import { NotificationCenter } from './components/NotificationCenter';
 import { NotificationCenterPanel } from './components/NotificationCenterPanel';
 import { ProfileMenu } from './components/ProfileMenu';
 import { QuickSearchModal } from './components/QuickSearchModal';
+import { UpdateModal } from './components/UpdateModal';
 import { SWIPE_TABS, SwipeTabPager } from './components/SwipeTabPager';
 import { ToolErrorBoundary } from './components/ToolErrorBoundary';
 import { ToolShell } from './components/ToolShell';
@@ -46,10 +48,19 @@ import {
 } from './services/notifications';
 import { nativeNotifications } from './services/nativeNotifications';
 import { COLOR_THEMES } from './services/colorThemes';
+import { syncLauncherIconTheme } from './services/launcherIcon';
 import { storageService } from './services/storage';
+import {
+  checkForGitHubUpdate,
+  dismissReleaseVersion,
+  getPersistedUpdateState,
+  PersistedUpdateState,
+  ReleaseInfo,
+  shouldNotifyForRelease,
+} from './services/updateChecker';
 import { applyGlobalVisualTheme, VISUAL_PRESETS } from './services/visualPresets';
 import { ToolRenderer } from './tools/ToolRenderer';
-import { ColorThemeId, HistoryEntry, NavTab, ToolDefinition, UserPreferences, UserProfile, VisualPreset } from './types/tool';
+import { HistoryEntry, NavTab, ToolDefinition, UserPreferences, UserProfile, VisualPreset } from './types/tool';
 import { ExploreView, FavoritesView, HistoryView, HomeView, ProfileView } from './views/MainViews';
 
 function readInitialNavStack(): AppScreenRoute[] {
@@ -69,7 +80,13 @@ export default function App() {
   const [navStack, setNavStack] = useState<AppScreenRoute[]>(readInitialNavStack);
   const selectedCategory = useMemo(() => deriveExploreCategory(navStack), [navStack]);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [isHeaderSearchOpen, setIsHeaderSearchOpen] = useState(false);
   const [isQuickSearchOpen, setIsQuickSearchOpen] = useState(false);
+  const [updateState, setUpdateState] = useState<PersistedUpdateState>(() =>
+    getPersistedUpdateState()
+  );
+  const [updateModalRelease, setUpdateModalRelease] = useState<ReleaseInfo | null>(null);
+  const [isCheckingUpdate, setIsCheckingUpdate] = useState(false);
   const [isNotificationCenterOpen, setIsNotificationCenterOpen] = useState(false);
   const [unreadNotifCount, setUnreadNotifCount] = useState(0);
   const [isExitDialogOpen, setIsExitDialogOpen] = useState(false);
@@ -368,14 +385,21 @@ export default function App() {
 
   useEffect(() => {
     const root = document.documentElement;
-    const isCustomGradient = prefs.colorTheme && prefs.colorTheme !== 'monochrome';
-    if (isCustomGradient || prefs.theme === 'dark') {
+    const isForcedDark =
+      prefs.colorTheme === 'midnight-crimson' || prefs.colorTheme === 'aurora-blue';
+    const effectiveDark = isForcedDark || prefs.theme === 'dark';
+    if (effectiveDark) {
       root.classList.add('dark');
     } else {
       root.classList.remove('dark');
     }
-    root.setAttribute('data-font', prefs.fontFamily || 'modern');
-    applyGlobalVisualTheme(prefs.visualExperience, prefs.theme, prefs.colorTheme || 'monochrome');
+    root.setAttribute('data-font', prefs.fontFamily || (prefs.dotMatrixEnabled ? 'dot-matrix' : 'modern'));
+    root.setAttribute('data-dot-matrix', prefs.dotMatrixEnabled ? 'on' : 'off');
+    root.style.setProperty(
+      '--vyc-dot-scale',
+      (Math.max(100, Math.min(135, prefs.dotMatrixScale || 115)) / 100).toFixed(2)
+    );
+    applyGlobalVisualTheme(prefs.visualExperience, prefs.theme, prefs.colorTheme || 'midnight-blue');
 
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
@@ -394,7 +418,91 @@ export default function App() {
       meta.setAttribute('content', color);
     }
     storageService.setPreferences(prefs);
+
+    if (prefs.syncLauncherIcon) {
+      void syncLauncherIconTheme(effectiveDark ? 'dark' : 'light');
+    }
   }, [prefs]);
+
+  const runAutomaticUpdateCheck = useCallback(
+    async (force = false, showUpToDateToast = false) => {
+      if (!force && !prefs.autoCheckUpdates) return;
+      setIsCheckingUpdate(true);
+      try {
+        const result = await checkForGitHubUpdate({ force });
+        setUpdateState(result.state);
+        if (result.status === 'update-available' && result.release) {
+          const shouldAlert =
+            force || (prefs.updateNotificationsEnabled && shouldNotifyForRelease(result.release, result.state));
+          if (shouldAlert) {
+            setUpdateModalRelease(result.release);
+            if (prefs.updateNotificationsEnabled) {
+              notify({
+                type: 'info',
+                title: `Update Available: v${result.release.version}`,
+                message: 'A new official Vyc Versa release is ready to install.',
+                source: 'Update',
+              });
+            }
+          }
+        } else if (showUpToDateToast) {
+          if (result.status === 'offline' || result.status === 'error') {
+            notify({
+              type: 'info',
+              title: 'Update Check Offline',
+              message: 'Could not reach GitHub Releases right now. Check your connection.',
+              source: 'Update',
+            });
+          } else {
+            notify({
+              type: 'success',
+              title: 'Vyc Versa is Up to Date',
+              message: 'You already have the latest published release installed.',
+              source: 'Update',
+            });
+          }
+        }
+      } finally {
+        setIsCheckingUpdate(false);
+      }
+    },
+    [prefs.autoCheckUpdates, prefs.updateNotificationsEnabled]
+  );
+
+  useEffect(() => {
+    void runAutomaticUpdateCheck(false, false);
+    if (!Capacitor.isNativePlatform()) return;
+    let cancelled = false;
+    let handle: { remove: () => Promise<void> } | null = null;
+    void CapacitorApp.addListener('appStateChange', ({ isActive }) => {
+      if (isActive && !cancelled) {
+        void runAutomaticUpdateCheck(false, false);
+      }
+    }).then((listener) => {
+      if (cancelled) {
+        void listener.remove();
+      } else {
+        handle = listener;
+      }
+    });
+    return () => {
+      cancelled = true;
+      void handle?.remove();
+    };
+  }, [runAutomaticUpdateCheck]);
+
+  const handleOpenUpdateDownload = useCallback((release: ReleaseInfo) => {
+    const targetUrl = release.downloadUrl || release.releaseUrl;
+    if (targetUrl) {
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    }
+    setUpdateModalRelease(null);
+  }, []);
+
+  const handleDismissUpdate = useCallback((release: ReleaseInfo) => {
+    setUpdateState(dismissReleaseVersion(release.version));
+    setUpdateModalRelease(null);
+  }, []);
 
   const activeTool = activeToolId ? getToolById(activeToolId) : undefined;
   const mountedTool = mountedToolRoute ? getToolById(mountedToolRoute.toolId) : undefined;
@@ -607,14 +715,6 @@ export default function App() {
     });
   }, []);
 
-  const handleSelectColorTheme = useCallback((colorTheme: ColorThemeId) => {
-    setPrefs((prev) => ({
-      ...prev,
-      colorTheme,
-      theme: colorTheme === 'monochrome' ? prev.theme : 'dark',
-    }));
-  }, []);
-
   const handleSwipeChangeTab = useCallback(
     (tab: NavTab) => {
       handleSelectTab(tab, 'swipe');
@@ -689,9 +789,9 @@ export default function App() {
         onClose={() => setIsNotificationCenterOpen(false)}
       />
 
-      {/* Strict 3-Zone Monochrome Top Navigation Header */}
+      {/* Integrated Liquid Glass Header: Account (Left) | Floating Pill VYCVERSA (Center) | Expanding Search + Theme (Right) */}
       <header className="vyc-glass-header shrink-0 z-30 pt-[env(safe-area-inset-top)] bg-white/90 dark:bg-black/90 border-b border-black/10 dark:border-white/10">
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+        <div className="relative max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
           {/* LEFT: Circular Glass Profile Icon (or natural-color uploaded avatar) */}
           <motion.button
             type="button"
@@ -702,11 +802,14 @@ export default function App() {
                 ? { type: 'spring', stiffness: 420, damping: 24 }
                 : { duration: 0 }
             }
-            onClick={() => handleOpenProfileMenu(false)}
+            onClick={() => {
+              setIsHeaderSearchOpen(false);
+              handleOpenProfileMenu(false);
+            }}
             aria-label={userProfile.username ? `${userProfile.username} profile menu` : 'Open profile menu'}
             title={userProfile.username || 'Profile & Account'}
             aria-expanded={isProfileMenuOpen}
-            className="vyc-spatial-toggle relative overflow-hidden w-11 h-11 rounded-full flex items-center justify-center shrink-0 text-black dark:text-white border border-black/16 dark:border-white/24 shadow-[inset_0_1px_1px_rgba(255,255,255,0.65),0_6px_18px_rgba(0,0,0,0.12)] dark:shadow-[inset_0_1px_1px_rgba(255,255,255,0.28),0_6px_20px_rgba(0,0,0,0.55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
+            className="vyc-spatial-toggle relative overflow-hidden w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center shrink-0 text-black dark:text-white border border-black/16 dark:border-white/24 shadow-[inset_0_1px_1px_rgba(255,255,255,0.65),0_6px_18px_rgba(0,0,0,0.12)] dark:shadow-[inset_0_1px_1px_rgba(255,255,255,0.28),0_6px_20px_rgba(0,0,0,0.55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
           >
             {userProfile.avatarDataUrl ? (
               <img
@@ -715,40 +818,70 @@ export default function App() {
                 className="relative z-10 w-full h-full object-cover"
               />
             ) : (
-              <User className="relative z-10 w-[19px] h-[19px]" strokeWidth={2} />
+              <User className="relative z-10 w-[18px] h-[18px]" strokeWidth={2} />
             )}
           </motion.button>
 
-          {/* CENTER: Exact Horizontal Centered Dot Matrix Brand inside Transparent Glass Pill */}
+          {/* CENTER: Floating Liquid-Glass VYCVERSA Pill (Retains standard crisp typography; yields safely on <sm only while Search expands) */}
           <button
             type="button"
             onClick={() => handleSelectTab('home')}
-            aria-label="VYC VERSA Home"
+            aria-label="VYCVERSA Home"
             style={{
-              backgroundColor: 'var(--vyc-glass-bg)',
-              borderColor: 'var(--vyc-border-strong, var(--vyc-glass-border))',
+              background:
+                prefs.theme === 'dark'
+                  ? 'linear-gradient(155deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.05) 48%, rgba(255,255,255,0.08) 100%)'
+                  : 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(238,243,252,0.72) 52%, rgba(255,255,255,0.86) 100%)',
+              borderColor:
+                prefs.theme === 'dark'
+                  ? 'rgba(255,255,255,0.34)'
+                  : 'rgba(10,18,36,0.16)',
               boxShadow:
-                'inset 0 1px 0 rgba(255,255,255,0.22), 0 0 22px -8px var(--vyc-accent-glow, rgba(20,112,247,0.45))',
+                prefs.theme === 'dark'
+                  ? 'inset 0 1.5px 0 rgba(255,255,255,0.42), inset 0 -1px 0 rgba(255,255,255,0.12), 0 8px 24px -8px rgba(0,0,0,0.68)'
+                  : 'inset 0 1.5px 0 rgba(255,255,255,0.98), inset 0 -1px 0 rgba(0,0,0,0.06), 0 8px 20px -10px rgba(6,12,26,0.18)',
             }}
-            className="vyc-dot-matrix vyc-bounce absolute left-1/2 -translate-x-1/2 px-4 sm:px-5 py-1.5 rounded-full border backdrop-blur-xl text-[14px] sm:text-[15px] font-bold uppercase tracking-[0.2em] sm:tracking-[0.24em] text-black dark:text-white whitespace-nowrap select-none focus-visible:outline-none inline-flex items-center gap-2"
+            className={`vyc-brand-pill vyc-bounce absolute left-1/2 -translate-x-1/2 px-4 sm:px-5 py-2 rounded-full border backdrop-blur-2xl font-bold uppercase text-black dark:text-white whitespace-nowrap select-none overflow-hidden transition-all duration-200 focus-visible:outline-none ${
+              isHeaderSearchOpen
+                ? 'opacity-0 scale-90 pointer-events-none sm:opacity-100 sm:scale-100 sm:pointer-events-auto'
+                : 'opacity-100 scale-100'
+            }`}
           >
+            {/* Inner Top Liquid Glass Specular Curve */}
             <span
               aria-hidden="true"
-              className="w-1.5 h-1.5 rounded-full shrink-0"
-              style={{
-                backgroundColor: 'var(--vyc-accent-highlight, #1470F7)',
-                boxShadow: '0 0 8px var(--vyc-accent-glow, rgba(20,112,247,0.75))',
-              }}
+              className="pointer-events-none absolute inset-x-2.5 top-0.5 h-2 rounded-full bg-gradient-to-b from-white/55 to-transparent dark:from-white/30"
             />
-            <span>VYC VERSA</span>
+            <span className="relative z-10">VYCVERSA</span>
           </button>
 
-          {/* RIGHT: Glass Bubble Sliding Dark/Light Theme Toggle */}
-          <GlassThemeToggle
-            theme={prefs.theme}
-            animationsEnabled={prefs.visualExperience.animationsEnabled}
-            onToggle={handleToggleTheme}
-          />
+          {/* RIGHT: Compact Left-Expanding Glass Search + Sliding Glass Theme Toggle */}
+          <div className="flex items-center justify-end gap-2 shrink-0">
+            <HeaderSearch
+              open={isHeaderSearchOpen}
+              query={searchQuery}
+              recentSearches={recentSearches}
+              favoriteIds={favoriteIds}
+              animationsEnabled={prefs.visualExperience.animationsEnabled}
+              onOpenChange={(next) => {
+                if (next) setIsDrawerOpen(false);
+                setIsHeaderSearchOpen(next);
+              }}
+              onQueryChange={setSearchQuery}
+              onSelectTool={openTool}
+              onToggleFavorite={toggleFavorite}
+              onClearRecentSearches={() => {
+                storageService.clearSearchHistory();
+                setRecentSearches([]);
+              }}
+            />
+
+            <GlassThemeToggle
+              theme={prefs.theme}
+              animationsEnabled={prefs.visualExperience.animationsEnabled}
+              onToggle={handleToggleTheme}
+            />
+          </div>
         </div>
       </header>
 
@@ -923,6 +1056,10 @@ export default function App() {
                   onOpenSearch={() => setIsQuickSearchOpen(true)}
                   onOpenImageLab={() => openToolById('image-cropper')}
                   onUpdatePrefs={setPrefs}
+                  latestRelease={updateState.latestRelease}
+                  isCheckingUpdate={isCheckingUpdate}
+                  onCheckUpdatesNow={() => void runAutomaticUpdateCheck(true, true)}
+                  onOpenUpdateModal={(rel) => setUpdateModalRelease(rel)}
                   onWipeData={handleWipeData}
                   onOpenFeedback={() => setIsFeedbackOpen(true)}
                   onBack={() => goBack(false)}
@@ -942,20 +1079,24 @@ export default function App() {
         onToggleFavorite={toggleFavorite}
       />
 
-      {/* Signature Floating Liquid-Glass Morphing Dock + Enlarged Search Circle Above Animated (+) */}
+      {/* Signature Floating Liquid-Glass Morphing Dock + Animated (+) */}
       <FloatingDock
         activeTab={activeTab}
         activeToolId={activeToolId}
         isDrawerOpen={isDrawerOpen}
         animationsEnabled={prefs.visualExperience.animationsEnabled}
-        onOpenSearch={() => {
-          setIsDrawerOpen(false);
-          setIsQuickSearchOpen(true);
-        }}
         onToggleDrawer={handleToggleDrawer}
         onSelectTab={(tab) => handleSelectTab(tab, 'tap')}
         onOpenTool={openToolById}
         onSelectCategory={handleSelectCategory}
+      />
+
+      <UpdateModal
+        open={Boolean(updateModalRelease)}
+        release={updateModalRelease}
+        animationsEnabled={prefs.visualExperience.animationsEnabled}
+        onUpdateNow={handleOpenUpdateDownload}
+        onDismiss={handleDismissUpdate}
       />
 
       <ExitConfirmModal

@@ -63,6 +63,11 @@ export interface UserPreferences {
   theme: 'dark' | 'light';
   colorTheme: ColorThemeId;
   fontFamily: FontPreset;
+  dotMatrixEnabled: boolean;
+  dotMatrixScale: number; // 100 to 135 (%)
+  syncLauncherIcon: boolean;
+  autoCheckUpdates: boolean;
+  updateNotificationsEnabled: boolean;
   haptics: boolean;
   saveHistory: boolean;
   compactCards: boolean;

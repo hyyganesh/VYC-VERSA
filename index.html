@@ -68,6 +68,13 @@
           }
           var font = localStorage.getItem('vyc_versa_font') || 'dot-matrix';
           document.documentElement.setAttribute('data-font', font);
+          var dm = localStorage.getItem('vyc_versa_dot_matrix');
+          var dmEnabled = dm ? dm === 'on' : true;
+          document.documentElement.setAttribute('data-dot-matrix', dmEnabled ? 'on' : 'off');
+          var dmScale = parseInt(localStorage.getItem('vyc_versa_dot_matrix_scale') || '115', 10);
+          if (!isNaN(dmScale) && dmScale >= 100 && dmScale <= 135) {
+            document.documentElement.style.setProperty('--vyc-dot-scale', (dmScale / 100).toFixed(2));
+          }
           var rawPrefs = localStorage.getItem('vyc_versa_prefs');
           if (rawPrefs) {
             var parsed = JSON.parse(rawPrefs);

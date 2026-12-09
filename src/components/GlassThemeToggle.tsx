@@ -37,7 +37,7 @@ export const GlassThemeToggle: React.FC<GlassThemeToggleProps> = ({
       onPointerUp={() => setIsPressed(false)}
       onPointerLeave={() => setIsPressed(false)}
       onPointerCancel={() => setIsPressed(false)}
-      className="relative inline-flex items-center w-[86px] h-[34px] rounded-full select-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-black/50 dark:focus-visible:ring-white/60 overflow-visible shrink-0"
+      className="relative inline-flex items-center w-[74px] h-[32px] rounded-full select-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-black/50 dark:focus-visible:ring-white/60 overflow-visible shrink-0"
       style={{
         background: isDark
           ? 'linear-gradient(180deg, rgba(30, 30, 34, 0.92) 0%, rgba(12, 12, 15, 0.96) 100%)'
@@ -60,7 +60,7 @@ export const GlassThemeToggle: React.FC<GlassThemeToggleProps> = ({
           x: isDark ? 0 : -4,
         }}
         transition={fadeTransition}
-        className="absolute left-3 text-[11px] font-semibold tracking-tight text-white pointer-events-none"
+        className="absolute left-2.5 text-[10px] font-semibold tracking-tight text-white pointer-events-none"
       >
         Dark
       </motion.span>
@@ -73,7 +73,7 @@ export const GlassThemeToggle: React.FC<GlassThemeToggleProps> = ({
           x: isDark ? 4 : 0,
         }}
         transition={fadeTransition}
-        className="absolute right-2.5 text-[11px] font-semibold tracking-tight text-neutral-900 pointer-events-none"
+        className="absolute right-2 text-[10px] font-semibold tracking-tight text-neutral-900 pointer-events-none"
       >
         Light
       </motion.span>
@@ -82,11 +82,11 @@ export const GlassThemeToggle: React.FC<GlassThemeToggleProps> = ({
       <motion.span
         initial={false}
         animate={{
-          x: isDark ? 48 : -2,
+          x: isDark ? 40 : -2,
           scale: animationsEnabled && isPressed ? 0.93 : 1,
         }}
         transition={springTransition}
-        className="absolute top-1/2 -translate-y-1/2 left-0 w-[40px] h-[40px] rounded-full flex items-center justify-center pointer-events-none"
+        className="absolute top-1/2 -translate-y-1/2 left-0 w-[36px] h-[36px] rounded-full flex items-center justify-center pointer-events-none"
         style={{
           background: isDark
             ? 'radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.42) 0%, rgba(215, 215, 222, 0.18) 38%, rgba(45, 45, 52, 0.42) 82%, rgba(255, 255, 255, 0.24) 100%)'

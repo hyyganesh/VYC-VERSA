@@ -21,6 +21,8 @@ const KEYS = {
   PREFS: 'vyc_versa_prefs',
   THEME: 'vyc_versa_theme',
   FONT: 'vyc_versa_font',
+  DOT_MATRIX: 'vyc_versa_dot_matrix',
+  DOT_MATRIX_SCALE: 'vyc_versa_dot_matrix_scale',
   TODOS: 'vyc_versa_todos',
   NOTES: 'vyc_versa_notes',
   HABITS: 'vyc_versa_habits',
@@ -43,6 +45,11 @@ const DEFAULT_PREFS: UserPreferences = {
   theme: 'dark',
   colorTheme: 'midnight-blue',
   fontFamily: 'dot-matrix',
+  dotMatrixEnabled: true,
+  dotMatrixScale: 115,
+  syncLauncherIcon: true,
+  autoCheckUpdates: true,
+  updateNotificationsEnabled: true,
   haptics: true,
   saveHistory: true,
   compactCards: false,
@@ -116,11 +123,19 @@ export const storageService = {
     const colorTheme = isValidColorTheme(saved.colorTheme)
       ? saved.colorTheme
       : DEFAULT_PREFS.colorTheme;
-    const fontFamily = saved.fontFamily || DEFAULT_PREFS.fontFamily;
+    const dotMatrixEnabled =
+      typeof saved.dotMatrixEnabled === 'boolean'
+        ? saved.dotMatrixEnabled
+        : DEFAULT_PREFS.dotMatrixEnabled;
+    const rawScale = typeof saved.dotMatrixScale === 'number' ? saved.dotMatrixScale : 115;
+    const dotMatrixScale = Math.max(100, Math.min(135, Math.round(rawScale)));
+    const fontFamily = saved.fontFamily || (dotMatrixEnabled ? 'dot-matrix' : 'modern');
     return {
       ...DEFAULT_PREFS,
       ...saved,
       colorTheme,
+      dotMatrixEnabled,
+      dotMatrixScale,
       fontFamily,
       visualExperience: {
         ...DEFAULT_VISUAL_EXPERIENCE,
@@ -135,6 +150,8 @@ export const storageService = {
       localStorage.setItem(KEYS.THEME, prefs.theme);
       localStorage.setItem(KEYS.FONT, prefs.fontFamily);
       localStorage.setItem(KEYS.COLOR_THEME, prefs.colorTheme);
+      localStorage.setItem(KEYS.DOT_MATRIX, prefs.dotMatrixEnabled ? 'on' : 'off');
+      localStorage.setItem(KEYS.DOT_MATRIX_SCALE, String(prefs.dotMatrixScale));
     } catch {
       // ignore
     }
