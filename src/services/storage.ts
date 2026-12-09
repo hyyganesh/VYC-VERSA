@@ -124,8 +124,8 @@ export const storageService = {
       ? saved.colorTheme
       : DEFAULT_PREFS.colorTheme;
     const rawScale = typeof saved.dotMatrixScale === 'number' ? saved.dotMatrixScale : 105;
-    const dotMatrixScale = Math.max(90, Math.min(135, Math.round(rawScale)));
-    const validFonts: readonly string[] = ['modern', 'system', 'geometric', 'editorial', 'mono', 'dot-matrix'];
+    const dotMatrixScale = Math.max(85, Math.min(135, Math.round(rawScale)));
+    const validFonts: readonly string[] = ['modern', 'dot-matrix', 'cursive', 'system', 'geometric', 'editorial', 'mono'];
     const fontFamily =
       saved.fontFamily && validFonts.includes(saved.fontFamily)
         ? saved.fontFamily

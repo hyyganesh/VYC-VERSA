@@ -395,7 +395,7 @@ export default function App() {
     root.setAttribute('data-dot-matrix', prefs.fontFamily === 'dot-matrix' ? 'on' : 'off');
     root.style.setProperty(
       '--vyc-font-scale',
-      (Math.max(90, Math.min(135, prefs.dotMatrixScale || 105)) / 100).toFixed(2)
+      (Math.max(85, Math.min(135, prefs.dotMatrixScale || 105)) / 100).toFixed(2)
     );
     applyGlobalVisualTheme(prefs.visualExperience, prefs.theme, prefs.colorTheme || 'midnight-blue');
 
@@ -739,8 +739,21 @@ export default function App() {
 
   const handleConfirmExit = useCallback(() => {
     setIsExitDialogOpen(false);
+    const nativeBridge = (
+      window as unknown as { VycAppBridge?: { exitApp?: () => void } }
+    ).VycAppBridge;
+    if (nativeBridge && typeof nativeBridge.exitApp === 'function') {
+      try {
+        nativeBridge.exitApp();
+        return;
+      } catch {
+        // Fall through to Capacitor App.exitApp
+      }
+    }
     if (Capacitor.isNativePlatform()) {
-      void CapacitorApp.exitApp();
+      void CapacitorApp.exitApp().catch(() => {
+        window.close();
+      });
     } else {
       window.close();
     }
@@ -836,7 +849,7 @@ export default function App() {
                   ? 'inset 0 1px 0 rgba(255,255,255,0.36), inset 0 -1px 0 rgba(255,255,255,0.1), 0 8px 22px -10px rgba(0,0,0,0.62)'
                   : 'inset 0 1px 0 rgba(255,255,255,0.96), inset 0 -1px 0 rgba(0,0,0,0.06), 0 8px 20px -10px rgba(6,12,26,0.18)',
             }}
-            className="vyc-brand-pill vyc-bounce pointer-events-auto absolute left-1/2 -translate-x-1/2 px-3.5 sm:px-4 py-1.5 rounded-full border backdrop-blur-2xl font-bold uppercase text-black dark:text-white whitespace-nowrap select-none overflow-hidden focus-visible:outline-none"
+            className="vyc-brand-pill vyc-bounce pointer-events-auto absolute left-1/2 -translate-x-1/2 px-5 sm:px-6 py-2.5 rounded-full border backdrop-blur-2xl font-bold uppercase text-black dark:text-white whitespace-nowrap select-none overflow-hidden focus-visible:outline-none"
           >
             <span
               aria-hidden="true"

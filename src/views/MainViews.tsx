@@ -38,16 +38,22 @@ const FONT_OPTIONS: Array<{
   previewFamily: string;
 }> = [
   {
+    id: 'modern',
+    name: 'Default Font',
+    subtitle: 'Original Vyc Versa Clean Sans',
+    previewFamily: '"Plus Jakarta Sans", sans-serif',
+  },
+  {
     id: 'dot-matrix',
     name: 'Dot Matrix',
-    subtitle: 'Bundled Offline Digital Matrix (Default)',
+    subtitle: 'Original Bundled Offline Dot Matrix',
     previewFamily: '"VycDotMatrix", sans-serif',
   },
   {
-    id: 'modern',
-    name: 'Modern Sans',
-    subtitle: 'Plus Jakarta Sans & DM Sans',
-    previewFamily: '"Plus Jakarta Sans", sans-serif',
+    id: 'cursive',
+    name: 'Cursive',
+    subtitle: 'Elegant Flowing Cursive Script',
+    previewFamily: '"VycCursive", Georgia, cursive',
   },
   {
     id: 'system',
@@ -1029,44 +1035,32 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </div>
       </div>
 
-      {/* Typography, Restored Fonts (incl. Dot Matrix) & Global Font Size */}
+      {/* Dedicated Fonts Section (Default Font, Dot Matrix, Cursive + Adjustable Font Size) */}
       <div className={`${MonoSurface} space-y-4`}>
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 className="text-base font-semibold flex items-center gap-2">
               <Type className="w-4 h-4" />
-              <span>Typography, Fonts &amp; Size</span>
+              <span>Fonts</span>
             </h2>
             <p className="mt-1 text-xs text-neutral-500">
-              Choose any typeface (all restored fonts + Dot Matrix) and adjust global text scale across every screen.
+              Select Default Font, Dot Matrix, Cursive, or classic Vyc Versa fonts, and adjust global font size.
             </p>
           </div>
-          <label className="inline-flex items-center gap-2 text-xs font-mono cursor-pointer shrink-0">
-            <input
-              type="checkbox"
-              checked={prefs.fontFamily === 'dot-matrix'}
-              onChange={(e) => {
-                const enabled = e.target.checked;
-                onUpdatePrefs({
-                  ...prefs,
-                  dotMatrixEnabled: enabled,
-                  fontFamily: enabled ? 'dot-matrix' : 'modern',
-                });
-              }}
-            />
-            <span>{prefs.fontFamily === 'dot-matrix' ? 'Dot Matrix' : 'Standard'}</span>
-          </label>
+          <span className="text-[11px] font-mono px-2.5 py-1 rounded-full border border-black/12 dark:border-white/14 shrink-0">
+            {FONT_OPTIONS.find((f) => f.id === (prefs.fontFamily || 'modern'))?.name || 'Default Font'}
+          </span>
         </div>
 
         {/* Adjustable Font Size Slider & Quick Presets */}
         <div className="space-y-2.5 pt-2 border-t border-black/10 dark:border-white/10">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-medium">Font Size Scale</span>
+            <span className="font-medium">Font Size</span>
             <span className="font-mono font-semibold tabular-nums">{prefs.dotMatrixScale}%</span>
           </div>
           <input
             type="range"
-            min={90}
+            min={85}
             max={135}
             step={5}
             value={prefs.dotMatrixScale}
@@ -1097,7 +1091,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
         </div>
 
-        {/* Live Typography & Size Preview */}
+        {/* Live Font & Size Preview */}
         <div
           className="rounded-2xl border border-black/12 dark:border-white/14 bg-black/[0.03] dark:bg-white/[0.04] p-4 space-y-1.5"
           style={{
@@ -1109,9 +1103,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             letterSpacing: prefs.fontFamily === 'dot-matrix' ? '0.03em' : 'normal',
           }}
         >
-          <div className="font-bold">PREVIEW · 130+ TOOLS READY</div>
+          <div className="font-bold">PREVIEW · Vyc Versa Ready</div>
           <div className="text-xs opacity-75">
-            12:45 PM · 1,920 × 1,080 PX · 100% OFFLINE
+            12:45 PM · 1,920 × 1,080 PX · 130+ Tools
           </div>
         </div>
 

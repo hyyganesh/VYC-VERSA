@@ -9,6 +9,14 @@
   font-display: block;
 }
 
+@font-face {
+  font-family: "VycCursive";
+  src: url("/fonts/VycCursive.ttf") format("truetype");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: block;
+}
+
 @theme {
   --font-display: var(--vyc-font-display);
   --font-sans: var(--vyc-font-sans);
@@ -89,11 +97,25 @@
     line-height: 1.45;
   }
 
+  :root[data-font="cursive"] {
+    --vyc-font-display: "VycCursive", "Fraunces", Georgia, cursive;
+    --vyc-font-sans: "VycCursive", "DM Sans", Georgia, cursive;
+    --vyc-font-mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+
+  :root[data-font="cursive"] body,
+  :root[data-font="cursive"] button,
+  :root[data-font="cursive"] input,
+  :root[data-font="cursive"] textarea,
+  :root[data-font="cursive"] select {
+    letter-spacing: 0.015em;
+  }
+
   .vyc-brand-pill {
     font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif !important;
     font-variation-settings: normal !important;
-    font-size: 14px !important;
-    letter-spacing: 0.16em !important;
+    font-size: 16px !important;
+    letter-spacing: 0.2em !important;
     line-height: 1 !important;
   }
 

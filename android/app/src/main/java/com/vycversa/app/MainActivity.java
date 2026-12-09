@@ -27,6 +27,7 @@ public class MainActivity extends BridgeActivity {
         EdgeToEdge.enable(this);
         if (this.bridge != null && this.bridge.getWebView() != null) {
             this.bridge.getWebView().addJavascriptInterface(new VycDownloadBridge(), "VycDownloadBridge");
+            this.bridge.getWebView().addJavascriptInterface(new VycAppBridge(), "VycAppBridge");
         }
         VycNotificationsPlugin.handleNotificationIntent(getIntent());
 
@@ -73,6 +74,24 @@ public class MainActivity extends BridgeActivity {
         super.onNewIntent(intent);
         setIntent(intent);
         VycNotificationsPlugin.handleNotificationIntent(intent);
+    }
+
+    private class VycAppBridge {
+        @JavascriptInterface
+        public void exitApp() {
+            runOnUiThread(() -> {
+                try {
+                    finishAffinity();
+                    finishAndRemoveTask();
+                } catch (Throwable ignored) {
+                    try {
+                        finish();
+                    } catch (Throwable ignored2) {
+                        // Ignore
+                    }
+                }
+            });
+        }
     }
 
     private class VycDownloadBridge {

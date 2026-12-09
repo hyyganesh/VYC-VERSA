@@ -94,6 +94,18 @@ function runUpdateAndDotMatrixTests() {
   assert.equal(reloaded.dotMatrixEnabled, true);
   assert.equal(reloaded.dotMatrixScale, 130);
   assert.equal(reloaded.fontFamily, 'dot-matrix');
+
+  // Cursive font preference persistence
+  storageService.setPreferences({
+    ...reloaded,
+    fontFamily: 'cursive',
+    dotMatrixEnabled: false,
+    dotMatrixScale: 95,
+  });
+  const cursiveReloaded = storageService.getPreferences();
+  assert.equal(cursiveReloaded.fontFamily, 'cursive');
+  assert.equal(cursiveReloaded.dotMatrixEnabled, false);
+  assert.equal(cursiveReloaded.dotMatrixScale, 95);
   assert.equal(reloaded.theme, 'light');
   assert.equal(reloaded.syncLauncherIcon, false);
   assert.equal(reloaded.autoCheckUpdates, false);
