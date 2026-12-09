@@ -21,6 +21,18 @@ export const APK_SHA256 =
 export const CERT_SHA256 =
   '72791a228ef5f380f5cbacb2ae37eed472e4558cb97ca893fc0846efc8493b92';
 
+export const IRONMAN_VERSION = '2.2.16';
+export const IRONMAN_SIZE_LABEL = '3.83 MB';
+export const IRONMAN_APK_FILE_NAME = 'Vyc-Versa-IronMan-Edition.apk';
+export const IRONMAN_DIRECT_URL = './Vyc-Versa-IronMan-Edition.apk';
+export const IRONMAN_DOWNLOAD_URL =
+  'https://github.com/royals123pk/VYC-VERSA/releases/download/v2.2.16-ironman/Vyc-Versa-IronMan-Edition.apk';
+export const IRONMAN_CHECKSUM_URL = './Vyc-Versa-IronMan-Edition.apk.sha256';
+export const IRONMAN_RELEASES_URL =
+  'https://github.com/royals123pk/VYC-VERSA/releases/tag/v2.2.16-ironman';
+export const IRONMAN_APK_SHA256 =
+  '8c6dbfc1d32f61fb8bc43e380faae847c8618e908ad92f6d5494181fdf82c35a';
+
 export const DEVELOPER_INFO = {
   name: 'P. Ganesh',
   role: 'App Developer',

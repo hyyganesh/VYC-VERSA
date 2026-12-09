@@ -4,8 +4,10 @@
 
 ## Key Links
 - Official Site: https://royals123pk.github.io/VYC-VERSA/
-- Direct Website APK (v2.2.15): ./Vyc-Versa-latest.apk
-- Latest Android APK (v2.2.15): https://github.com/royals123pk/VYC-VERSA/releases/download/v2.2.15/Vyc-Versa-latest.apk
+- Direct Website APK (Standard v2.2.15): ./Vyc-Versa-latest.apk
+- Direct Website APK (Iron Man Edition v2.2.16): ./Vyc-Versa-IronMan-Edition.apk
+- Latest Standard APK (v2.2.15): https://github.com/royals123pk/VYC-VERSA/releases/download/v2.2.15/Vyc-Versa-latest.apk
+- Iron Man Edition APK (v2.2.16): https://github.com/royals123pk/VYC-VERSA/releases/download/v2.2.16-ironman/Vyc-Versa-IronMan-Edition.apk
 - GitHub Releases: https://github.com/royals123pk/VYC-VERSA/releases/tag/v2.2.15
 - Privacy Policy: https://royals123pk.github.io/VYC-VERSA/privacy-policy/
 - Support Email: vycversa07@gmail.com

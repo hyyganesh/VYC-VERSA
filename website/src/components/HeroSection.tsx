@@ -1,7 +1,12 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { ArrowDownRight, BellRing, Download, Shield, Sparkles } from 'lucide-react';
-import { APP_APK_FILENAME, APP_DIRECT_APK_URL } from '../data/vycData';
+import { ArrowDownRight, BellRing, Download, Flame, Shield, Sparkles } from 'lucide-react';
+import {
+  APP_APK_FILENAME,
+  APP_DIRECT_APK_URL,
+  IRONMAN_APK_FILENAME,
+  IRONMAN_DIRECT_APK_URL,
+} from '../data/vycData';
 import { SmartphoneMockup } from './SmartphoneMockup';
 
 export const HeroSection: React.FC = () => {
@@ -34,7 +39,9 @@ export const HeroSection: React.FC = () => {
         >
           <div className="inline-flex items-center gap-2.5 ocean-glass-pill rounded-full px-4 py-1.5 text-xs text-cyan-200/90">
             <span className="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_12px_rgba(34,211,238,0.8)]" />
-            <span className="font-mono-tech tracking-wide">Vyc Versa v2.2.15 · Floating Liquid Glass</span>
+            <span className="font-mono-tech tracking-wide">
+              Vyc Versa v2.2.15 · New v2.2.16 Iron Man Edition Available
+            </span>
           </div>
 
           <h1 className="text-4xl sm:text-5xl lg:text-[62px] font-extrabold tracking-[-0.035em] leading-[1.05] text-white">
@@ -48,21 +55,33 @@ export const HeroSection: React.FC = () => {
             Discover Vyc Versa — a smarter, more immersive digital experience designed around you.
           </p>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5 pt-2">
+          <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center lg:justify-start gap-3.5 pt-2">
+            <a
+              href={IRONMAN_DIRECT_APK_URL}
+              download={IRONMAN_APK_FILENAME}
+              className="group relative w-full sm:w-auto rounded-full px-7 py-3.5 text-sm font-semibold text-white inline-flex items-center justify-center gap-2.5 border border-[#F8181D]/75 bg-gradient-to-br from-[#400000]/90 via-black/95 to-[#1a0002]/95 shadow-[0_0_26px_-6px_rgba(248,24,29,0.58),inset_0_1px_0_rgba(255,255,255,0.22)] hover:border-[#F8181D] hover:shadow-[0_0_32px_-4px_rgba(248,24,29,0.75)] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F8181D]"
+            >
+              <Flame className="w-4 h-4 text-[#F8181D]" />
+              <span>Iron Man Edition</span>
+              <span className="ml-1 rounded-full bg-[#F8181D] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-[0_0_12px_rgba(248,24,29,0.7)]">
+                Try New One
+              </span>
+            </a>
+
             <a
               href={APP_DIRECT_APK_URL}
               download={APP_APK_FILENAME}
               className="w-full sm:w-auto ocean-cta-primary rounded-full px-7 py-3.5 text-sm font-semibold text-white inline-flex items-center justify-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
             >
               <Download className="w-4 h-4 text-cyan-200" />
-              <span>Download Now</span>
+              <span>Standard v2.2.15</span>
             </a>
 
             <a
-              href="#features"
-              className="w-full sm:w-auto ocean-cta-secondary rounded-full px-7 py-3.5 text-sm font-semibold text-slate-200 hover:text-white inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+              href="#download"
+              className="w-full sm:w-auto ocean-cta-secondary rounded-full px-6 py-3.5 text-sm font-semibold text-slate-200 hover:text-white inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
             >
-              <span>Explore Features</span>
+              <span>Compare Editions</span>
               <ArrowDownRight className="w-4 h-4 text-cyan-200/80" />
             </a>
           </div>

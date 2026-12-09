@@ -29,13 +29,19 @@ function installMockLocalStorage() {
 function runThemeTests() {
   const store = installMockLocalStorage();
 
-  // Default theme is Midnight Electric (Midnight Black + Electric Blue) and Modern Sans font (with Dot Matrix restored & selectable)
+  // Default theme is Iron Man Red & Black (#000000 / #F8181D) and Modern Sans font (with Dot Matrix + Cursive selectable)
   const initial = storageService.getPreferences();
-  assert.equal(initial.colorTheme, 'midnight-blue');
+  assert.equal(initial.colorTheme, 'iron-man');
   assert.equal(initial.fontFamily, 'modern');
-  assert.equal(COLOR_THEME_LIST.length, 4);
+  assert.equal(COLOR_THEME_LIST.length, 5);
 
   // Palette design token verification
+  assert.equal(COLOR_THEMES['iron-man'].mainBg, '#000000');
+  assert.equal(COLOR_THEMES['iron-man'].accentPrimary, '#F8181D');
+  assert.equal(COLOR_THEMES['iron-man'].accentSecondary, '#B9000C');
+  assert.equal(COLOR_THEMES['iron-man'].textPrimary, '#FFFFFF');
+  assert.equal(COLOR_THEMES['iron-man'].textSecondary, '#B8B8B8');
+  assert.deepEqual(COLOR_THEMES['iron-man'].previewSwatches, ['#000000', '#400000', '#B9000C', '#F8181D']);
   assert.equal(COLOR_THEMES['midnight-blue'].mainBg, '#030304');
   assert.equal(COLOR_THEMES['midnight-blue'].cardBg, '#060C1A');
   assert.equal(COLOR_THEMES['midnight-blue'].surfaceInset, '#0B1631');
@@ -51,15 +57,25 @@ function runThemeTests() {
   assert.equal(COLOR_THEMES['aurora-blue'].accentSecondary, '#7555B8');
 
   // Theme validator
+  assert.equal(isValidColorTheme('iron-man'), true);
   assert.equal(isValidColorTheme('midnight-blue'), true);
   assert.equal(isValidColorTheme('monochrome'), true);
   assert.equal(isValidColorTheme('midnight-crimson'), true);
   assert.equal(isValidColorTheme('aurora-blue'), true);
   assert.equal(isValidColorTheme('neon-pink'), false);
 
-  // Invalid persisted value falls back safely to midnight-blue
+  // Invalid persisted value falls back safely to iron-man
   store.set('vyc_versa_prefs', JSON.stringify({ theme: 'dark', colorTheme: 'invalid' }));
+  assert.equal(storageService.getPreferences().colorTheme, 'iron-man');
+
+  // Persistent save & restore (including re-selecting Midnight Electric after v2.2.16 migration)
+  storageService.setPreferences({
+    ...initial,
+    colorTheme: 'midnight-blue',
+    theme: 'dark',
+  });
   assert.equal(storageService.getPreferences().colorTheme, 'midnight-blue');
+  assert.equal(store.get('vyc_versa_color_theme'), 'midnight-blue');
 
   // Persistent save & restore
   storageService.setPreferences({

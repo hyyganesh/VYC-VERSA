@@ -397,22 +397,26 @@ export default function App() {
       '--vyc-font-scale',
       (Math.max(85, Math.min(135, prefs.dotMatrixScale || 105)) / 100).toFixed(2)
     );
-    applyGlobalVisualTheme(prefs.visualExperience, prefs.theme, prefs.colorTheme || 'midnight-blue');
+    applyGlobalVisualTheme(prefs.visualExperience, prefs.theme, prefs.colorTheme || 'iron-man');
 
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
       const color =
-        prefs.colorTheme === 'midnight-crimson'
-          ? COLOR_THEMES['midnight-crimson'].mainBg
-          : prefs.colorTheme === 'aurora-blue'
-            ? COLOR_THEMES['aurora-blue'].mainBg
-            : prefs.colorTheme === 'midnight-blue'
-              ? prefs.theme === 'dark'
-                ? COLOR_THEMES['midnight-blue'].mainBg
-                : '#F7F9FC'
-              : prefs.theme === 'dark'
-                ? '#000000'
-                : '#FFFFFF';
+        prefs.colorTheme === 'iron-man'
+          ? prefs.theme === 'dark'
+            ? '#000000'
+            : '#F6F6F6'
+          : prefs.colorTheme === 'midnight-crimson'
+            ? COLOR_THEMES['midnight-crimson'].mainBg
+            : prefs.colorTheme === 'aurora-blue'
+              ? COLOR_THEMES['aurora-blue'].mainBg
+              : prefs.colorTheme === 'midnight-blue'
+                ? prefs.theme === 'dark'
+                  ? COLOR_THEMES['midnight-blue'].mainBg
+                  : '#F7F9FC'
+                : prefs.theme === 'dark'
+                  ? '#000000'
+                  : '#FFFFFF';
       meta.setAttribute('content', color);
     }
     storageService.setPreferences(prefs);
@@ -789,9 +793,37 @@ export default function App() {
     [registerSubBackHandler, goBack, setToolStage]
   );
 
+  const isIronMan = prefs.colorTheme === 'iron-man';
+
   return (
     <NavigationProvider value={navContextValue}>
-    <div className="vyc-app-shell h-dvh flex flex-col overflow-hidden bg-white text-black dark:bg-black dark:text-white transition-colors duration-200">
+    <div className="vyc-app-shell relative h-dvh flex flex-col overflow-hidden bg-white text-black dark:bg-black dark:text-white transition-colors duration-200">
+      {/* Uploaded Iron Man Wallpaper — Fixed Full-Screen Backdrop Without Blur, Distortion, or Cropping */}
+      {isIronMan && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-black select-none"
+        >
+          <img
+            src="/wallpapers/iron-man-bg.jpg"
+            alt=""
+            decoding="async"
+            loading="eager"
+            draggable={false}
+            className="h-full w-full object-contain object-center"
+          />
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                prefs.theme === 'dark'
+                  ? 'linear-gradient(180deg, rgba(0,0,0,0.28) 0%, rgba(0,0,0,0.08) 28%, rgba(0,0,0,0.08) 65%, rgba(0,0,0,0.34) 100%), radial-gradient(circle at center, transparent 58%, rgba(0,0,0,0.42) 100%)'
+                  : 'rgba(255,255,255,0.46)',
+            }}
+          />
+        </div>
+      )}
+
       <NotificationCenter animationsEnabled={prefs.visualExperience.animationsEnabled} />
       <NotificationCenterPanel
         open={isNotificationCenterOpen}
@@ -802,7 +834,7 @@ export default function App() {
 
       {/* Premium Floating Liquid Glass Header — Floats Above Continuous Home Screen */}
       <header className="fixed top-0 inset-x-0 z-30 pointer-events-none pt-[calc(env(safe-area-inset-top)+10px)] px-3.5 sm:px-6 lg:px-8">
-        <div className="relative max-w-7xl mx-auto h-12 flex items-center justify-between">
+        <div className="relative max-w-7xl mx-auto h-14 sm:h-[60px] flex items-center justify-between">
           {/* LEFT: Floating Circular Liquid Glass Profile Button */}
           <motion.button
             type="button"
@@ -817,7 +849,11 @@ export default function App() {
             aria-label={userProfile.username ? `${userProfile.username} profile menu` : 'Open profile menu'}
             title={userProfile.username || 'Profile & Account'}
             aria-expanded={isProfileMenuOpen}
-            className="vyc-spatial-toggle pointer-events-auto relative overflow-hidden w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center shrink-0 text-black dark:text-white border border-black/16 dark:border-white/24 shadow-[inset_0_1px_1px_rgba(255,255,255,0.65),0_6px_18px_rgba(0,0,0,0.12)] dark:shadow-[inset_0_1px_1px_rgba(255,255,255,0.28),0_6px_20px_rgba(0,0,0,0.55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
+            className={`vyc-spatial-toggle pointer-events-auto relative overflow-hidden w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center shrink-0 text-black dark:text-white border focus-visible:outline-none focus-visible:ring-2 ${
+              isIronMan
+                ? 'border-[#F8181D]/45 shadow-[inset_0_1px_1px_rgba(255,255,255,0.28),0_0_18px_-4px_rgba(248,24,29,0.5),0_6px_20px_rgba(0,0,0,0.62)] focus-visible:ring-[#F8181D]'
+                : 'border-black/16 dark:border-white/24 shadow-[inset_0_1px_1px_rgba(255,255,255,0.65),0_6px_18px_rgba(0,0,0,0.12)] dark:shadow-[inset_0_1px_1px_rgba(255,255,255,0.28),0_6px_20px_rgba(0,0,0,0.55)] focus-visible:ring-black dark:focus-visible:ring-white'
+            }`}
           >
             {userProfile.avatarDataUrl ? (
               <img
@@ -830,31 +866,46 @@ export default function App() {
             )}
           </motion.button>
 
-          {/* CENTER: Floating Liquid-Glass VYCVERSA Element */}
+          {/* CENTER: Enlarged Existing Floating Liquid-Glass VYCVERSA Bar */}
           <button
             type="button"
             onClick={() => handleSelectTab('home')}
             aria-label="VYCVERSA Home"
             style={{
-              background:
-                prefs.theme === 'dark'
+              background: isIronMan
+                ? prefs.theme === 'dark'
+                  ? 'linear-gradient(155deg, rgba(18, 0, 2, 0.72) 0%, rgba(0, 0, 0, 0.56) 52%, rgba(64, 0, 0, 0.44) 100%)'
+                  : 'linear-gradient(155deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 240, 240, 0.7) 55%, rgba(255, 255, 255, 0.84) 100%)'
+                : prefs.theme === 'dark'
                   ? 'linear-gradient(155deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.04) 55%, rgba(255,255,255,0.08) 100%)'
                   : 'linear-gradient(155deg, rgba(255,255,255,0.88) 0%, rgba(242,246,253,0.68) 55%, rgba(255,255,255,0.82) 100%)',
-              borderColor:
-                prefs.theme === 'dark'
+              borderColor: isIronMan
+                ? prefs.theme === 'dark'
+                  ? 'rgba(248, 24, 29, 0.62)'
+                  : 'rgba(248, 24, 29, 0.45)'
+                : prefs.theme === 'dark'
                   ? 'rgba(255,255,255,0.28)'
                   : 'rgba(10,18,36,0.16)',
-              boxShadow:
-                prefs.theme === 'dark'
+              boxShadow: isIronMan
+                ? prefs.theme === 'dark'
+                  ? 'inset 0 1px 0 rgba(255,255,255,0.28), inset 0 -1px 0 rgba(248,24,29,0.42), 0 0 24px -6px rgba(248,24,29,0.52), 0 12px 28px -10px rgba(0,0,0,0.8)'
+                  : 'inset 0 1px 0 rgba(255,255,255,0.96), inset 0 -1px 0 rgba(248,24,29,0.22), 0 0 18px -6px rgba(248,24,29,0.32), 0 10px 24px -10px rgba(0,0,0,0.18)'
+                : prefs.theme === 'dark'
                   ? 'inset 0 1px 0 rgba(255,255,255,0.36), inset 0 -1px 0 rgba(255,255,255,0.1), 0 8px 22px -10px rgba(0,0,0,0.62)'
                   : 'inset 0 1px 0 rgba(255,255,255,0.96), inset 0 -1px 0 rgba(0,0,0,0.06), 0 8px 20px -10px rgba(6,12,26,0.18)',
             }}
-            className="vyc-brand-pill vyc-bounce pointer-events-auto absolute left-1/2 -translate-x-1/2 px-5 sm:px-6 py-2.5 rounded-full border backdrop-blur-2xl font-bold uppercase text-black dark:text-white whitespace-nowrap select-none overflow-hidden focus-visible:outline-none"
+            className="vyc-brand-pill vyc-bounce pointer-events-auto absolute left-1/2 -translate-x-1/2 inline-flex items-center justify-center min-w-[178px] sm:min-w-[236px] min-h-[48px] sm:min-h-[56px] px-7 sm:px-11 py-3 sm:py-3.5 rounded-full border backdrop-blur-2xl font-bold uppercase text-black dark:text-white whitespace-nowrap select-none overflow-hidden focus-visible:outline-none"
           >
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-2.5 top-0.5 h-1.5 rounded-full bg-gradient-to-b from-white/50 to-transparent dark:from-white/25"
+              className="pointer-events-none absolute inset-x-3 top-0.5 h-2 rounded-full bg-gradient-to-b from-white/45 to-transparent dark:from-white/22"
             />
+            {isIronMan && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-4 bottom-0.5 h-px rounded-full bg-gradient-to-r from-transparent via-[#F8181D]/75 to-transparent"
+              />
+            )}
             <span className="relative z-10">VYCVERSA</span>
           </button>
 
@@ -871,14 +922,14 @@ export default function App() {
 
       {/* Non-intrusive floating offline pill */}
       {!isOnline && (
-        <div className="pointer-events-none fixed top-[calc(env(safe-area-inset-top)+66px)] left-1/2 -translate-x-1/2 z-30 px-3.5 py-1.5 rounded-full border border-black/15 dark:border-white/20 bg-neutral-900/90 text-white dark:bg-neutral-100/90 dark:text-black backdrop-blur-md text-[11px] flex items-center gap-1.5 shadow-md whitespace-nowrap">
+        <div className="pointer-events-none fixed top-[calc(env(safe-area-inset-top)+74px)] left-1/2 -translate-x-1/2 z-30 px-3.5 py-1.5 rounded-full border border-black/15 dark:border-white/20 bg-neutral-900/90 text-white dark:bg-neutral-100/90 dark:text-black backdrop-blur-md text-[11px] flex items-center gap-1.5 shadow-md whitespace-nowrap">
           <WifiOff className="w-3.5 h-3.5" />
           <span>Offline Mode · Tools Ready</span>
         </div>
       )}
 
       {/* Main Content Canvas with Instagram-Style Horizontal Swipe Navigation */}
-      <main className="relative flex-1 min-h-0 overflow-hidden">
+      <main className="relative z-10 flex-1 min-h-0 overflow-hidden">
         {/* Persistent 4-Screen Horizontal Swipe Pager (Home -> Explore -> Favorites -> History) */}
         <div
           aria-hidden={isOverlayOpen}
@@ -968,7 +1019,7 @@ export default function App() {
                 !activeTool ? 'invisible pointer-events-none' : ''
               }`}
             >
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-[calc(env(safe-area-inset-top)+76px)]">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-[calc(env(safe-area-inset-top)+86px)]">
                 <ToolShell
                   tool={mountedTool}
                   isFavorite={favoriteIds.includes(mountedTool.id)}
@@ -1026,7 +1077,7 @@ export default function App() {
               style={{ WebkitOverflowScrolling: 'touch' }}
               className="vyc-overlay-surface absolute inset-0 z-20 overflow-y-auto overscroll-y-contain bg-white dark:bg-black"
             >
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-[calc(env(safe-area-inset-top)+76px)]">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-[calc(env(safe-area-inset-top)+86px)]">
                 <ProfileView
                   prefs={prefs}
                   userProfile={userProfile}

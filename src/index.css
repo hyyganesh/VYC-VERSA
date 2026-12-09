@@ -114,9 +114,15 @@
   .vyc-brand-pill {
     font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif !important;
     font-variation-settings: normal !important;
-    font-size: 16px !important;
-    letter-spacing: 0.2em !important;
+    font-size: 17px !important;
+    letter-spacing: 0.22em !important;
     line-height: 1 !important;
+  }
+
+  @media (min-width: 640px) {
+    .vyc-brand-pill {
+      font-size: 18px !important;
+    }
   }
 
   .vyc-dot-matrix {
@@ -362,11 +368,176 @@
   }
 }
 
-/* Centralized Multi-Theme Overrides (Midnight Black + Electric Blue, Midnight Crimson & Aurora Blue) */
+/* Centralized Multi-Theme Overrides (Iron Man Red & Black, Midnight Electric, Midnight Crimson & Aurora Blue) */
+:root[data-color-theme="iron-man"].dark,
 :root[data-color-theme="midnight-blue"].dark,
 :root[data-color-theme="midnight-crimson"],
 :root[data-color-theme="aurora-blue"] {
   color-scheme: dark;
+}
+
+/* Iron Man Dark Surface Layering — Keeps Fixed Full-Screen Iron Man Wallpaper Unblurred & Visible */
+:root[data-color-theme="iron-man"] body,
+:root[data-color-theme="iron-man"] .vyc-app-shell {
+  background-color: #000000 !important;
+  color: var(--vyc-ink) !important;
+  transition: background-color 260ms ease, color 200ms ease;
+}
+
+:root[data-color-theme="iron-man"] .vyc-overlay-surface {
+  background-color: rgba(0, 0, 0, 0.56) !important;
+  background-image: linear-gradient(180deg, rgba(0, 0, 0, 0.38) 0%, rgba(0, 0, 0, 0.56) 52%, rgba(0, 0, 0, 0.72) 100%) !important;
+  color: var(--vyc-ink) !important;
+}
+
+:root[data-color-theme="iron-man"]:not(.dark) .vyc-overlay-surface {
+  background-color: rgba(246, 246, 246, 0.68) !important;
+  background-image: none !important;
+  color: #000000 !important;
+}
+
+:root[data-color-theme="iron-man"].dark .vyc-glass-card {
+  background-color: rgba(0, 0, 0, 0.64) !important;
+  background-image: linear-gradient(155deg, rgba(248, 24, 29, 0.08) 0%, rgba(0, 0, 0, 0.24) 48%, rgba(64, 0, 0, 0.28) 100%) !important;
+  border-color: rgba(248, 24, 29, 0.28) !important;
+  color: #FFFFFF !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(248, 24, 29, 0.14), 0 10px 26px -14px rgba(0, 0, 0, 0.85) !important;
+  transition: background-color 220ms ease, border-color 180ms ease, box-shadow 200ms ease, transform 200ms ease;
+}
+
+:root[data-color-theme="iron-man"].dark .vyc-glass-card:hover {
+  border-color: rgba(248, 24, 29, 0.62) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 0 24px -10px rgba(248, 24, 29, 0.55), 0 12px 28px -12px rgba(0, 0, 0, 0.88) !important;
+}
+
+:root[data-color-theme="iron-man"].dark .vyc-spatial-tile,
+:root[data-color-theme="iron-man"].dark .vyc-glass-tile {
+  background-color: rgba(64, 0, 0, 0.44) !important;
+  background-image: linear-gradient(155deg, rgba(248, 24, 29, 0.18) 0%, rgba(0, 0, 0, 0.68) 100%) !important;
+  border-color: rgba(248, 24, 29, 0.34) !important;
+  color: #FFFFFF !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 4px 14px -4px rgba(0, 0, 0, 0.65) !important;
+}
+
+:root[data-color-theme="iron-man"].dark .group:hover .vyc-spatial-tile {
+  background-color: rgba(185, 0, 12, 0.42) !important;
+  border-color: #F8181D !important;
+  color: #FFFFFF !important;
+}
+
+:root[data-color-theme="iron-man"].dark .dark\:bg-\[\#0D0D0D\],
+:root[data-color-theme="iron-man"].dark .dark\:bg-\[\#0E0E0E\],
+:root[data-color-theme="iron-man"].dark .dark\:bg-\[\#060C1A\],
+:root[data-color-theme="iron-man"].dark .dark\:bg-neutral-900,
+:root[data-color-theme="iron-man"].dark .dark\:bg-neutral-950 {
+  background-color: rgba(8, 0, 1, 0.72) !important;
+  border-color: rgba(248, 24, 29, 0.28) !important;
+}
+
+:root[data-color-theme="iron-man"].dark .dark\:bg-\[\#0B0B0D\]\/90 {
+  background-color: rgba(0, 0, 0, 0.84) !important;
+  background-image: linear-gradient(155deg, rgba(64, 0, 0, 0.38) 0%, rgba(0, 0, 0, 0.9) 100%) !important;
+  border-color: rgba(248, 24, 29, 0.36) !important;
+}
+
+:root[data-color-theme="iron-man"].dark .dark\:text-white {
+  color: #FFFFFF !important;
+}
+
+:root[data-color-theme="iron-man"].dark .text-neutral-500,
+:root[data-color-theme="iron-man"].dark .text-neutral-400,
+:root[data-color-theme="iron-man"].dark .dark\:text-neutral-400,
+:root[data-color-theme="iron-man"].dark .dark\:text-neutral-300 {
+  color: #B8B8B8 !important;
+}
+
+:root[data-color-theme="iron-man"].dark .border-black\/10,
+:root[data-color-theme="iron-man"].dark .border-black\/12,
+:root[data-color-theme="iron-man"].dark .border-black\/15,
+:root[data-color-theme="iron-man"].dark .dark\:border-white\/10,
+:root[data-color-theme="iron-man"].dark .dark\:border-white\/12,
+:root[data-color-theme="iron-man"].dark .dark\:border-white\/14,
+:root[data-color-theme="iron-man"].dark .dark\:border-white\/15,
+:root[data-color-theme="iron-man"].dark .dark\:border-white\/18 {
+  border-color: rgba(248, 24, 29, 0.28) !important;
+}
+
+/* Iron Man Primary Buttons: Black Glass with Red Accents & Reactor Glow */
+:root[data-color-theme="iron-man"] button.bg-black,
+:root[data-color-theme="iron-man"] a.bg-black,
+:root[data-color-theme="iron-man"].dark button.dark\:bg-white,
+:root[data-color-theme="iron-man"].dark a.dark\:bg-white {
+  background-color: #000000 !important;
+  background-image: linear-gradient(155deg, rgba(248, 24, 29, 0.28) 0%, rgba(185, 0, 12, 0.32) 48%, rgba(64, 0, 0, 0.78) 100%) !important;
+  border: 1px solid #F8181D !important;
+  color: #FFFFFF !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 0 20px -6px rgba(248, 24, 29, 0.55) !important;
+}
+
+:root[data-color-theme="iron-man"].dark .dark\:bg-white .dark\:text-black {
+  color: #FFFFFF !important;
+}
+
+/* Iron Man Inputs & Focus States (keep inline transparent search inputs transparent) */
+:root[data-color-theme="iron-man"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.bg-transparent),
+:root[data-color-theme="iron-man"] textarea,
+:root[data-color-theme="iron-man"] select {
+  background-color: var(--vyc-input-bg) !important;
+  border-color: var(--vyc-border) !important;
+  color: var(--vyc-ink) !important;
+}
+
+:root[data-color-theme="iron-man"].dark .vyc-theme-toggle {
+  border-color: rgba(248, 24, 29, 0.44) !important;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.78), inset 0 -1px 2px rgba(248, 24, 29, 0.28), 0 0 18px -6px rgba(248, 24, 29, 0.45), 0 4px 14px rgba(0, 0, 0, 0.55) !important;
+}
+
+:root[data-color-theme="iron-man"].dark .vyc-spatial-toggle {
+  border-color: rgba(248, 24, 29, 0.44) !important;
+}
+
+:root[data-color-theme="iron-man"].dark .vyc-spatial-toggle:hover,
+:root[data-color-theme="iron-man"].dark .vyc-spatial-toggle:active {
+  border-color: #F8181D !important;
+}
+
+:root[data-color-theme="iron-man"] input:focus,
+:root[data-color-theme="iron-man"] textarea:focus,
+:root[data-color-theme="iron-man"] select:focus {
+  border-color: #F8181D !important;
+  box-shadow: 0 0 0 1px rgba(248, 24, 29, 0.35) !important;
+}
+
+/* Iron Man Active Nav Icons (#F8181D), Inactive Icons (#B8B8B8), & Ambient Plus Halo */
+:root[data-color-theme="iron-man"] .vyc-dock-tab-active {
+  color: #F8181D !important;
+}
+
+:root[data-color-theme="iron-man"] .vyc-dock-tab-active svg {
+  color: #F8181D !important;
+  filter: drop-shadow(0 0 8px rgba(248, 24, 29, 0.65));
+}
+
+:root[data-color-theme="iron-man"].dark nav[aria-label="Primary navigation"] button:not(.vyc-dock-tab-active) {
+  color: #B8B8B8 !important;
+}
+
+:root[data-color-theme="iron-man"].dark nav[aria-label="Primary navigation"] button:not(.vyc-dock-tab-active):hover {
+  color: #FFFFFF !important;
+}
+
+:root[data-color-theme="iron-man"].dark .vyc-spatial-toggle svg,
+:root[data-color-theme="iron-man"].dark .vyc-spatial-dock svg {
+  transition: color 180ms ease, filter 180ms ease;
+}
+
+:root[data-color-theme="iron-man"] .vyc-plus-halo {
+  background: radial-gradient(circle, rgba(248, 24, 29, 0.5) 0%, rgba(185, 0, 12, 0.22) 48%, transparent 72%);
+}
+
+:root[data-color-theme="iron-man"].dark button[aria-label*="Remove"][aria-label*="favorite" i] svg {
+  color: #F8181D !important;
+  filter: drop-shadow(0 0 6px rgba(248, 24, 29, 0.55));
 }
 
 :root[data-color-theme="midnight-blue"] body,
@@ -509,13 +680,13 @@
 }
 
 /* Inputs, Selects, and Textareas */
-:root[data-color-theme="midnight-blue"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+:root[data-color-theme="midnight-blue"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.bg-transparent),
 :root[data-color-theme="midnight-blue"] textarea,
 :root[data-color-theme="midnight-blue"] select,
-:root[data-color-theme="midnight-crimson"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+:root[data-color-theme="midnight-crimson"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.bg-transparent),
 :root[data-color-theme="midnight-crimson"] textarea,
 :root[data-color-theme="midnight-crimson"] select,
-:root[data-color-theme="aurora-blue"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+:root[data-color-theme="aurora-blue"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.bg-transparent),
 :root[data-color-theme="aurora-blue"] textarea,
 :root[data-color-theme="aurora-blue"] select {
   background-color: var(--vyc-input-bg) !important;

@@ -36,7 +36,21 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG_NAME="${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}"
-          APK_SHA256="$(awk '{print $1}' apk/Vyc-Versa-latest.apk.sha256)"
+          if [[ "$TAG_NAME" == *ironman* ]]; then
+            APK_PATH="apk/Vyc-Versa-IronMan-Edition.apk"
+            TITLE="Vyc Versa Iron Man Edition ($TAG_NAME)"
+            PRERELEASE_FLAG="--prerelease"
+          else
+            APK_PATH="apk/Vyc-Versa-latest.apk"
+            TITLE="Vyc Versa $TAG_NAME"
+            PRERELEASE_FLAG=""
+          fi
+          if [ ! -f "$APK_PATH" ]; then
+            echo "Error: $APK_PATH not found"
+            exit 1
+          fi
+          sha256sum "$APK_PATH" > "$APK_PATH.sha256"
+          APK_SHA256="$(awk '{print $1}' "$APK_PATH.sha256")"
           printf "%s\n" \
             "## Vyc Versa Android Release ($TAG_NAME)" \
             "" \
@@ -52,9 +66,10 @@ jobs:
             "> Mobile install note: Direct APKs installed outside Google Play show Android's standard browser permission / Play Protect verification prompt. Tap **Install anyway** (or **Scan app**) after confirming the release URL and SHA-256 above." \
             > release-notes.md
           if gh release view "$TAG_NAME" >/dev/null 2>&1; then
-            gh release upload "$TAG_NAME" apk/Vyc-Versa-latest.apk apk/Vyc-Versa-latest.apk.sha256 --clobber
+            gh release upload "$TAG_NAME" "$APK_PATH" "$APK_PATH.sha256" --clobber
           else
-            gh release create "$TAG_NAME" apk/Vyc-Versa-latest.apk apk/Vyc-Versa-latest.apk.sha256 \
-              --title "Vyc Versa $TAG_NAME" \
-              --notes-file release-notes.md
+            gh release create "$TAG_NAME" "$APK_PATH" "$APK_PATH.sha256" \
+              --title "$TITLE" \
+              --notes-file release-notes.md \
+              $PRERELEASE_FLAG
           fi

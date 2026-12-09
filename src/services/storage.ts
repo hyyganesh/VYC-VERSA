@@ -31,6 +31,7 @@ const KEYS = {
   CURRENCY_CACHE: 'vyc_versa_currency_cache',
   USER_PROFILE: 'vyc_versa_user_profile',
   COLOR_THEME: 'vyc_versa_color_theme',
+  IRON_MAN_MIGRATED: 'vyc_versa_ironman_v2216',
 } as const;
 
 export const DEFAULT_VISUAL_EXPERIENCE: VisualExperienceSettings = {
@@ -43,7 +44,7 @@ export const DEFAULT_VISUAL_EXPERIENCE: VisualExperienceSettings = {
 
 const DEFAULT_PREFS: UserPreferences = {
   theme: 'dark',
-  colorTheme: 'midnight-blue',
+  colorTheme: 'iron-man',
   fontFamily: 'modern',
   dotMatrixEnabled: false,
   dotMatrixScale: 105,
@@ -120,9 +121,22 @@ export const storageService = {
 
   getPreferences: (): UserPreferences => {
     const saved = safeGet<Partial<UserPreferences>>(KEYS.PREFS, {});
-    const colorTheme = isValidColorTheme(saved.colorTheme)
+    let colorTheme = isValidColorTheme(saved.colorTheme)
       ? saved.colorTheme
       : DEFAULT_PREFS.colorTheme;
+    let theme = saved.theme === 'light' || saved.theme === 'dark' ? saved.theme : DEFAULT_PREFS.theme;
+    try {
+      const hasUpgraded = localStorage.getItem(KEYS.IRON_MAN_MIGRATED) === '1';
+      if (!hasUpgraded) {
+        if (!saved.colorTheme || saved.colorTheme === 'midnight-blue') {
+          colorTheme = 'iron-man';
+          theme = 'dark';
+        }
+        localStorage.setItem(KEYS.IRON_MAN_MIGRATED, '1');
+      }
+    } catch {
+      // ignore
+    }
     const rawScale = typeof saved.dotMatrixScale === 'number' ? saved.dotMatrixScale : 105;
     const dotMatrixScale = Math.max(85, Math.min(135, Math.round(rawScale)));
     const validFonts: readonly string[] = ['modern', 'dot-matrix', 'cursive', 'system', 'geometric', 'editorial', 'mono'];
@@ -136,6 +150,7 @@ export const storageService = {
     return {
       ...DEFAULT_PREFS,
       ...saved,
+      theme,
       colorTheme,
       dotMatrixEnabled,
       dotMatrixScale,

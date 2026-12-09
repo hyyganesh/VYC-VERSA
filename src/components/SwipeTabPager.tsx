@@ -458,7 +458,7 @@ export const SwipeTabPager: React.FC<SwipeTabPagerProps> = ({
               }}
               className="h-full shrink-0 overflow-y-auto overflow-x-hidden overscroll-y-contain select-text"
             >
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-[calc(env(safe-area-inset-top)+76px)] pb-10">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-[calc(env(safe-area-inset-top)+86px)] pb-10">
                 {child}
               </div>
             </div>

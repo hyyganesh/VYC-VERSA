@@ -37,7 +37,7 @@ export const GlassThemeToggle: React.FC<GlassThemeToggleProps> = ({
       onPointerUp={() => setIsPressed(false)}
       onPointerLeave={() => setIsPressed(false)}
       onPointerCancel={() => setIsPressed(false)}
-      className="relative inline-flex items-center w-[74px] h-[32px] rounded-full select-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-black/50 dark:focus-visible:ring-white/60 overflow-visible shrink-0"
+      className="vyc-theme-toggle relative inline-flex items-center w-[74px] h-[32px] rounded-full select-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-black/50 dark:focus-visible:ring-white/60 overflow-visible shrink-0"
       style={{
         background: isDark
           ? 'linear-gradient(180deg, rgba(30, 30, 34, 0.92) 0%, rgba(12, 12, 15, 0.96) 100%)'

@@ -19,6 +19,19 @@ export const APP_CERT_SHA256 =
 
 export const APP_APK_SIZE_LABEL = '3.76 MB';
 
+export const IRONMAN_VERSION = '2.2.16';
+export const IRONMAN_TAG = 'v2.2.16-ironman';
+export const IRONMAN_DIRECT_APK_URL = './Vyc-Versa-IronMan-Edition.apk';
+export const IRONMAN_APK_FILENAME = 'Vyc-Versa-IronMan-Edition.apk';
+export const IRONMAN_DOWNLOAD_URL =
+  'https://github.com/royals123pk/VYC-VERSA/releases/download/v2.2.16-ironman/Vyc-Versa-IronMan-Edition.apk';
+export const IRONMAN_CHECKSUM_URL = './Vyc-Versa-IronMan-Edition.apk.sha256';
+export const IRONMAN_RELEASES_URL =
+  'https://github.com/royals123pk/VYC-VERSA/releases/tag/v2.2.16-ironman';
+export const IRONMAN_APK_SHA256 =
+  '8c6dbfc1d32f61fb8bc43e380faae847c8618e908ad92f6d5494181fdf82c35a';
+export const IRONMAN_APK_SIZE_LABEL = '3.83 MB';
+
 export const GITHUB_REPO_URL = 'https://github.com/royals123pk/VYC-VERSA';
 
 export interface AboutHighlight {

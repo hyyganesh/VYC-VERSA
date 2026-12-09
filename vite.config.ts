@@ -20,6 +20,7 @@ export default defineConfig(() => {
           'pwa-maskable-512x512.png',
           'fonts/VycDotMatrix.ttf',
           'fonts/VycCursive.ttf',
+          'wallpapers/iron-man-bg.jpg',
         ],
         manifest: {
           id: '/',
@@ -56,7 +57,7 @@ export default defineConfig(() => {
         },
         workbox: {
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2,ttf}'],
+          globPatterns: ['**/*.{js,css,html,ico,png,jpg,svg,woff,woff2,ttf}'],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,

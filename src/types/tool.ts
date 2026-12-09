@@ -49,7 +49,7 @@ export interface HistoryEntry {
 export type FontPreset = 'modern' | 'dot-matrix' | 'cursive' | 'system' | 'editorial' | 'geometric' | 'mono';
 
 export type VisualPreset = 'realistic' | 'natural' | 'soft';
-export type ColorThemeId = 'midnight-blue' | 'monochrome' | 'midnight-crimson' | 'aurora-blue';
+export type ColorThemeId = 'iron-man' | 'midnight-blue' | 'monochrome' | 'midnight-crimson' | 'aurora-blue';
 
 export interface VisualExperienceSettings {
   floatingControlsEnabled: boolean;

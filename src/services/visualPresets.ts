@@ -176,17 +176,19 @@ function computeNormalizedGlassParams(settings: VisualExperienceSettings) {
 export function applyGlobalVisualTheme(
   settings: VisualExperienceSettings,
   theme: 'dark' | 'light',
-  colorTheme: ColorThemeId = 'midnight-blue'
+  colorTheme: ColorThemeId = 'iron-man'
 ): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
   const { presetMeta, fillAlpha, effectiveBlur, backdropCss } =
     computeNormalizedGlassParams(settings);
-  const palette = COLOR_THEMES[colorTheme] ?? COLOR_THEMES['midnight-blue'];
+  const palette = COLOR_THEMES[colorTheme] ?? COLOR_THEMES['iron-man'];
   const isForcedDarkPalette =
     palette.id === 'midnight-crimson' || palette.id === 'aurora-blue';
   const isCustomDarkPalette =
-    isForcedDarkPalette || (palette.id === 'midnight-blue' && theme === 'dark');
+    isForcedDarkPalette ||
+    ((palette.id === 'iron-man' || palette.id === 'midnight-blue') && theme === 'dark');
+  const isIronManLight = palette.id === 'iron-man' && theme === 'light';
   const isMidnightLight = palette.id === 'midnight-blue' && theme === 'light';
   const isDark = isCustomDarkPalette || theme === 'dark';
 
@@ -197,25 +199,29 @@ export function applyGlobalVisualTheme(
   // Higher-legibility fill for main app dock & surfaces while tracking transparency slider
   const dockAlpha = Number(Math.max(0.14, Math.min(0.92, fillAlpha + 0.14)).toFixed(2));
   const darkBase =
-    palette.id === 'midnight-blue'
-      ? `rgba(6, 12, 26, ${dockAlpha})`
-      : palette.id === 'midnight-crimson'
-        ? `rgba(26, 13, 19, ${dockAlpha})`
-        : palette.id === 'aurora-blue'
-          ? `rgba(23, 34, 49, ${dockAlpha})`
-          : settings.preset === 'soft'
-            ? `rgba(28, 28, 32, ${dockAlpha})`
-            : settings.preset === 'natural'
-              ? `rgba(22, 22, 24, ${dockAlpha})`
-              : `rgba(16, 16, 18, ${dockAlpha})`;
+    palette.id === 'iron-man'
+      ? `rgba(0, 0, 0, ${Math.min(0.84, dockAlpha)})`
+      : palette.id === 'midnight-blue'
+        ? `rgba(6, 12, 26, ${dockAlpha})`
+        : palette.id === 'midnight-crimson'
+          ? `rgba(26, 13, 19, ${dockAlpha})`
+          : palette.id === 'aurora-blue'
+            ? `rgba(23, 34, 49, ${dockAlpha})`
+            : settings.preset === 'soft'
+              ? `rgba(28, 28, 32, ${dockAlpha})`
+              : settings.preset === 'natural'
+                ? `rgba(22, 22, 24, ${dockAlpha})`
+                : `rgba(16, 16, 18, ${dockAlpha})`;
   const lightBase =
-    palette.id === 'midnight-blue'
-      ? `rgba(244, 247, 253, ${dockAlpha})`
-      : settings.preset === 'soft'
-        ? `rgba(250, 250, 252, ${dockAlpha})`
-        : settings.preset === 'natural'
-          ? `rgba(247, 246, 243, ${dockAlpha})`
-          : `rgba(244, 244, 244, ${dockAlpha})`;
+    palette.id === 'iron-man'
+      ? `rgba(255, 255, 255, ${Math.min(0.86, dockAlpha)})`
+      : palette.id === 'midnight-blue'
+        ? `rgba(244, 247, 253, ${dockAlpha})`
+        : settings.preset === 'soft'
+          ? `rgba(250, 250, 252, ${dockAlpha})`
+          : settings.preset === 'natural'
+            ? `rgba(247, 246, 243, ${dockAlpha})`
+            : `rgba(244, 244, 244, ${dockAlpha})`;
 
   if (isCustomDarkPalette) {
     root.style.setProperty('--vyc-bg', palette.mainBg);
@@ -237,6 +243,35 @@ export function applyGlobalVisualTheme(
     root.style.setProperty('--vyc-accent-highlight', palette.accentHighlight);
     root.style.setProperty('--vyc-accent-text', palette.accentText);
     root.style.setProperty('--vyc-accent-glow', palette.accentGlow);
+  } else if (isIronManLight) {
+    root.style.setProperty('--vyc-bg', '#F6F6F6');
+    root.style.setProperty('--vyc-bg-secondary', '#ECECEC');
+    root.style.setProperty(
+      '--vyc-bg-gradient',
+      'linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(246, 246, 246, 0.78) 100%)'
+    );
+    root.style.setProperty('--vyc-header-bg', 'rgba(255, 255, 255, 0.76)');
+    root.style.setProperty(
+      '--vyc-header-radial',
+      'radial-gradient(85% 130% at 50% 0%, rgba(248, 24, 29, 0.1) 0%, transparent 100%)'
+    );
+    root.style.setProperty('--vyc-card-bg', 'rgba(255, 255, 255, 0.82)');
+    root.style.setProperty(
+      '--vyc-card-gradient',
+      'linear-gradient(155deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 240, 240, 0.72) 100%)'
+    );
+    root.style.setProperty('--vyc-surface', 'rgba(255, 255, 255, 0.86)');
+    root.style.setProperty('--vyc-surface-elevated', 'rgba(248, 240, 240, 0.9)');
+    root.style.setProperty('--vyc-input-bg', 'rgba(255, 255, 255, 0.88)');
+    root.style.setProperty('--vyc-ink', '#000000');
+    root.style.setProperty('--vyc-ink-muted', '#4A4A4A');
+    root.style.setProperty('--vyc-border', 'rgba(248, 24, 29, 0.22)');
+    root.style.setProperty('--vyc-border-strong', 'rgba(248, 24, 29, 0.55)');
+    root.style.setProperty('--vyc-accent', '#F8181D');
+    root.style.setProperty('--vyc-accent-secondary', '#B9000C');
+    root.style.setProperty('--vyc-accent-highlight', '#F8181D');
+    root.style.setProperty('--vyc-accent-text', '#FFFFFF');
+    root.style.setProperty('--vyc-accent-glow', 'rgba(248, 24, 29, 0.26)');
   } else if (isMidnightLight) {
     root.style.setProperty('--vyc-bg', '#F7F9FC');
     root.style.setProperty('--vyc-bg-secondary', '#EDF2FA');
@@ -297,15 +332,19 @@ export function applyGlobalVisualTheme(
 
   root.style.setProperty(
     '--vyc-glass-border',
-    palette.id === 'midnight-blue'
+    palette.id === 'iron-man'
       ? isDark
-        ? 'rgba(20, 112, 247, 0.28)'
-        : 'rgba(20, 112, 247, 0.22)'
-      : isCustomDarkPalette
-        ? palette.border
-        : isDark
-          ? `rgba(255, 255, 255, ${presetMeta.darkBorderAlpha})`
-          : `rgba(0, 0, 0, ${presetMeta.lightBorderAlpha})`
+        ? 'rgba(248, 24, 29, 0.42)'
+        : 'rgba(248, 24, 29, 0.30)'
+      : palette.id === 'midnight-blue'
+        ? isDark
+          ? 'rgba(20, 112, 247, 0.28)'
+          : 'rgba(20, 112, 247, 0.22)'
+        : isCustomDarkPalette
+          ? palette.border
+          : isDark
+            ? `rgba(255, 255, 255, ${presetMeta.darkBorderAlpha})`
+            : `rgba(0, 0, 0, ${presetMeta.lightBorderAlpha})`
   );
   root.style.setProperty(
     '--vyc-glass-highlight',
@@ -330,55 +369,71 @@ export function applyGlobalVisualTheme(
     '--vyc-glass-tile',
     isCustomDarkPalette
       ? palette.tileBg
-      : isMidnightLight
-        ? 'rgba(20, 112, 247, 0.08)'
-        : isDark
-          ? `rgba(255, 255, 255, ${tileAlpha})`
-          : `rgba(0, 0, 0, ${tileAlpha})`
+      : isIronManLight
+        ? 'rgba(248, 24, 29, 0.08)'
+        : isMidnightLight
+          ? 'rgba(20, 112, 247, 0.08)'
+          : isDark
+            ? `rgba(255, 255, 255, ${tileAlpha})`
+            : `rgba(0, 0, 0, ${tileAlpha})`
   );
 
   root.style.setProperty(
     '--vyc-glass-specular',
-    isDark
-      ? settings.preset === 'soft'
-        ? 'linear-gradient(145deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.05) 50%, rgba(255, 255, 255, 0.015) 100%)'
-        : 'linear-gradient(145deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 42%, rgba(255, 255, 255, 0.01) 100%)'
-      : settings.preset === 'soft'
-        ? 'linear-gradient(145deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.35) 55%, rgba(0, 0, 0, 0.02) 100%)'
-        : 'linear-gradient(145deg, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.25) 45%, rgba(0, 0, 0, 0.04) 100%)'
+    palette.id === 'iron-man' && isDark
+      ? 'linear-gradient(145deg, rgba(255, 255, 255, 0.14) 0%, rgba(248, 24, 29, 0.08) 46%, rgba(64, 0, 0, 0.22) 100%)'
+      : isDark
+        ? settings.preset === 'soft'
+          ? 'linear-gradient(145deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.05) 50%, rgba(255, 255, 255, 0.015) 100%)'
+          : 'linear-gradient(145deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 42%, rgba(255, 255, 255, 0.01) 100%)'
+        : settings.preset === 'soft'
+          ? 'linear-gradient(145deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.35) 55%, rgba(0, 0, 0, 0.02) 100%)'
+          : 'linear-gradient(145deg, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.25) 45%, rgba(0, 0, 0, 0.04) 100%)'
   );
 
   root.style.setProperty(
     '--vyc-glass-shadow',
-    isDark ? presetMeta.darkDockShadow : presetMeta.lightDockShadow
+    palette.id === 'iron-man' && isDark
+      ? 'inset 0 1px 0 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 0 rgba(248, 24, 29, 0.24), 0 0 26px -12px rgba(248, 24, 29, 0.45), 0 20px 44px -14px rgba(0, 0, 0, 0.78)'
+      : isDark
+        ? presetMeta.darkDockShadow
+        : presetMeta.lightDockShadow
   );
   root.style.setProperty(
     '--vyc-toggle-shadow',
-    isDark ? presetMeta.darkToggleShadow : presetMeta.lightToggleShadow
+    palette.id === 'iron-man' && isDark
+      ? 'inset 0 1.5px 0 0 rgba(255, 255, 255, 0.24), inset 0 -1px 2px 0 rgba(248, 24, 29, 0.28), 0 0 20px -8px rgba(248, 24, 29, 0.48), 0 14px 32px -10px rgba(0, 0, 0, 0.75)'
+      : isDark
+        ? presetMeta.darkToggleShadow
+        : presetMeta.lightToggleShadow
   );
   root.style.setProperty(
     '--vyc-dock-active-bg',
-    palette.id === 'midnight-blue'
-      ? 'rgba(20, 112, 247, 0.24)'
-      : palette.id === 'midnight-crimson'
-        ? 'rgba(232, 61, 89, 0.24)'
-        : palette.id === 'aurora-blue'
-          ? 'rgba(57, 127, 255, 0.26)'
-          : isDark
-            ? presetMeta.darkActiveBg
-            : presetMeta.lightActiveBg
+    palette.id === 'iron-man'
+      ? 'rgba(248, 24, 29, 0.22)'
+      : palette.id === 'midnight-blue'
+        ? 'rgba(20, 112, 247, 0.24)'
+        : palette.id === 'midnight-crimson'
+          ? 'rgba(232, 61, 89, 0.24)'
+          : palette.id === 'aurora-blue'
+            ? 'rgba(57, 127, 255, 0.26)'
+            : isDark
+              ? presetMeta.darkActiveBg
+              : presetMeta.lightActiveBg
   );
   root.style.setProperty(
     '--vyc-dock-active-shadow',
-    palette.id === 'midnight-blue'
-      ? 'inset 0 1px 0 rgba(20, 112, 247, 0.55), 0 0 16px rgba(20, 112, 247, 0.32)'
-      : palette.id === 'midnight-crimson'
-        ? 'inset 0 1px 0 rgba(232, 61, 89, 0.45), 0 0 14px rgba(232, 61, 89, 0.22)'
-        : palette.id === 'aurora-blue'
-          ? 'inset 0 1px 0 rgba(88, 165, 255, 0.5), 0 0 14px rgba(57, 127, 255, 0.24)'
-          : isDark
-            ? presetMeta.darkActiveShadow
-            : presetMeta.lightActiveShadow
+    palette.id === 'iron-man'
+      ? 'inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 0 16px rgba(248, 24, 29, 0.42)'
+      : palette.id === 'midnight-blue'
+        ? 'inset 0 1px 0 rgba(20, 112, 247, 0.55), 0 0 16px rgba(20, 112, 247, 0.32)'
+        : palette.id === 'midnight-crimson'
+          ? 'inset 0 1px 0 rgba(232, 61, 89, 0.45), 0 0 14px rgba(232, 61, 89, 0.22)'
+          : palette.id === 'aurora-blue'
+            ? 'inset 0 1px 0 rgba(88, 165, 255, 0.5), 0 0 14px rgba(57, 127, 255, 0.24)'
+            : isDark
+              ? presetMeta.darkActiveShadow
+              : presetMeta.lightActiveShadow
   );
   root.style.setProperty(
     '--vyc-card-shadow',

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { Check, CheckCircle2, Copy, Download, ExternalLink, Lock, ShieldCheck, Smartphone } from 'lucide-react';
+import { Check, CheckCircle2, Copy, Download, ExternalLink, Flame, Lock, ShieldCheck, Smartphone, Sparkles } from 'lucide-react';
 import {
   APK_CHECKSUM_URL,
   APK_DIRECT_URL,
@@ -10,6 +10,14 @@ import {
   APP_SIZE_LABEL,
   APP_VERSION,
   CERT_SHA256,
+  IRONMAN_APK_FILE_NAME,
+  IRONMAN_APK_SHA256,
+  IRONMAN_CHECKSUM_URL,
+  IRONMAN_DIRECT_URL,
+  IRONMAN_DOWNLOAD_URL,
+  IRONMAN_RELEASES_URL,
+  IRONMAN_SIZE_LABEL,
+  IRONMAN_VERSION,
   RELEASES_URL,
 } from '../data/publicationData';
 
@@ -18,9 +26,9 @@ interface DownloadSectionProps {
 }
 
 export const DownloadSection: React.FC<DownloadSectionProps> = ({ onDownloadTriggered }) => {
-  const [copied, setCopied] = useState<'apk' | 'cert' | null>(null);
+  const [copied, setCopied] = useState<'apk' | 'ironman' | 'cert' | null>(null);
 
-  const copyText = async (value: string, field: 'apk' | 'cert') => {
+  const copyText = async (value: string, field: 'apk' | 'ironman' | 'cert') => {
     try {
       await navigator.clipboard.writeText(value);
       setCopied(field);
@@ -54,45 +62,89 @@ export const DownloadSection: React.FC<DownloadSectionProps> = ({ onDownloadTrig
             with HTTPS-only transport, zero ads, and verifiable SHA-256 checksums.
           </p>
 
-          <div className="flex flex-col items-center gap-4 pt-1">
-            <a
-              href={APK_DIRECT_URL}
-              download={APK_FILE_NAME}
-              onClick={onDownloadTriggered}
-              className="vyc-skeuo-btn-primary rounded-2xl px-9 py-4.5 text-sm sm:text-base font-bold text-white inline-flex items-center gap-3"
-            >
-              <Download className="w-5 h-5 text-cyan-300" />
-              <span>Download Vyc Versa APK (v{APP_VERSION})</span>
-            </a>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1 text-left">
+            <div className="rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-4 border border-[#F8181D]/55 bg-gradient-to-br from-[#400000]/45 via-black/80 to-black/90">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-mono-tech uppercase tracking-wider text-[#F8181D]">
+                    <Flame className="w-3.5 h-3.5" />
+                    Iron Man Edition
+                  </span>
+                  <span className="rounded-full bg-[#F8181D] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                    Try New One
+                  </span>
+                </div>
+                <h3 className="text-lg font-bold text-white">
+                  v{IRONMAN_VERSION} · Red &amp; Black Glass
+                </h3>
+                <p className="text-xs text-[#B8B8B8]">
+                  Full-screen Iron Man wallpaper, larger VYCVERSA glass bar, pure black &amp; #F8181D Reactor Red glass UI.
+                </p>
+              </div>
+              <div className="space-y-3">
+                <a
+                  href={IRONMAN_DIRECT_URL}
+                  download={IRONMAN_APK_FILE_NAME}
+                  onClick={onDownloadTriggered}
+                  className="w-full rounded-2xl px-6 py-3.5 text-sm font-bold text-white inline-flex items-center justify-center gap-2.5 border border-[#F8181D] bg-gradient-to-r from-[#400000] via-[#B9000C]/65 to-[#400000]"
+                >
+                  <Download className="w-4 h-4 text-[#F8181D]" />
+                  <span>Try Iron Man APK ({IRONMAN_SIZE_LABEL})</span>
+                </a>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-tech text-[#B8B8B8]">
+                  <a href={IRONMAN_DOWNLOAD_URL} target="_blank" rel="noopener noreferrer" className="hover:text-white inline-flex items-center gap-1">
+                    <span>GitHub Mirror</span><ExternalLink className="w-3 h-3" />
+                  </a>
+                  <a href={IRONMAN_RELEASES_URL} target="_blank" rel="noopener noreferrer" className="hover:text-white inline-flex items-center gap-1">
+                    <span>Release Notes</span><ExternalLink className="w-3 h-3" />
+                  </a>
+                  <a href={IRONMAN_CHECKSUM_URL} target="_blank" rel="noopener noreferrer" className="hover:text-white inline-flex items-center gap-1">
+                    <span>.sha256</span><ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+              </div>
+            </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-4 text-xs font-mono-tech">
-              <a
-                href={APK_DOWNLOAD_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-slate-300 hover:text-cyan-300 inline-flex items-center gap-1.5 transition-colors"
-              >
-                <span>GitHub Mirror</span>
-                <ExternalLink className="w-3 h-3" />
-              </a>
-              <a
-                href={RELEASES_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-slate-300 hover:text-cyan-300 inline-flex items-center gap-1.5 transition-colors"
-              >
-                <span>GitHub Release (v{APP_VERSION})</span>
-                <ExternalLink className="w-3 h-3" />
-              </a>
-              <a
-                href={APK_CHECKSUM_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-slate-300 hover:text-cyan-300 inline-flex items-center gap-1.5 transition-colors"
-              >
-                <span>Download .sha256</span>
-                <ExternalLink className="w-3 h-3" />
-              </a>
+            <div className="rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-4 border border-cyan-300/25 bg-white/[0.04]">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-mono-tech uppercase tracking-wider text-cyan-300">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    Standard Edition
+                  </span>
+                  <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-200">
+                    Floating Glass
+                  </span>
+                </div>
+                <h3 className="text-lg font-bold text-white">
+                  v{APP_VERSION} · Floating Liquid Glass
+                </h3>
+                <p className="text-xs text-slate-300">
+                  Original liquid-glass utility workspace with Midnight Electric, Monochrome, Crimson &amp; Aurora themes.
+                </p>
+              </div>
+              <div className="space-y-3">
+                <a
+                  href={APK_DIRECT_URL}
+                  download={APK_FILE_NAME}
+                  onClick={onDownloadTriggered}
+                  className="w-full vyc-skeuo-btn-primary rounded-2xl px-6 py-3.5 text-sm font-bold text-white inline-flex items-center justify-center gap-2.5"
+                >
+                  <Download className="w-4 h-4 text-cyan-300" />
+                  <span>Standard APK ({APP_SIZE_LABEL})</span>
+                </a>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-tech text-slate-400">
+                  <a href={APK_DOWNLOAD_URL} target="_blank" rel="noopener noreferrer" className="hover:text-cyan-300 inline-flex items-center gap-1">
+                    <span>GitHub Mirror</span><ExternalLink className="w-3 h-3" />
+                  </a>
+                  <a href={RELEASES_URL} target="_blank" rel="noopener noreferrer" className="hover:text-cyan-300 inline-flex items-center gap-1">
+                    <span>Release Notes</span><ExternalLink className="w-3 h-3" />
+                  </a>
+                  <a href={APK_CHECKSUM_URL} target="_blank" rel="noopener noreferrer" className="hover:text-cyan-300 inline-flex items-center gap-1">
+                    <span>.sha256</span><ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -134,9 +186,24 @@ export const DownloadSection: React.FC<DownloadSectionProps> = ({ onDownloadTrig
             </div>
 
             <div className="space-y-2 text-[11px] font-mono-tech">
+              <div className="flex items-center justify-between gap-2 rounded-xl bg-black/55 border border-[#F8181D]/30 px-3 py-2">
+                <div className="min-w-0 truncate text-slate-300">
+                  <span className="text-[#F8181D] mr-2">Iron Man APK SHA-256:</span>
+                  <span className="text-white">{IRONMAN_APK_SHA256}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void copyText(IRONMAN_APK_SHA256, 'ironman')}
+                  className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white"
+                >
+                  {copied === 'ironman' ? <Check className="w-3 h-3 text-[#F8181D]" /> : <Copy className="w-3 h-3" />}
+                  <span>{copied === 'ironman' ? 'Copied' : 'Copy'}</span>
+                </button>
+              </div>
+
               <div className="flex items-center justify-between gap-2 rounded-xl bg-black/45 border border-white/10 px-3 py-2">
                 <div className="min-w-0 truncate text-slate-300">
-                  <span className="text-slate-400 mr-2">APK SHA-256:</span>
+                  <span className="text-slate-400 mr-2">Standard APK SHA-256:</span>
                   <span className="text-white">{APK_SHA256}</span>
                 </div>
                 <button

@@ -30,6 +30,35 @@ export interface ColorThemeTokens {
 }
 
 export const COLOR_THEMES: Record<ColorThemeId, ColorThemeTokens> = {
+  'iron-man': {
+    id: 'iron-man',
+    name: 'Iron Man Red & Black',
+    subtitle: 'Arc Reactor Black & Crimson Glass',
+    description: 'Pure black glass surfaces over the Iron Man red-outline wallpaper with Reactor Red illumination.',
+    isDarkPalette: true,
+    mainBg: '#000000',
+    secondaryBg: '#000000',
+    primaryGradient: 'linear-gradient(180deg, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0.22) 50%, rgba(0, 0, 0, 0.42) 100%)',
+    headerBg: 'rgba(0, 0, 0, 0.56)',
+    headerRadial:
+      'radial-gradient(85% 130% at 50% 0%, rgba(248, 24, 29, 0.16) 0%, rgba(64, 0, 0, 0.14) 55%, transparent 100%)',
+    cardBg: 'rgba(0, 0, 0, 0.64)',
+    elevatedCardGradient: 'linear-gradient(155deg, rgba(64, 0, 0, 0.52) 0%, rgba(0, 0, 0, 0.84) 100%)',
+    surfaceInset: 'rgba(20, 0, 2, 0.72)',
+    accentPrimary: '#F8181D',
+    accentSecondary: '#B9000C',
+    accentHighlight: '#F8181D',
+    accentText: '#FFFFFF',
+    accentGlow: 'rgba(248, 24, 29, 0.44)',
+    textPrimary: '#FFFFFF',
+    textSecondary: '#B8B8B8',
+    border: 'rgba(248, 24, 29, 0.28)',
+    borderStrong: 'rgba(248, 24, 29, 0.62)',
+    inputBg: 'rgba(0, 0, 0, 0.72)',
+    navBg: 'rgba(0, 0, 0, 0.72)',
+    tileBg: 'rgba(64, 0, 0, 0.42)',
+    previewSwatches: ['#000000', '#400000', '#B9000C', '#F8181D'],
+  },
   'midnight-blue': {
     id: 'midnight-blue',
     name: 'Midnight Electric',
@@ -151,6 +180,7 @@ export const COLOR_THEMES: Record<ColorThemeId, ColorThemeTokens> = {
 };
 
 export const COLOR_THEME_LIST: ColorThemeTokens[] = [
+  COLOR_THEMES['iron-man'],
   COLOR_THEMES['midnight-blue'],
   COLOR_THEMES.monochrome,
   COLOR_THEMES['midnight-crimson'],
@@ -159,6 +189,7 @@ export const COLOR_THEME_LIST: ColorThemeTokens[] = [
 
 export function isValidColorTheme(value: unknown): value is ColorThemeId {
   return (
+    value === 'iron-man' ||
     value === 'midnight-blue' ||
     value === 'monochrome' ||
     value === 'midnight-crimson' ||

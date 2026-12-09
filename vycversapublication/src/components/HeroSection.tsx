@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Download,
   FileText,
+  Flame,
   Layers,
   ShieldCheck,
   Sparkles,
@@ -17,6 +18,10 @@ import {
   APK_FILE_NAME,
   APP_SIZE_LABEL,
   APP_VERSION,
+  IRONMAN_APK_FILE_NAME,
+  IRONMAN_DIRECT_URL,
+  IRONMAN_SIZE_LABEL,
+  IRONMAN_VERSION,
   RELEASES_URL,
 } from '../data/publicationData';
 
@@ -63,7 +68,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           <div className="inline-flex items-center gap-2.5 vyc-glass-panel rounded-full px-4 py-1.5 text-xs text-cyan-200">
             <span className="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.9)]" />
             <span className="font-mono-tech tracking-wide">
-              Vyc Versa v{APP_VERSION} · Official Android Release ({APP_SIZE_LABEL})
+              Vyc Versa v{APP_VERSION} · New v{IRONMAN_VERSION} Iron Man Edition
             </span>
           </div>
 
@@ -79,19 +84,41 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             scientific calculators, QR tools, and live Android timers into a crisp, zero-ad mobile suite.
           </p>
 
-          {/* Primary Functional APK Download CTA + Secondary Actions */}
-          <div className="pt-1 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5">
+          {/* Primary Functional APK Download CTAs + Secondary Actions */}
+          <div className="pt-1 flex flex-col sm:flex-row flex-wrap items-center justify-center lg:justify-start gap-3.5">
+            <a
+              href={IRONMAN_DIRECT_URL}
+              download={IRONMAN_APK_FILE_NAME}
+              onClick={onDownloadTriggered}
+              className="w-full sm:w-auto rounded-2xl px-6 py-4 text-sm sm:text-base font-bold text-white inline-flex items-center justify-center gap-3 border border-[#F8181D] bg-gradient-to-br from-[#400000] via-black to-[#1a0002] shadow-[0_0_24px_-6px_rgba(248,24,29,0.55)] hover:shadow-[0_0_32px_-4px_rgba(248,24,29,0.75)] transition-all"
+            >
+              <span className="w-8 h-8 rounded-xl bg-[#400000] border border-[#F8181D]/60 flex items-center justify-center">
+                <Flame className="w-4 h-4 text-[#F8181D]" />
+              </span>
+              <span className="text-left leading-tight">
+                <span className="flex items-center gap-2">
+                  <span>Iron Man Edition</span>
+                  <span className="rounded-full bg-[#F8181D] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                    Try New One
+                  </span>
+                </span>
+                <span className="block text-[11px] font-mono-tech font-normal text-[#B8B8B8]">
+                  Android APK · v{IRONMAN_VERSION} · {IRONMAN_SIZE_LABEL}
+                </span>
+              </span>
+            </a>
+
             <a
               href={APK_DIRECT_URL}
               download={APK_FILE_NAME}
               onClick={onDownloadTriggered}
-              className="w-full sm:w-auto vyc-skeuo-btn-primary rounded-2xl px-7 py-4 text-sm sm:text-base font-bold text-white inline-flex items-center justify-center gap-3"
+              className="w-full sm:w-auto vyc-skeuo-btn-primary rounded-2xl px-6 py-4 text-sm sm:text-base font-bold text-white inline-flex items-center justify-center gap-3"
             >
               <span className="vyc-skeuo-well w-8 h-8 rounded-xl flex items-center justify-center">
                 <Download className="w-4 h-4 text-cyan-300" />
               </span>
               <span className="text-left leading-tight">
-                <span className="block">Download Vyc Versa App</span>
+                <span className="block">Standard Edition</span>
                 <span className="block text-[11px] font-mono-tech font-normal text-cyan-200/85">
                   Android APK · v{APP_VERSION} · {APP_SIZE_LABEL}
                 </span>
