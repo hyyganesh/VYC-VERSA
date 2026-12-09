@@ -384,9 +384,13 @@ export default function App() {
           ? COLOR_THEMES['midnight-crimson'].mainBg
           : prefs.colorTheme === 'aurora-blue'
             ? COLOR_THEMES['aurora-blue'].mainBg
-            : prefs.theme === 'dark'
-              ? '#000000'
-              : '#FFFFFF';
+            : prefs.colorTheme === 'midnight-blue'
+              ? prefs.theme === 'dark'
+                ? COLOR_THEMES['midnight-blue'].mainBg
+                : '#F7F9FC'
+              : prefs.theme === 'dark'
+                ? '#000000'
+                : '#FFFFFF';
       meta.setAttribute('content', color);
     }
     storageService.setPreferences(prefs);
@@ -590,10 +594,15 @@ export default function App() {
   const handleToggleTheme = useCallback(() => {
     setPrefs((prev) => {
       const nextTheme = prev.theme === 'dark' ? 'light' : 'dark';
+      const keepColorTheme =
+        nextTheme === 'light' &&
+        (prev.colorTheme === 'midnight-crimson' || prev.colorTheme === 'aurora-blue')
+          ? 'midnight-blue'
+          : prev.colorTheme;
       return {
         ...prev,
         theme: nextTheme,
-        colorTheme: nextTheme === 'light' ? 'monochrome' : prev.colorTheme,
+        colorTheme: keepColorTheme,
       };
     });
   }, []);
@@ -710,14 +719,28 @@ export default function App() {
             )}
           </motion.button>
 
-          {/* CENTER: Exact Horizontal Centered Monochrome Branding */}
+          {/* CENTER: Exact Horizontal Centered Dot Matrix Brand inside Transparent Glass Pill */}
           <button
             type="button"
             onClick={() => handleSelectTab('home')}
             aria-label="VYC VERSA Home"
-            className="absolute left-1/2 -translate-x-1/2 font-display text-[15px] sm:text-base font-extrabold uppercase tracking-[0.2em] sm:tracking-[0.24em] text-black dark:text-white whitespace-nowrap select-none focus-visible:outline-none"
+            style={{
+              backgroundColor: 'var(--vyc-glass-bg)',
+              borderColor: 'var(--vyc-border-strong, var(--vyc-glass-border))',
+              boxShadow:
+                'inset 0 1px 0 rgba(255,255,255,0.22), 0 0 22px -8px var(--vyc-accent-glow, rgba(20,112,247,0.45))',
+            }}
+            className="vyc-dot-matrix vyc-bounce absolute left-1/2 -translate-x-1/2 px-4 sm:px-5 py-1.5 rounded-full border backdrop-blur-xl text-[14px] sm:text-[15px] font-bold uppercase tracking-[0.2em] sm:tracking-[0.24em] text-black dark:text-white whitespace-nowrap select-none focus-visible:outline-none inline-flex items-center gap-2"
           >
-            VYC VERSA
+            <span
+              aria-hidden="true"
+              className="w-1.5 h-1.5 rounded-full shrink-0"
+              style={{
+                backgroundColor: 'var(--vyc-accent-highlight, #1470F7)',
+                boxShadow: '0 0 8px var(--vyc-accent-glow, rgba(20,112,247,0.75))',
+              }}
+            />
+            <span>VYC VERSA</span>
           </button>
 
           {/* RIGHT: Glass Bubble Sliding Dark/Light Theme Toggle */}
@@ -919,16 +942,16 @@ export default function App() {
         onToggleFavorite={toggleFavorite}
       />
 
-      {/* Signature Floating Liquid-Glass Morphing Dock + Compact Search + Animated (+) */}
+      {/* Signature Floating Liquid-Glass Morphing Dock + Enlarged Search Circle Above Animated (+) */}
       <FloatingDock
         activeTab={activeTab}
         activeToolId={activeToolId}
         isDrawerOpen={isDrawerOpen}
         animationsEnabled={prefs.visualExperience.animationsEnabled}
-        searchQuery={searchQuery}
-        favoriteIds={favoriteIds}
-        onSearchQueryChange={setSearchQuery}
-        onSelectSearchTool={openTool}
+        onOpenSearch={() => {
+          setIsDrawerOpen(false);
+          setIsQuickSearchOpen(true);
+        }}
         onToggleDrawer={handleToggleDrawer}
         onSelectTab={(tab) => handleSelectTab(tab, 'tap')}
         onOpenTool={openToolById}

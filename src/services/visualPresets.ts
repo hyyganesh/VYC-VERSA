@@ -176,15 +176,19 @@ function computeNormalizedGlassParams(settings: VisualExperienceSettings) {
 export function applyGlobalVisualTheme(
   settings: VisualExperienceSettings,
   theme: 'dark' | 'light',
-  colorTheme: ColorThemeId = 'monochrome'
+  colorTheme: ColorThemeId = 'midnight-blue'
 ): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
   const { presetMeta, fillAlpha, effectiveBlur, backdropCss } =
     computeNormalizedGlassParams(settings);
-  const palette = COLOR_THEMES[colorTheme] ?? COLOR_THEMES.monochrome;
-  const isCustomColorTheme = palette.id !== 'monochrome';
-  const isDark = isCustomColorTheme ? true : theme === 'dark';
+  const palette = COLOR_THEMES[colorTheme] ?? COLOR_THEMES['midnight-blue'];
+  const isForcedDarkPalette =
+    palette.id === 'midnight-crimson' || palette.id === 'aurora-blue';
+  const isCustomDarkPalette =
+    isForcedDarkPalette || (palette.id === 'midnight-blue' && theme === 'dark');
+  const isMidnightLight = palette.id === 'midnight-blue' && theme === 'light';
+  const isDark = isCustomDarkPalette || theme === 'dark';
 
   root.setAttribute('data-color-theme', palette.id);
   root.setAttribute('data-visual-preset', settings.preset);
@@ -193,23 +197,27 @@ export function applyGlobalVisualTheme(
   // Higher-legibility fill for main app dock & surfaces while tracking transparency slider
   const dockAlpha = Number(Math.max(0.14, Math.min(0.92, fillAlpha + 0.14)).toFixed(2));
   const darkBase =
-    palette.id === 'midnight-crimson'
-      ? `rgba(26, 13, 19, ${dockAlpha})`
-      : palette.id === 'aurora-blue'
-        ? `rgba(23, 34, 49, ${dockAlpha})`
-        : settings.preset === 'soft'
-          ? `rgba(28, 28, 32, ${dockAlpha})`
-          : settings.preset === 'natural'
-            ? `rgba(22, 22, 24, ${dockAlpha})`
-            : `rgba(16, 16, 18, ${dockAlpha})`;
+    palette.id === 'midnight-blue'
+      ? `rgba(6, 12, 26, ${dockAlpha})`
+      : palette.id === 'midnight-crimson'
+        ? `rgba(26, 13, 19, ${dockAlpha})`
+        : palette.id === 'aurora-blue'
+          ? `rgba(23, 34, 49, ${dockAlpha})`
+          : settings.preset === 'soft'
+            ? `rgba(28, 28, 32, ${dockAlpha})`
+            : settings.preset === 'natural'
+              ? `rgba(22, 22, 24, ${dockAlpha})`
+              : `rgba(16, 16, 18, ${dockAlpha})`;
   const lightBase =
-    settings.preset === 'soft'
-      ? `rgba(250, 250, 252, ${dockAlpha})`
-      : settings.preset === 'natural'
-        ? `rgba(247, 246, 243, ${dockAlpha})`
-        : `rgba(244, 244, 244, ${dockAlpha})`;
+    palette.id === 'midnight-blue'
+      ? `rgba(244, 247, 253, ${dockAlpha})`
+      : settings.preset === 'soft'
+        ? `rgba(250, 250, 252, ${dockAlpha})`
+        : settings.preset === 'natural'
+          ? `rgba(247, 246, 243, ${dockAlpha})`
+          : `rgba(244, 244, 244, ${dockAlpha})`;
 
-  if (isCustomColorTheme) {
+  if (isCustomDarkPalette) {
     root.style.setProperty('--vyc-bg', palette.mainBg);
     root.style.setProperty('--vyc-bg-secondary', palette.secondaryBg);
     root.style.setProperty('--vyc-bg-gradient', palette.primaryGradient);
@@ -218,7 +226,7 @@ export function applyGlobalVisualTheme(
     root.style.setProperty('--vyc-card-bg', palette.cardBg);
     root.style.setProperty('--vyc-card-gradient', palette.elevatedCardGradient);
     root.style.setProperty('--vyc-surface', palette.cardBg);
-    root.style.setProperty('--vyc-surface-elevated', palette.secondaryBg);
+    root.style.setProperty('--vyc-surface-elevated', palette.surfaceInset);
     root.style.setProperty('--vyc-input-bg', palette.inputBg);
     root.style.setProperty('--vyc-ink', palette.textPrimary);
     root.style.setProperty('--vyc-ink-muted', palette.textSecondary);
@@ -229,6 +237,35 @@ export function applyGlobalVisualTheme(
     root.style.setProperty('--vyc-accent-highlight', palette.accentHighlight);
     root.style.setProperty('--vyc-accent-text', palette.accentText);
     root.style.setProperty('--vyc-accent-glow', palette.accentGlow);
+  } else if (isMidnightLight) {
+    root.style.setProperty('--vyc-bg', '#F7F9FC');
+    root.style.setProperty('--vyc-bg-secondary', '#EDF2FA');
+    root.style.setProperty(
+      '--vyc-bg-gradient',
+      'radial-gradient(120% 50% at 50% -6%, rgba(20, 112, 247, 0.08) 0%, rgba(237, 242, 250, 0.7) 48%, #F7F9FC 100%)'
+    );
+    root.style.setProperty('--vyc-header-bg', 'rgba(247, 249, 252, 0.88)');
+    root.style.setProperty(
+      '--vyc-header-radial',
+      'radial-gradient(85% 130% at 50% 0%, rgba(20, 112, 247, 0.09) 0%, transparent 100%)'
+    );
+    root.style.setProperty('--vyc-card-bg', '#FFFFFF');
+    root.style.setProperty(
+      '--vyc-card-gradient',
+      'linear-gradient(155deg, #FFFFFF 0%, #EDF2FA 100%)'
+    );
+    root.style.setProperty('--vyc-surface', '#EDF2FA');
+    root.style.setProperty('--vyc-surface-elevated', '#E2EAF6');
+    root.style.setProperty('--vyc-input-bg', '#FFFFFF');
+    root.style.setProperty('--vyc-ink', '#060C1A');
+    root.style.setProperty('--vyc-ink-muted', '#48587A');
+    root.style.setProperty('--vyc-border', 'rgba(27, 44, 86, 0.14)');
+    root.style.setProperty('--vyc-border-strong', 'rgba(20, 112, 247, 0.38)');
+    root.style.setProperty('--vyc-accent', '#1470F7');
+    root.style.setProperty('--vyc-accent-secondary', '#1B2C56');
+    root.style.setProperty('--vyc-accent-highlight', '#1470F7');
+    root.style.setProperty('--vyc-accent-text', '#FFFFFF');
+    root.style.setProperty('--vyc-accent-glow', 'rgba(20, 112, 247, 0.24)');
   } else {
     root.style.removeProperty('--vyc-bg');
     root.style.removeProperty('--vyc-bg-secondary');
@@ -260,11 +297,15 @@ export function applyGlobalVisualTheme(
 
   root.style.setProperty(
     '--vyc-glass-border',
-    isCustomColorTheme
-      ? palette.border
-      : isDark
-        ? `rgba(255, 255, 255, ${presetMeta.darkBorderAlpha})`
-        : `rgba(0, 0, 0, ${presetMeta.lightBorderAlpha})`
+    palette.id === 'midnight-blue'
+      ? isDark
+        ? 'rgba(20, 112, 247, 0.28)'
+        : 'rgba(20, 112, 247, 0.22)'
+      : isCustomDarkPalette
+        ? palette.border
+        : isDark
+          ? `rgba(255, 255, 255, ${presetMeta.darkBorderAlpha})`
+          : `rgba(0, 0, 0, ${presetMeta.lightBorderAlpha})`
   );
   root.style.setProperty(
     '--vyc-glass-highlight',
@@ -287,11 +328,13 @@ export function applyGlobalVisualTheme(
           : 0.055;
   root.style.setProperty(
     '--vyc-glass-tile',
-    isCustomColorTheme
+    isCustomDarkPalette
       ? palette.tileBg
-      : isDark
-        ? `rgba(255, 255, 255, ${tileAlpha})`
-        : `rgba(0, 0, 0, ${tileAlpha})`
+      : isMidnightLight
+        ? 'rgba(20, 112, 247, 0.08)'
+        : isDark
+          ? `rgba(255, 255, 255, ${tileAlpha})`
+          : `rgba(0, 0, 0, ${tileAlpha})`
   );
 
   root.style.setProperty(
@@ -315,23 +358,27 @@ export function applyGlobalVisualTheme(
   );
   root.style.setProperty(
     '--vyc-dock-active-bg',
-    palette.id === 'midnight-crimson'
-      ? 'rgba(232, 61, 89, 0.24)'
-      : palette.id === 'aurora-blue'
-        ? 'rgba(57, 127, 255, 0.26)'
-        : isDark
-          ? presetMeta.darkActiveBg
-          : presetMeta.lightActiveBg
+    palette.id === 'midnight-blue'
+      ? 'rgba(20, 112, 247, 0.24)'
+      : palette.id === 'midnight-crimson'
+        ? 'rgba(232, 61, 89, 0.24)'
+        : palette.id === 'aurora-blue'
+          ? 'rgba(57, 127, 255, 0.26)'
+          : isDark
+            ? presetMeta.darkActiveBg
+            : presetMeta.lightActiveBg
   );
   root.style.setProperty(
     '--vyc-dock-active-shadow',
-    palette.id === 'midnight-crimson'
-      ? 'inset 0 1px 0 rgba(232, 61, 89, 0.45), 0 0 14px rgba(232, 61, 89, 0.22)'
-      : palette.id === 'aurora-blue'
-        ? 'inset 0 1px 0 rgba(88, 165, 255, 0.5), 0 0 14px rgba(57, 127, 255, 0.24)'
-        : isDark
-          ? presetMeta.darkActiveShadow
-          : presetMeta.lightActiveShadow
+    palette.id === 'midnight-blue'
+      ? 'inset 0 1px 0 rgba(20, 112, 247, 0.55), 0 0 16px rgba(20, 112, 247, 0.32)'
+      : palette.id === 'midnight-crimson'
+        ? 'inset 0 1px 0 rgba(232, 61, 89, 0.45), 0 0 14px rgba(232, 61, 89, 0.22)'
+        : palette.id === 'aurora-blue'
+          ? 'inset 0 1px 0 rgba(88, 165, 255, 0.5), 0 0 14px rgba(57, 127, 255, 0.24)'
+          : isDark
+            ? presetMeta.darkActiveShadow
+            : presetMeta.lightActiveShadow
   );
   root.style.setProperty(
     '--vyc-card-shadow',

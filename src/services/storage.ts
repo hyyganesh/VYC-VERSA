@@ -41,8 +41,8 @@ export const DEFAULT_VISUAL_EXPERIENCE: VisualExperienceSettings = {
 
 const DEFAULT_PREFS: UserPreferences = {
   theme: 'dark',
-  colorTheme: 'monochrome',
-  fontFamily: 'modern',
+  colorTheme: 'midnight-blue',
+  fontFamily: 'dot-matrix',
   haptics: true,
   saveHistory: true,
   compactCards: false,
@@ -116,10 +116,12 @@ export const storageService = {
     const colorTheme = isValidColorTheme(saved.colorTheme)
       ? saved.colorTheme
       : DEFAULT_PREFS.colorTheme;
+    const fontFamily = saved.fontFamily || DEFAULT_PREFS.fontFamily;
     return {
       ...DEFAULT_PREFS,
       ...saved,
       colorTheme,
+      fontFamily,
       visualExperience: {
         ...DEFAULT_VISUAL_EXPERIENCE,
         ...(saved.visualExperience || {}),

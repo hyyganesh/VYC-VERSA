@@ -30,13 +30,14 @@
       content="Pure monochrome all-in-one toolbox featuring 130 working utilities across 13 categories with offline-first processing."
     />
     <meta name="twitter:image" content="https://royals123pk.github.io/VYC-VERSA/og-image.png" />
-    <meta name="theme-color" content="#000000" />
+    <meta name="theme-color" content="#030304" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Vyc Versa" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
+    <link rel="preload" as="font" type="font/ttf" href="/fonts/VycDotMatrix.ttf" crossorigin />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -46,27 +47,27 @@
     <script>
       (function () {
         try {
-          var colorTheme = localStorage.getItem('vyc_versa_color_theme') || 'monochrome';
+          var colorTheme = localStorage.getItem('vyc_versa_color_theme') || 'midnight-blue';
+          var savedTheme = localStorage.getItem('vyc_versa_theme') || 'dark';
           if (colorTheme === 'midnight-crimson' || colorTheme === 'aurora-blue') {
             document.documentElement.setAttribute('data-color-theme', colorTheme);
             document.documentElement.classList.add('dark');
             var metaColor = document.querySelector('meta[name="theme-color"]');
             if (metaColor) metaColor.setAttribute('content', colorTheme === 'midnight-crimson' ? '#08090B' : '#101827');
           } else {
-            document.documentElement.setAttribute('data-color-theme', 'monochrome');
-            var saved = localStorage.getItem('vyc_versa_theme');
-            if (saved === 'light') {
+            document.documentElement.setAttribute('data-color-theme', colorTheme === 'monochrome' ? 'monochrome' : 'midnight-blue');
+            if (savedTheme === 'light') {
               document.documentElement.classList.remove('dark');
               var meta = document.querySelector('meta[name="theme-color"]');
-              if (meta) meta.setAttribute('content', '#FFFFFF');
+              if (meta) meta.setAttribute('content', colorTheme === 'monochrome' ? '#FFFFFF' : '#F7F9FC');
             } else {
               document.documentElement.classList.add('dark');
+              var metaDark = document.querySelector('meta[name="theme-color"]');
+              if (metaDark) metaDark.setAttribute('content', colorTheme === 'monochrome' ? '#000000' : '#030304');
             }
           }
-          var font = localStorage.getItem('vyc_versa_font');
-          if (font) {
-            document.documentElement.setAttribute('data-font', font);
-          }
+          var font = localStorage.getItem('vyc_versa_font') || 'dot-matrix';
+          document.documentElement.setAttribute('data-font', font);
           var rawPrefs = localStorage.getItem('vyc_versa_prefs');
           if (rawPrefs) {
             var parsed = JSON.parse(rawPrefs);

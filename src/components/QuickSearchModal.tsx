@@ -73,7 +73,7 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
             role="dialog"
             aria-modal="true"
             aria-label="Quick tool search"
-            className="w-full max-w-lg rounded-3xl bg-white dark:bg-[#0D0D0D] border border-black/15 dark:border-white/18 shadow-2xl overflow-hidden"
+            className="vyc-glass-card w-full max-w-lg rounded-3xl bg-white dark:bg-[#0D0D0D] border border-black/15 dark:border-white/18 shadow-2xl overflow-hidden"
           >
             <div className="p-3.5 border-b border-black/10 dark:border-white/10 flex items-center gap-2.5">
               <Search className="w-4 h-4 text-neutral-500 shrink-0 ml-1" />
@@ -83,7 +83,7 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search 130 tools..."
-                className="flex-1 bg-transparent text-sm text-black dark:text-white placeholder:text-neutral-500 focus:outline-none min-h-[38px]"
+                className="flex-1 bg-transparent !bg-transparent border-0 text-sm text-black dark:text-white placeholder:text-neutral-500 focus:outline-none min-h-[38px]"
               />
               <button
                 type="button"

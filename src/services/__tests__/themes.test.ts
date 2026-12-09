@@ -29,12 +29,21 @@ function installMockLocalStorage() {
 function runThemeTests() {
   const store = installMockLocalStorage();
 
-  // Default theme is Original Monochrome
+  // Default theme is Midnight Electric (Midnight Black + Electric Blue) and Dot Matrix font
   const initial = storageService.getPreferences();
-  assert.equal(initial.colorTheme, 'monochrome');
-  assert.equal(COLOR_THEME_LIST.length, 3);
+  assert.equal(initial.colorTheme, 'midnight-blue');
+  assert.equal(initial.fontFamily, 'dot-matrix');
+  assert.equal(COLOR_THEME_LIST.length, 4);
 
   // Palette design token verification
+  assert.equal(COLOR_THEMES['midnight-blue'].mainBg, '#030304');
+  assert.equal(COLOR_THEMES['midnight-blue'].cardBg, '#060C1A');
+  assert.equal(COLOR_THEMES['midnight-blue'].surfaceInset, '#0B1631');
+  assert.equal(COLOR_THEMES['midnight-blue'].accentPrimary, '#1470F7');
+  assert.equal(COLOR_THEMES['midnight-blue'].accentSecondary, '#1B2C56');
+  assert.equal(COLOR_THEMES['midnight-blue'].textSecondary, '#48587A');
+  assert.equal(COLOR_THEMES['midnight-blue'].textPrimary, '#FFFFFF');
+  assert.equal(COLOR_THEMES['midnight-blue'].border, '#1F1E23');
   assert.equal(COLOR_THEMES['midnight-crimson'].mainBg, '#08090B');
   assert.equal(COLOR_THEMES['midnight-crimson'].accentPrimary, '#E83D59');
   assert.equal(COLOR_THEMES['aurora-blue'].mainBg, '#101827');
@@ -42,14 +51,15 @@ function runThemeTests() {
   assert.equal(COLOR_THEMES['aurora-blue'].accentSecondary, '#7555B8');
 
   // Theme validator
+  assert.equal(isValidColorTheme('midnight-blue'), true);
   assert.equal(isValidColorTheme('monochrome'), true);
   assert.equal(isValidColorTheme('midnight-crimson'), true);
   assert.equal(isValidColorTheme('aurora-blue'), true);
   assert.equal(isValidColorTheme('neon-pink'), false);
 
-  // Invalid persisted value falls back safely to monochrome
+  // Invalid persisted value falls back safely to midnight-blue
   store.set('vyc_versa_prefs', JSON.stringify({ theme: 'dark', colorTheme: 'invalid' }));
-  assert.equal(storageService.getPreferences().colorTheme, 'monochrome');
+  assert.equal(storageService.getPreferences().colorTheme, 'midnight-blue');
 
   // Persistent save & restore
   storageService.setPreferences({

@@ -37,6 +37,12 @@ const FONT_OPTIONS: Array<{
   previewFamily: string;
 }> = [
   {
+    id: 'dot-matrix',
+    name: 'Dot Matrix',
+    subtitle: 'Bundled Offline Digital Matrix (Default)',
+    previewFamily: '"VycDotMatrix", sans-serif',
+  },
+  {
     id: 'modern',
     name: 'Modern Sans',
     subtitle: 'Plus Jakarta Sans & DM Sans',

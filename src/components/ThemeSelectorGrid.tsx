@@ -29,7 +29,7 @@ export const ThemeSelectorGrid: React.FC<ThemeSelectorGridProps> = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {COLOR_THEME_LIST.map((theme) => {
           const isSelected = selectedTheme === theme.id;
           return (

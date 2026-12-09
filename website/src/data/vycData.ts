@@ -1,23 +1,23 @@
-export const APP_VERSION = '2.2.11';
+export const APP_VERSION = '2.2.12';
 
 export const APP_DIRECT_APK_URL = './Vyc-Versa-latest.apk';
 export const APP_APK_FILENAME = 'Vyc-Versa-latest.apk';
 
 export const APP_DOWNLOAD_URL =
-  'https://github.com/royals123pk/VYC-VERSA/releases/download/v2.2.11/Vyc-Versa-latest.apk';
+  'https://github.com/royals123pk/VYC-VERSA/releases/download/v2.2.12/Vyc-Versa-latest.apk';
 
 export const APP_CHECKSUM_URL = './Vyc-Versa-latest.apk.sha256';
 
 export const APP_RELEASES_URL =
-  'https://github.com/royals123pk/VYC-VERSA/releases/tag/v2.2.11';
+  'https://github.com/royals123pk/VYC-VERSA/releases/tag/v2.2.12';
 
 export const APP_APK_SHA256 =
-  '96a51cfbdc1a1a61663425f0b2504c7bdb0a4f4b46b8a0fce985d256e1e25d90';
+  'd6457ec512760a2673673912ecaeb8f02d797a8c6e8d012cb30c5fb435c54f18';
 
 export const APP_CERT_SHA256 =
   '72791a228ef5f380f5cbacb2ae37eed472e4558cb97ca893fc0846efc8493b92';
 
-export const APP_APK_SIZE_LABEL = '3.63 MB';
+export const APP_APK_SIZE_LABEL = '3.65 MB';
 
 export const GITHUB_REPO_URL = 'https://github.com/royals123pk/VYC-VERSA';
 

@@ -30,6 +30,36 @@ export interface ColorThemeTokens {
 }
 
 export const COLOR_THEMES: Record<ColorThemeId, ColorThemeTokens> = {
+  'midnight-blue': {
+    id: 'midnight-blue',
+    name: 'Midnight Electric',
+    subtitle: 'Midnight Black & Electric Blue',
+    description: 'Pure black canvas with midnight navy glass surfaces and electric blue glow.',
+    isDarkPalette: true,
+    mainBg: '#030304',
+    secondaryBg: '#060C1A',
+    primaryGradient:
+      'radial-gradient(120% 52% at 50% -6%, rgba(20, 112, 247, 0.16) 0%, rgba(11, 22, 49, 0.42) 44%, rgba(3, 3, 4, 0) 76%), linear-gradient(180deg, #030304 0%, #060C1A 56%, #030304 100%)',
+    headerBg: 'rgba(6, 12, 26, 0.84)',
+    headerRadial:
+      'radial-gradient(85% 130% at 50% 0%, rgba(20, 112, 247, 0.22) 0%, rgba(11, 22, 49, 0.35) 55%, transparent 100%)',
+    cardBg: '#060C1A',
+    elevatedCardGradient: 'linear-gradient(155deg, #0B1631 0%, #060C1A 100%)',
+    surfaceInset: '#0B1631',
+    accentPrimary: '#1470F7',
+    accentSecondary: '#1B2C56',
+    accentHighlight: '#1470F7',
+    accentText: '#FFFFFF',
+    accentGlow: 'rgba(20, 112, 247, 0.38)',
+    textPrimary: '#FFFFFF',
+    textSecondary: '#48587A',
+    border: '#1F1E23',
+    borderStrong: 'rgba(20, 112, 247, 0.48)',
+    inputBg: '#0B1631',
+    navBg: 'rgba(6, 12, 26, 0.84)',
+    tileBg: 'rgba(27, 44, 86, 0.56)',
+    previewSwatches: ['#030304', '#060C1A', '#0B1631', '#1470F7'],
+  },
   monochrome: {
     id: 'monochrome',
     name: 'Original Monochrome',
@@ -121,11 +151,17 @@ export const COLOR_THEMES: Record<ColorThemeId, ColorThemeTokens> = {
 };
 
 export const COLOR_THEME_LIST: ColorThemeTokens[] = [
+  COLOR_THEMES['midnight-blue'],
   COLOR_THEMES.monochrome,
   COLOR_THEMES['midnight-crimson'],
   COLOR_THEMES['aurora-blue'],
 ];
 
 export function isValidColorTheme(value: unknown): value is ColorThemeId {
-  return value === 'monochrome' || value === 'midnight-crimson' || value === 'aurora-blue';
+  return (
+    value === 'midnight-blue' ||
+    value === 'monochrome' ||
+    value === 'midnight-crimson' ||
+    value === 'aurora-blue'
+  );
 }
