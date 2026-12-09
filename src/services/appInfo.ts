@@ -1,7 +1,8 @@
 import { Capacitor } from '@capacitor/core';
 
-export const APP_VERSION = '2.2.16';
-export const APP_BUILD_CODE = 21;
+export const APP_VERSION = '2.2.17';
+export const APP_EDITION_NAME = 'Spider-Man Version';
+export const APP_BUILD_CODE = 22;
 export const SUPPORT_EMAIL = 'vycversa07@gmail.com';
 
 // Remote Netlify Functions base URL for native APK requests (no credentials stored client-side).

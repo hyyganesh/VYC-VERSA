@@ -49,10 +49,13 @@
     <script>
       (function () {
         try {
-          var colorTheme = localStorage.getItem('vyc_versa_color_theme') || 'iron-man';
+          var colorTheme = localStorage.getItem('vyc_versa_color_theme') || 'spider-man';
           var savedTheme = localStorage.getItem('vyc_versa_theme') || 'dark';
-          if (localStorage.getItem('vyc_versa_ironman_v2216') !== '1' && colorTheme === 'midnight-blue') {
-            colorTheme = 'iron-man';
+          if (
+            localStorage.getItem('vyc_versa_spiderman_v2217') !== '1' &&
+            (colorTheme === 'midnight-blue' || colorTheme === 'iron-man')
+          ) {
+            colorTheme = 'spider-man';
             savedTheme = 'dark';
           }
           if (colorTheme === 'midnight-crimson' || colorTheme === 'aurora-blue') {
@@ -62,7 +65,11 @@
             if (metaColor) metaColor.setAttribute('content', colorTheme === 'midnight-crimson' ? '#08090B' : '#101827');
           } else {
             var resolvedTheme =
-              colorTheme === 'monochrome' || colorTheme === 'midnight-blue' ? colorTheme : 'iron-man';
+              colorTheme === 'monochrome' ||
+              colorTheme === 'midnight-blue' ||
+              colorTheme === 'iron-man'
+                ? colorTheme
+                : 'spider-man';
             document.documentElement.setAttribute('data-color-theme', resolvedTheme);
             if (savedTheme === 'light') {
               document.documentElement.classList.remove('dark');
@@ -70,7 +77,7 @@
               if (meta) {
                 meta.setAttribute(
                   'content',
-                  resolvedTheme === 'monochrome' ? '#FFFFFF' : resolvedTheme === 'iron-man' ? '#F6F6F6' : '#F7F9FC'
+                  resolvedTheme === 'monochrome' ? '#FFFFFF' : '#F6F7FB'
                 );
               }
             } else {
@@ -79,7 +86,11 @@
               if (metaDark) {
                 metaDark.setAttribute(
                   'content',
-                  resolvedTheme === 'midnight-blue' ? '#030304' : '#000000'
+                  resolvedTheme === 'spider-man'
+                    ? '#04060D'
+                    : resolvedTheme === 'midnight-blue'
+                      ? '#030304'
+                      : '#000000'
                 );
               }
             }

@@ -13,7 +13,7 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { APP_VERSION, SUPPORT_EMAIL } from '../services/appInfo';
+import { APP_EDITION_NAME, APP_VERSION, SUPPORT_EMAIL } from '../services/appInfo';
 import { useSubBackHandler } from '../services/navigationStack';
 import { resizeImageFileToAvatarDataUrl, validateUsername } from '../services/profileUtils';
 import { UserProfile } from '../types/tool';
@@ -510,7 +510,7 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({
                     <div>
                       <div className="text-sm font-medium">About VYC VERSA</div>
                       <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
-                        Version {APP_VERSION} · 130+ utility tools
+                        v{APP_VERSION} · {APP_EDITION_NAME} · 130+ utility tools
                       </div>
                     </div>
                   </div>
@@ -524,7 +524,7 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({
                 {showAbout && (
                   <div className="mx-1.5 rounded-2xl border border-black/10 dark:border-white/12 bg-black/[0.03] dark:bg-white/[0.04] p-3.5 text-xs space-y-1.5 text-neutral-600 dark:text-neutral-300">
                     <div className="font-semibold text-black dark:text-white">
-                      VYC VERSA v{APP_VERSION}
+                      VYC VERSA v{APP_VERSION} ({APP_EDITION_NAME})
                     </div>
                     <p className="leading-relaxed">
                       All-in-one monochrome utility workspace with 130+ offline & online tools engineered for speed and privacy.

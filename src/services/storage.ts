@@ -32,6 +32,8 @@ const KEYS = {
   USER_PROFILE: 'vyc_versa_user_profile',
   COLOR_THEME: 'vyc_versa_color_theme',
   IRON_MAN_MIGRATED: 'vyc_versa_ironman_v2216',
+  SPIDER_MAN_MIGRATED: 'vyc_versa_spiderman_v2217',
+  CUSTOM_WALLPAPER: 'vyc_versa_custom_wallpaper',
 } as const;
 
 export const DEFAULT_VISUAL_EXPERIENCE: VisualExperienceSettings = {
@@ -44,7 +46,8 @@ export const DEFAULT_VISUAL_EXPERIENCE: VisualExperienceSettings = {
 
 const DEFAULT_PREFS: UserPreferences = {
   theme: 'dark',
-  colorTheme: 'iron-man',
+  colorTheme: 'spider-man',
+  customWallpaperDim: 38,
   fontFamily: 'modern',
   dotMatrixEnabled: false,
   dotMatrixScale: 105,
@@ -126,17 +129,20 @@ export const storageService = {
       : DEFAULT_PREFS.colorTheme;
     let theme = saved.theme === 'light' || saved.theme === 'dark' ? saved.theme : DEFAULT_PREFS.theme;
     try {
-      const hasUpgraded = localStorage.getItem(KEYS.IRON_MAN_MIGRATED) === '1';
-      if (!hasUpgraded) {
-        if (!saved.colorTheme || saved.colorTheme === 'midnight-blue') {
-          colorTheme = 'iron-man';
+      const hasSpiderMig = localStorage.getItem(KEYS.SPIDER_MAN_MIGRATED) === '1';
+      if (!hasSpiderMig) {
+        if (!saved.colorTheme || saved.colorTheme === 'midnight-blue' || saved.colorTheme === 'iron-man') {
+          colorTheme = 'spider-man';
           theme = 'dark';
         }
         localStorage.setItem(KEYS.IRON_MAN_MIGRATED, '1');
+        localStorage.setItem(KEYS.SPIDER_MAN_MIGRATED, '1');
       }
     } catch {
       // ignore
     }
+    const rawDim = typeof saved.customWallpaperDim === 'number' ? saved.customWallpaperDim : 38;
+    const customWallpaperDim = Math.max(0, Math.min(80, Math.round(rawDim)));
     const rawScale = typeof saved.dotMatrixScale === 'number' ? saved.dotMatrixScale : 105;
     const dotMatrixScale = Math.max(85, Math.min(135, Math.round(rawScale)));
     const validFonts: readonly string[] = ['modern', 'dot-matrix', 'cursive', 'system', 'geometric', 'editorial', 'mono'];
@@ -152,6 +158,7 @@ export const storageService = {
       ...saved,
       theme,
       colorTheme,
+      customWallpaperDim,
       dotMatrixEnabled,
       dotMatrixScale,
       fontFamily,
@@ -217,6 +224,26 @@ export const storageService = {
       // ignore
     }
     return empty;
+  },
+
+  getCustomWallpaper: (): string | null => {
+    try {
+      const raw = localStorage.getItem(KEYS.CUSTOM_WALLPAPER);
+      return raw && raw.startsWith('data:image/') ? raw : null;
+    } catch {
+      return null;
+    }
+  },
+  setCustomWallpaper: (dataUrl: string | null): void => {
+    try {
+      if (dataUrl && dataUrl.startsWith('data:image/')) {
+        localStorage.setItem(KEYS.CUSTOM_WALLPAPER, dataUrl);
+      } else {
+        localStorage.removeItem(KEYS.CUSTOM_WALLPAPER);
+      }
+    } catch {
+      // Storage quota exceeded or unavailable
+    }
   },
 
   exportAllData: (): string => {

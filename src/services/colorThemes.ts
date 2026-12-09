@@ -30,6 +30,36 @@ export interface ColorThemeTokens {
 }
 
 export const COLOR_THEMES: Record<ColorThemeId, ColorThemeTokens> = {
+  'spider-man': {
+    id: 'spider-man',
+    name: 'Spider-Man Version',
+    subtitle: 'Spider-Web Crimson, Suit Blue & Venom Black',
+    description: 'Venom black glass surfaces woven with delicate spider webs, Spider Red (#E11D48), and Cobalt Blue.',
+    isDarkPalette: true,
+    mainBg: '#04060D',
+    secondaryBg: '#090D1C',
+    primaryGradient:
+      'radial-gradient(110% 50% at 15% 0%, rgba(225, 29, 72, 0.22) 0%, transparent 58%), radial-gradient(110% 50% at 88% 100%, rgba(37, 99, 235, 0.22) 0%, transparent 58%), linear-gradient(180deg, #04060D 0%, #090D1C 52%, #04060D 100%)',
+    headerBg: 'rgba(4, 6, 13, 0.72)',
+    headerRadial:
+      'radial-gradient(85% 130% at 50% 0%, rgba(225, 29, 72, 0.22) 0%, rgba(37, 99, 235, 0.14) 55%, transparent 100%)',
+    cardBg: 'rgba(6, 9, 20, 0.68)',
+    elevatedCardGradient: 'linear-gradient(155deg, rgba(225, 29, 72, 0.22) 0%, rgba(10, 16, 36, 0.86) 55%, rgba(37, 99, 235, 0.18) 100%)',
+    surfaceInset: 'rgba(11, 16, 34, 0.76)',
+    accentPrimary: '#E11D48',
+    accentSecondary: '#2563EB',
+    accentHighlight: '#FF3B66',
+    accentText: '#FFFFFF',
+    accentGlow: 'rgba(225, 29, 72, 0.45)',
+    textPrimary: '#FFFFFF',
+    textSecondary: '#CBD5E1',
+    border: 'rgba(225, 29, 72, 0.30)',
+    borderStrong: 'rgba(37, 99, 235, 0.60)',
+    inputBg: 'rgba(5, 8, 18, 0.78)',
+    navBg: 'rgba(5, 8, 18, 0.78)',
+    tileBg: 'rgba(225, 29, 72, 0.16)',
+    previewSwatches: ['#04060D', '#E11D48', '#2563EB', '#FFFFFF'],
+  },
   'iron-man': {
     id: 'iron-man',
     name: 'Iron Man Red & Black',
@@ -180,6 +210,7 @@ export const COLOR_THEMES: Record<ColorThemeId, ColorThemeTokens> = {
 };
 
 export const COLOR_THEME_LIST: ColorThemeTokens[] = [
+  COLOR_THEMES['spider-man'],
   COLOR_THEMES['iron-man'],
   COLOR_THEMES['midnight-blue'],
   COLOR_THEMES.monochrome,
@@ -189,6 +220,7 @@ export const COLOR_THEME_LIST: ColorThemeTokens[] = [
 
 export function isValidColorTheme(value: unknown): value is ColorThemeId {
   return (
+    value === 'spider-man' ||
     value === 'iron-man' ||
     value === 'midnight-blue' ||
     value === 'monochrome' ||

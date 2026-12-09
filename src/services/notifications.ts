@@ -7,6 +7,12 @@ import {
   NotificationTapPayload,
 } from './nativeNotifications';
 import type { ToolResultSummary } from './navigationStack';
+import {
+  DEFAULT_NOTIFICATION_SOUND,
+  isValidNotificationSound,
+  NotificationSoundId,
+  playNotificationSound,
+} from './soundEffects';
 
 export type ToolLifecycleEvent =
   | { type: 'processing_start'; runId: number; toolId: string; title: string; message: string }
@@ -47,6 +53,7 @@ export interface TaskStatusRecord {
 export interface NotificationPreferences {
   outsideAppEnabled: boolean;
   dailyReminderEnabled: boolean;
+  soundId?: NotificationSoundId;
 }
 
 export interface NotificationCenterState extends NotificationSystemStatus {
@@ -97,8 +104,12 @@ let recentFeed: AppNotification[] = loadJson<AppNotification[]>(FEED_STORAGE_KEY
 let notifPrefs: NotificationPreferences = {
   outsideAppEnabled: true,
   dailyReminderEnabled: false,
+  soundId: DEFAULT_NOTIFICATION_SOUND,
   ...loadJson<Partial<NotificationPreferences>>(PREFS_STORAGE_KEY, {}),
 };
+if (!isValidNotificationSound(notifPrefs.soundId)) {
+  notifPrefs.soundId = DEFAULT_NOTIFICATION_SOUND;
+}
 let taskRecords: TaskStatusRecord[] = loadJson<TaskStatusRecord[]>(TASKS_STORAGE_KEY, []).slice(0, MAX_TASK_RECORDS);
 const dedupRegistry = new Set<string>(loadJson<string[]>(DEDUP_STORAGE_KEY, []));
 
@@ -311,7 +322,10 @@ export async function requestSystemNotificationPermission(): Promise<boolean> {
 }
 
 export function setNotificationPreferences(partial: Partial<NotificationPreferences>): void {
-  notifPrefs = { ...notifPrefs, ...partial };
+  const nextSound = isValidNotificationSound(partial.soundId)
+    ? partial.soundId
+    : notifPrefs.soundId || DEFAULT_NOTIFICATION_SOUND;
+  notifPrefs = { ...notifPrefs, ...partial, soundId: nextSound };
   saveJson(PREFS_STORAGE_KEY, notifPrefs);
 
   if (typeof partial.dailyReminderEnabled === 'boolean') {
@@ -450,6 +464,7 @@ export function notify(input: Omit<AppNotification, 'id' | 'createdAt'>): AppNot
   recentFeed = [item, ...recentFeed].slice(0, MAX_FEED_ITEMS);
   emitFeed();
   listeners.forEach((fn) => fn(item));
+  playNotificationSound(notifPrefs.soundId || DEFAULT_NOTIFICATION_SOUND);
 
   const userOutsideApp =
     !isAppActive || (typeof document !== 'undefined' && document.visibilityState !== 'visible');

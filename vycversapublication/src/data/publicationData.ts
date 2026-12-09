@@ -21,6 +21,18 @@ export const APK_SHA256 =
 export const CERT_SHA256 =
   '72791a228ef5f380f5cbacb2ae37eed472e4558cb97ca893fc0846efc8493b92';
 
+export const SPIDERMAN_VERSION = '2.2.17';
+export const SPIDERMAN_SIZE_LABEL = '4.06 MB';
+export const SPIDERMAN_APK_FILE_NAME = 'Vyc-Versa-SpiderMan-Edition.apk';
+export const SPIDERMAN_DIRECT_URL = './Vyc-Versa-SpiderMan-Edition.apk';
+export const SPIDERMAN_DOWNLOAD_URL =
+  'https://github.com/royals123pk/VYC-VERSA/releases/download/v2.2.17-spiderman/Vyc-Versa-SpiderMan-Edition.apk';
+export const SPIDERMAN_CHECKSUM_URL = './Vyc-Versa-SpiderMan-Edition.apk.sha256';
+export const SPIDERMAN_RELEASES_URL =
+  'https://github.com/royals123pk/VYC-VERSA/releases/tag/v2.2.17-spiderman';
+export const SPIDERMAN_APK_SHA256 =
+  '690f1b34083d1b603f94df382da7bceaab8c3e5501f2cc1d3db5f53eddff8f97';
+
 export const IRONMAN_VERSION = '2.2.16';
 export const IRONMAN_SIZE_LABEL = '3.83 MB';
 export const IRONMAN_APK_FILE_NAME = 'Vyc-Versa-IronMan-Edition.apk';
@@ -68,10 +80,10 @@ export const LANDING_FEATURES: FeatureCardItem[] = [
   },
   {
     id: 'image-lab',
-    tag: 'Media Lab',
-    title: 'Precision Image Lab',
+    tag: 'Wallpaper & Media',
+    title: 'Custom Wallpaper & Image Lab',
     description:
-      'Resize pixel dimensions, compress to WebP/JPEG, crop, watermark, strip backgrounds, sample color palettes, and export photos to PDF.',
+      'Upload your own background photo with adjustable dim overlay, Spider-Man Webs & Iron Man themes, plus resize, crop & Photos-to-PDF tools.',
     icon: 'image',
   },
   {
@@ -92,18 +104,18 @@ export const LANDING_FEATURES: FeatureCardItem[] = [
   },
   {
     id: 'android-alerts',
-    tag: 'Native Service',
-    title: 'Live Android Notifications',
+    tag: 'Audio & Alerts',
+    title: 'Native Alerts & Custom Sounds',
     description:
-      'Background countdown and Pomodoro timers continue ticking in the Android notification panel with Pause, Resume, and completion alerts.',
+      'Background countdown and Pomodoro timers with selectable alert chimes including Web Shooter Pulse, Cyber Ping, and Soft Bell.',
     icon: 'bell',
   },
   {
     id: 'local-privacy',
-    tag: 'Zero Ads',
-    title: 'Encrypted Vault & Privacy',
+    tag: 'Hardened Security',
+    title: 'AES-256 Vault & Zero Trackers',
     description:
-      'Zero ad networks, zero analytics trackers, and strict HTTPS-only transport. Your files and notes stay stored directly on your device.',
+      'APK v2/v3 signed, R8-shrunk, allowBackup=false, HTTPS-only transport, local AES-256-GCM Privacy Vault, and zero ad SDKs.',
     icon: 'shield',
   },
 ];

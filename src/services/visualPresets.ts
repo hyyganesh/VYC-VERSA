@@ -176,18 +176,20 @@ function computeNormalizedGlassParams(settings: VisualExperienceSettings) {
 export function applyGlobalVisualTheme(
   settings: VisualExperienceSettings,
   theme: 'dark' | 'light',
-  colorTheme: ColorThemeId = 'iron-man'
+  colorTheme: ColorThemeId = 'spider-man'
 ): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
   const { presetMeta, fillAlpha, effectiveBlur, backdropCss } =
     computeNormalizedGlassParams(settings);
-  const palette = COLOR_THEMES[colorTheme] ?? COLOR_THEMES['iron-man'];
+  const palette = COLOR_THEMES[colorTheme] ?? COLOR_THEMES['spider-man'];
   const isForcedDarkPalette =
     palette.id === 'midnight-crimson' || palette.id === 'aurora-blue';
   const isCustomDarkPalette =
     isForcedDarkPalette ||
-    ((palette.id === 'iron-man' || palette.id === 'midnight-blue') && theme === 'dark');
+    ((palette.id === 'spider-man' || palette.id === 'iron-man' || palette.id === 'midnight-blue') &&
+      theme === 'dark');
+  const isSpiderManLight = palette.id === 'spider-man' && theme === 'light';
   const isIronManLight = palette.id === 'iron-man' && theme === 'light';
   const isMidnightLight = palette.id === 'midnight-blue' && theme === 'light';
   const isDark = isCustomDarkPalette || theme === 'dark';
@@ -199,29 +201,33 @@ export function applyGlobalVisualTheme(
   // Higher-legibility fill for main app dock & surfaces while tracking transparency slider
   const dockAlpha = Number(Math.max(0.14, Math.min(0.92, fillAlpha + 0.14)).toFixed(2));
   const darkBase =
-    palette.id === 'iron-man'
-      ? `rgba(0, 0, 0, ${Math.min(0.84, dockAlpha)})`
-      : palette.id === 'midnight-blue'
-        ? `rgba(6, 12, 26, ${dockAlpha})`
-        : palette.id === 'midnight-crimson'
-          ? `rgba(26, 13, 19, ${dockAlpha})`
-          : palette.id === 'aurora-blue'
-            ? `rgba(23, 34, 49, ${dockAlpha})`
-            : settings.preset === 'soft'
-              ? `rgba(28, 28, 32, ${dockAlpha})`
-              : settings.preset === 'natural'
-                ? `rgba(22, 22, 24, ${dockAlpha})`
-                : `rgba(16, 16, 18, ${dockAlpha})`;
+    palette.id === 'spider-man'
+      ? `rgba(6, 9, 20, ${Math.min(0.84, dockAlpha)})`
+      : palette.id === 'iron-man'
+        ? `rgba(0, 0, 0, ${Math.min(0.84, dockAlpha)})`
+        : palette.id === 'midnight-blue'
+          ? `rgba(6, 12, 26, ${dockAlpha})`
+          : palette.id === 'midnight-crimson'
+            ? `rgba(26, 13, 19, ${dockAlpha})`
+            : palette.id === 'aurora-blue'
+              ? `rgba(23, 34, 49, ${dockAlpha})`
+              : settings.preset === 'soft'
+                ? `rgba(28, 28, 32, ${dockAlpha})`
+                : settings.preset === 'natural'
+                  ? `rgba(22, 22, 24, ${dockAlpha})`
+                  : `rgba(16, 16, 18, ${dockAlpha})`;
   const lightBase =
-    palette.id === 'iron-man'
-      ? `rgba(255, 255, 255, ${Math.min(0.86, dockAlpha)})`
-      : palette.id === 'midnight-blue'
-        ? `rgba(244, 247, 253, ${dockAlpha})`
-        : settings.preset === 'soft'
-          ? `rgba(250, 250, 252, ${dockAlpha})`
-          : settings.preset === 'natural'
-            ? `rgba(247, 246, 243, ${dockAlpha})`
-            : `rgba(244, 244, 244, ${dockAlpha})`;
+    palette.id === 'spider-man'
+      ? `rgba(248, 250, 255, ${Math.min(0.86, dockAlpha)})`
+      : palette.id === 'iron-man'
+        ? `rgba(255, 255, 255, ${Math.min(0.86, dockAlpha)})`
+        : palette.id === 'midnight-blue'
+          ? `rgba(244, 247, 253, ${dockAlpha})`
+          : settings.preset === 'soft'
+            ? `rgba(250, 250, 252, ${dockAlpha})`
+            : settings.preset === 'natural'
+              ? `rgba(247, 246, 243, ${dockAlpha})`
+              : `rgba(244, 244, 244, ${dockAlpha})`;
 
   if (isCustomDarkPalette) {
     root.style.setProperty('--vyc-bg', palette.mainBg);
@@ -243,6 +249,35 @@ export function applyGlobalVisualTheme(
     root.style.setProperty('--vyc-accent-highlight', palette.accentHighlight);
     root.style.setProperty('--vyc-accent-text', palette.accentText);
     root.style.setProperty('--vyc-accent-glow', palette.accentGlow);
+  } else if (isSpiderManLight) {
+    root.style.setProperty('--vyc-bg', '#F6F7FB');
+    root.style.setProperty('--vyc-bg-secondary', '#EDF1FA');
+    root.style.setProperty(
+      '--vyc-bg-gradient',
+      'radial-gradient(110% 45% at 15% 0%, rgba(225, 29, 72, 0.08) 0%, transparent 55%), radial-gradient(110% 45% at 90% 100%, rgba(37, 99, 235, 0.09) 0%, transparent 55%), #F6F7FB'
+    );
+    root.style.setProperty('--vyc-header-bg', 'rgba(248, 250, 255, 0.84)');
+    root.style.setProperty(
+      '--vyc-header-radial',
+      'radial-gradient(85% 130% at 50% 0%, rgba(225, 29, 72, 0.09) 0%, rgba(37, 99, 235, 0.06) 60%, transparent 100%)'
+    );
+    root.style.setProperty('--vyc-card-bg', 'rgba(255, 255, 255, 0.84)');
+    root.style.setProperty(
+      '--vyc-card-gradient',
+      'linear-gradient(155deg, rgba(255, 255, 255, 0.94) 0%, rgba(240, 245, 255, 0.78) 100%)'
+    );
+    root.style.setProperty('--vyc-surface', 'rgba(255, 255, 255, 0.88)');
+    root.style.setProperty('--vyc-surface-elevated', 'rgba(241, 245, 255, 0.92)');
+    root.style.setProperty('--vyc-input-bg', 'rgba(255, 255, 255, 0.92)');
+    root.style.setProperty('--vyc-ink', '#090D1C');
+    root.style.setProperty('--vyc-ink-muted', '#475569');
+    root.style.setProperty('--vyc-border', 'rgba(225, 29, 72, 0.22)');
+    root.style.setProperty('--vyc-border-strong', 'rgba(37, 99, 235, 0.48)');
+    root.style.setProperty('--vyc-accent', '#E11D48');
+    root.style.setProperty('--vyc-accent-secondary', '#2563EB');
+    root.style.setProperty('--vyc-accent-highlight', '#E11D48');
+    root.style.setProperty('--vyc-accent-text', '#FFFFFF');
+    root.style.setProperty('--vyc-accent-glow', 'rgba(225, 29, 72, 0.25)');
   } else if (isIronManLight) {
     root.style.setProperty('--vyc-bg', '#F6F6F6');
     root.style.setProperty('--vyc-bg-secondary', '#ECECEC');
@@ -332,19 +367,23 @@ export function applyGlobalVisualTheme(
 
   root.style.setProperty(
     '--vyc-glass-border',
-    palette.id === 'iron-man'
+    palette.id === 'spider-man'
       ? isDark
-        ? 'rgba(248, 24, 29, 0.42)'
-        : 'rgba(248, 24, 29, 0.30)'
-      : palette.id === 'midnight-blue'
+        ? 'rgba(225, 29, 72, 0.42)'
+        : 'rgba(225, 29, 72, 0.28)'
+      : palette.id === 'iron-man'
         ? isDark
-          ? 'rgba(20, 112, 247, 0.28)'
-          : 'rgba(20, 112, 247, 0.22)'
-        : isCustomDarkPalette
-          ? palette.border
-          : isDark
-            ? `rgba(255, 255, 255, ${presetMeta.darkBorderAlpha})`
-            : `rgba(0, 0, 0, ${presetMeta.lightBorderAlpha})`
+          ? 'rgba(248, 24, 29, 0.42)'
+          : 'rgba(248, 24, 29, 0.30)'
+        : palette.id === 'midnight-blue'
+          ? isDark
+            ? 'rgba(20, 112, 247, 0.28)'
+            : 'rgba(20, 112, 247, 0.22)'
+          : isCustomDarkPalette
+            ? palette.border
+            : isDark
+              ? `rgba(255, 255, 255, ${presetMeta.darkBorderAlpha})`
+              : `rgba(0, 0, 0, ${presetMeta.lightBorderAlpha})`
   );
   root.style.setProperty(
     '--vyc-glass-highlight',
@@ -369,71 +408,83 @@ export function applyGlobalVisualTheme(
     '--vyc-glass-tile',
     isCustomDarkPalette
       ? palette.tileBg
-      : isIronManLight
-        ? 'rgba(248, 24, 29, 0.08)'
-        : isMidnightLight
-          ? 'rgba(20, 112, 247, 0.08)'
-          : isDark
-            ? `rgba(255, 255, 255, ${tileAlpha})`
-            : `rgba(0, 0, 0, ${tileAlpha})`
+      : isSpiderManLight
+        ? 'rgba(225, 29, 72, 0.08)'
+        : isIronManLight
+          ? 'rgba(248, 24, 29, 0.08)'
+          : isMidnightLight
+            ? 'rgba(20, 112, 247, 0.08)'
+            : isDark
+              ? `rgba(255, 255, 255, ${tileAlpha})`
+              : `rgba(0, 0, 0, ${tileAlpha})`
   );
 
   root.style.setProperty(
     '--vyc-glass-specular',
-    palette.id === 'iron-man' && isDark
-      ? 'linear-gradient(145deg, rgba(255, 255, 255, 0.14) 0%, rgba(248, 24, 29, 0.08) 46%, rgba(64, 0, 0, 0.22) 100%)'
-      : isDark
-        ? settings.preset === 'soft'
-          ? 'linear-gradient(145deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.05) 50%, rgba(255, 255, 255, 0.015) 100%)'
-          : 'linear-gradient(145deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 42%, rgba(255, 255, 255, 0.01) 100%)'
-        : settings.preset === 'soft'
-          ? 'linear-gradient(145deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.35) 55%, rgba(0, 0, 0, 0.02) 100%)'
-          : 'linear-gradient(145deg, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.25) 45%, rgba(0, 0, 0, 0.04) 100%)'
+    palette.id === 'spider-man' && isDark
+      ? 'linear-gradient(145deg, rgba(255, 255, 255, 0.14) 0%, rgba(225, 29, 72, 0.10) 48%, rgba(37, 99, 235, 0.14) 100%)'
+      : palette.id === 'iron-man' && isDark
+        ? 'linear-gradient(145deg, rgba(255, 255, 255, 0.14) 0%, rgba(248, 24, 29, 0.08) 46%, rgba(64, 0, 0, 0.22) 100%)'
+        : isDark
+          ? settings.preset === 'soft'
+            ? 'linear-gradient(145deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.05) 50%, rgba(255, 255, 255, 0.015) 100%)'
+            : 'linear-gradient(145deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 42%, rgba(255, 255, 255, 0.01) 100%)'
+          : settings.preset === 'soft'
+            ? 'linear-gradient(145deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.35) 55%, rgba(0, 0, 0, 0.02) 100%)'
+            : 'linear-gradient(145deg, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.25) 45%, rgba(0, 0, 0, 0.04) 100%)'
   );
 
   root.style.setProperty(
     '--vyc-glass-shadow',
-    palette.id === 'iron-man' && isDark
-      ? 'inset 0 1px 0 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 0 rgba(248, 24, 29, 0.24), 0 0 26px -12px rgba(248, 24, 29, 0.45), 0 20px 44px -14px rgba(0, 0, 0, 0.78)'
-      : isDark
-        ? presetMeta.darkDockShadow
-        : presetMeta.lightDockShadow
+    palette.id === 'spider-man' && isDark
+      ? 'inset 0 1px 0 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 0 rgba(37, 99, 235, 0.26), 0 0 26px -12px rgba(225, 29, 72, 0.45), 0 20px 44px -14px rgba(0, 0, 0, 0.78)'
+      : palette.id === 'iron-man' && isDark
+        ? 'inset 0 1px 0 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 0 rgba(248, 24, 29, 0.24), 0 0 26px -12px rgba(248, 24, 29, 0.45), 0 20px 44px -14px rgba(0, 0, 0, 0.78)'
+        : isDark
+          ? presetMeta.darkDockShadow
+          : presetMeta.lightDockShadow
   );
   root.style.setProperty(
     '--vyc-toggle-shadow',
-    palette.id === 'iron-man' && isDark
-      ? 'inset 0 1.5px 0 0 rgba(255, 255, 255, 0.24), inset 0 -1px 2px 0 rgba(248, 24, 29, 0.28), 0 0 20px -8px rgba(248, 24, 29, 0.48), 0 14px 32px -10px rgba(0, 0, 0, 0.75)'
-      : isDark
-        ? presetMeta.darkToggleShadow
-        : presetMeta.lightToggleShadow
+    palette.id === 'spider-man' && isDark
+      ? 'inset 0 1.5px 0 0 rgba(255, 255, 255, 0.24), inset 0 -1px 2px 0 rgba(37, 99, 235, 0.30), 0 0 20px -8px rgba(225, 29, 72, 0.48), 0 14px 32px -10px rgba(0, 0, 0, 0.75)'
+      : palette.id === 'iron-man' && isDark
+        ? 'inset 0 1.5px 0 0 rgba(255, 255, 255, 0.24), inset 0 -1px 2px 0 rgba(248, 24, 29, 0.28), 0 0 20px -8px rgba(248, 24, 29, 0.48), 0 14px 32px -10px rgba(0, 0, 0, 0.75)'
+        : isDark
+          ? presetMeta.darkToggleShadow
+          : presetMeta.lightToggleShadow
   );
   root.style.setProperty(
     '--vyc-dock-active-bg',
-    palette.id === 'iron-man'
-      ? 'rgba(248, 24, 29, 0.22)'
-      : palette.id === 'midnight-blue'
-        ? 'rgba(20, 112, 247, 0.24)'
-        : palette.id === 'midnight-crimson'
-          ? 'rgba(232, 61, 89, 0.24)'
-          : palette.id === 'aurora-blue'
-            ? 'rgba(57, 127, 255, 0.26)'
-            : isDark
-              ? presetMeta.darkActiveBg
-              : presetMeta.lightActiveBg
+    palette.id === 'spider-man'
+      ? 'rgba(225, 29, 72, 0.22)'
+      : palette.id === 'iron-man'
+        ? 'rgba(248, 24, 29, 0.22)'
+        : palette.id === 'midnight-blue'
+          ? 'rgba(20, 112, 247, 0.24)'
+          : palette.id === 'midnight-crimson'
+            ? 'rgba(232, 61, 89, 0.24)'
+            : palette.id === 'aurora-blue'
+              ? 'rgba(57, 127, 255, 0.26)'
+              : isDark
+                ? presetMeta.darkActiveBg
+                : presetMeta.lightActiveBg
   );
   root.style.setProperty(
     '--vyc-dock-active-shadow',
-    palette.id === 'iron-man'
-      ? 'inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 0 16px rgba(248, 24, 29, 0.42)'
-      : palette.id === 'midnight-blue'
-        ? 'inset 0 1px 0 rgba(20, 112, 247, 0.55), 0 0 16px rgba(20, 112, 247, 0.32)'
-        : palette.id === 'midnight-crimson'
-          ? 'inset 0 1px 0 rgba(232, 61, 89, 0.45), 0 0 14px rgba(232, 61, 89, 0.22)'
-          : palette.id === 'aurora-blue'
-            ? 'inset 0 1px 0 rgba(88, 165, 255, 0.5), 0 0 14px rgba(57, 127, 255, 0.24)'
-            : isDark
-              ? presetMeta.darkActiveShadow
-              : presetMeta.lightActiveShadow
+    palette.id === 'spider-man'
+      ? 'inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 0 16px rgba(225, 29, 72, 0.44)'
+      : palette.id === 'iron-man'
+        ? 'inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 0 16px rgba(248, 24, 29, 0.42)'
+        : palette.id === 'midnight-blue'
+          ? 'inset 0 1px 0 rgba(20, 112, 247, 0.55), 0 0 16px rgba(20, 112, 247, 0.32)'
+          : palette.id === 'midnight-crimson'
+            ? 'inset 0 1px 0 rgba(232, 61, 89, 0.45), 0 0 14px rgba(232, 61, 89, 0.22)'
+            : palette.id === 'aurora-blue'
+              ? 'inset 0 1px 0 rgba(88, 165, 255, 0.5), 0 0 14px rgba(57, 127, 255, 0.24)'
+              : isDark
+                ? presetMeta.darkActiveShadow
+                : presetMeta.lightActiveShadow
   );
   root.style.setProperty(
     '--vyc-card-shadow',

@@ -19,6 +19,19 @@ export const APP_CERT_SHA256 =
 
 export const APP_APK_SIZE_LABEL = '3.76 MB';
 
+export const SPIDERMAN_VERSION = '2.2.17';
+export const SPIDERMAN_TAG = 'v2.2.17-spiderman';
+export const SPIDERMAN_DIRECT_APK_URL = './Vyc-Versa-SpiderMan-Edition.apk';
+export const SPIDERMAN_APK_FILENAME = 'Vyc-Versa-SpiderMan-Edition.apk';
+export const SPIDERMAN_DOWNLOAD_URL =
+  'https://github.com/royals123pk/VYC-VERSA/releases/download/v2.2.17-spiderman/Vyc-Versa-SpiderMan-Edition.apk';
+export const SPIDERMAN_CHECKSUM_URL = './Vyc-Versa-SpiderMan-Edition.apk.sha256';
+export const SPIDERMAN_RELEASES_URL =
+  'https://github.com/royals123pk/VYC-VERSA/releases/tag/v2.2.17-spiderman';
+export const SPIDERMAN_APK_SHA256 =
+  '690f1b34083d1b603f94df382da7bceaab8c3e5501f2cc1d3db5f53eddff8f97';
+export const SPIDERMAN_APK_SIZE_LABEL = '4.06 MB';
+
 export const IRONMAN_VERSION = '2.2.16';
 export const IRONMAN_TAG = 'v2.2.16-ironman';
 export const IRONMAN_DIRECT_APK_URL = './Vyc-Versa-IronMan-Edition.apk';
@@ -129,36 +142,35 @@ export const APP_FEATURES: FeatureItem[] = [
   },
   {
     id: 'notifications',
-    title: 'Real-Time Native Alerts',
+    title: 'Native Alerts & Custom Sounds',
     description:
-      'Dedicated Android notification channels for Timers, Conversions, and Downloads with background alarms and tap-to-open deep links.',
-    tag: 'Android Native',
+      'Dedicated Android channels for Timers, Conversions & Downloads plus selectable sound chimes like Web Shooter Pulse and Cyber Ping.',
+    tag: 'Alerts & Audio',
     icon: 'bell',
   },
   {
     id: 'timers',
-    title: 'Focus & Productivity Tools',
+    title: 'Custom Wallpaper & Web Themes',
     description:
-      'Wall-clock accurate Pomodoro and Countdown timers, world clocks, daily planner, habit tracker, to-do list, and local notes.',
-    tag: 'Time & Focus',
-    icon: 'clock',
+      'Upload your own gallery photo as the app background with adjustable dim levels, plus Spider-Man Webs and Iron Man themes.',
+    tag: 'Personalization',
+    icon: 'image',
   },
   {
     id: 'privacy',
-    title: 'Local Storage & Offline Ready',
+    title: 'Hardened App Security',
     description:
-      'No forced account creation or cloud uploads for local conversions. Your favorites, history, and preferences stay stored on-device.',
-    tag: 'Privacy First',
+      'APK Signature v2/v3, R8 minification, allowBackup=false, HTTPS-only cleartext lock, AES-256-GCM Privacy Vault, and zero ad SDKs.',
+    tag: 'Hardened Security',
     icon: 'shieldCheck',
   },
   {
     id: 'placeholder-upcoming',
-    title: 'Upcoming Module — Sync & Extensions',
+    title: 'Focus & Productivity Timers',
     description:
-      'Placeholder card reserved for upcoming Vyc Versa capabilities and platform details not yet finalized or provided.',
-    tag: 'Coming Later',
-    icon: 'placeholder',
-    isPlaceholder: true,
+      'Wall-clock accurate Pomodoro and Countdown timers, world clocks, daily planner, habit tracker, to-do list, and local notes.',
+    tag: 'Time & Focus',
+    icon: 'clock',
   },
 ];
 

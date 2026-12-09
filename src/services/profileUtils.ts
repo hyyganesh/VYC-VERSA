@@ -94,3 +94,62 @@ export function resizeImageFileToAvatarDataUrl(
     reader.readAsDataURL(file);
   });
 }
+
+/**
+ * Resize an uploaded photo to fit cleanly as a full-screen background wallpaper
+ * while preserving natural colors and keeping localStorage footprint compact.
+ */
+export function resizeWallpaperFileToDataUrl(
+  file: File,
+  maxDimension = 1440
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    if (!file.type.startsWith('image/')) {
+      reject(new Error('Please select a valid image file (PNG, JPG, WebP).'));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Could not read the selected picture.'));
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      if (!result) {
+        reject(new Error('Selected image appears to be empty.'));
+        return;
+      }
+      const img = new Image();
+      img.onerror = () => reject(new Error('Could not decode the selected picture.'));
+      img.onload = () => {
+        try {
+          const origW = img.naturalWidth || img.width;
+          const origH = img.naturalHeight || img.height;
+          if (!origW || !origH) {
+            reject(new Error('Invalid image dimensions.'));
+            return;
+          }
+          const scale = Math.min(1, maxDimension / Math.max(origW, origH));
+          const targetW = Math.max(1, Math.round(origW * scale));
+          const targetH = Math.max(1, Math.round(origH * scale));
+
+          const canvas = document.createElement('canvas');
+          canvas.width = targetW;
+          canvas.height = targetH;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            resolve(result);
+            return;
+          }
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(img, 0, 0, targetW, targetH);
+
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.84);
+          resolve(dataUrl);
+        } catch {
+          resolve(result);
+        }
+      };
+      img.src = result;
+    };
+    reader.readAsDataURL(file);
+  });
+}

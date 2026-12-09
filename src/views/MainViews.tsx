@@ -17,17 +17,22 @@ import {
   Sun,
   Trash2,
   Type,
+  Upload,
   User,
+  Volume2,
+  X,
 } from 'lucide-react';
 import { ToolIcon } from '../components/ToolIcon';
 import { ThemeSelectorGrid } from '../components/ThemeSelectorGrid';
 import { MonoButtonPrimary, MonoButtonSecondary, MonoInputClass, MonoSurface } from '../components/ToolShell';
 import { VisualExperienceEntryCard, VisualExperiencePanel } from '../components/VisualExperienceSection';
 import { COLOR_THEMES } from '../services/colorThemes';
-import { APP_VERSION, SUPPORT_EMAIL } from '../services/appInfo';
+import { APP_EDITION_NAME, APP_VERSION, SUPPORT_EMAIL } from '../services/appInfo';
 import { isUpdateAvailable, ReleaseInfo } from '../services/updateChecker';
 import { CATEGORY_MAP, TOOL_CATEGORIES, TOOL_MAP, TOOLS_REGISTRY } from '../registry/toolsRegistry';
-import { notify } from '../services/notifications';
+import { notify, setNotificationPreferences, subscribeNotificationStatus } from '../services/notifications';
+import { resizeWallpaperFileToDataUrl } from '../services/profileUtils';
+import { DEFAULT_NOTIFICATION_SOUND, NOTIFICATION_SOUND_OPTIONS, NotificationSoundId, playNotificationSound } from '../services/soundEffects';
 import { downloadText, storageService } from '../services/storage';
 import { ColorThemeId, FontPreset, HistoryEntry, ToolCategoryId, ToolDefinition, UserPreferences, UserProfile } from '../types/tool';
 
@@ -753,6 +758,8 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
 interface ProfileViewProps {
   prefs: UserPreferences;
   userProfile?: UserProfile;
+  customWallpaperUrl?: string | null;
+  onUpdateCustomWallpaper?: (dataUrl: string | null) => void;
   onOpenProfileMenu?: () => void;
   favoriteCount: number;
   historyCount: number;
@@ -775,6 +782,8 @@ interface ProfileViewProps {
 export const ProfileView: React.FC<ProfileViewProps> = ({
   prefs,
   userProfile,
+  customWallpaperUrl = null,
+  onUpdateCustomWallpaper,
   onOpenProfileMenu,
   favoriteCount,
   historyCount,
@@ -794,6 +803,43 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onBack,
 }) => {
   const [confirmWipe, setConfirmWipe] = useState(false);
+  const [wallpaperBusy, setWallpaperBusy] = useState(false);
+  const [soundId, setSoundId] = useState<NotificationSoundId>(DEFAULT_NOTIFICATION_SOUND);
+  const wallpaperInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    return subscribeNotificationStatus((state) => {
+      if (state.prefs?.soundId) {
+        setSoundId(state.prefs.soundId);
+      }
+    });
+  }, []);
+
+  const handleWallpaperPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !onUpdateCustomWallpaper) return;
+    setWallpaperBusy(true);
+    try {
+      const dataUrl = await resizeWallpaperFileToDataUrl(file);
+      onUpdateCustomWallpaper(dataUrl);
+      notify({
+        type: 'success',
+        title: 'Custom Background Updated',
+        message: 'Your picture is now set as the app background.',
+        source: 'Wallpaper',
+      });
+    } catch (err) {
+      notify({
+        type: 'error',
+        title: 'Could Not Load Picture',
+        message: err instanceof Error ? err.message : 'Please try another image file.',
+        source: 'Wallpaper',
+      });
+    } finally {
+      setWallpaperBusy(false);
+    }
+  };
 
   return (
     <>
@@ -845,9 +891,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </button>
             )}
             <div>
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Profile & Preferences</h1>
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Profile &amp; Settings</h1>
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono border border-black/15 dark:border-white/20">
+                  {APP_EDITION_NAME}
+                </span>
+              </div>
               <p className="mt-1 text-sm text-neutral-500">
-                Manage appearance and local storage privacy.
+                Manage themes, custom wallpaper, notification sounds, fonts, and privacy.
               </p>
             </div>
           </div>
@@ -928,7 +979,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 onUpdatePrefs({
                   ...prefs,
                   theme: 'light',
-                  colorTheme: 'monochrome',
+                  colorTheme:
+                    prefs.colorTheme === 'midnight-crimson' || prefs.colorTheme === 'aurora-blue'
+                      ? 'monochrome'
+                      : prefs.colorTheme,
                 })
               }
               className={`vyc-bounce inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold ${
@@ -982,6 +1036,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     }`}
                   >
                     <svg viewBox="0 0 512 512" className="w-7 h-7" aria-hidden="true">
+                      <line x1="512" y1="0" x2="336" y2="18" stroke="#E11D48" strokeWidth="14" strokeOpacity="0.85" />
+                      <line x1="512" y1="0" x2="368" y2="112" stroke="#E11D48" strokeWidth="14" strokeOpacity="0.7" />
+                      <line x1="512" y1="0" x2="450" y2="178" stroke="#E11D48" strokeWidth="14" strokeOpacity="0.85" />
+                      <line x1="0" y1="512" x2="176" y2="494" stroke="#E11D48" strokeWidth="14" strokeOpacity="0.85" />
+                      <line x1="0" y1="512" x2="144" y2="400" stroke="#E11D48" strokeWidth="14" strokeOpacity="0.7" />
                       <path
                         d="M132 152L236 368H276L380 152H328L256 308L184 152H132Z"
                         fill="currentColor"
@@ -1034,6 +1093,108 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Custom Background Wallpaper Section */}
+      {onUpdateCustomWallpaper && (
+        <div className={`${MonoSurface} space-y-4`}>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold flex items-center gap-2">
+                <Image className="w-4 h-4" />
+                <span>Custom Background Wallpaper</span>
+              </h2>
+              <p className="mt-1 text-xs text-neutral-500">
+                Upload any picture from your device gallery to use as your full-screen Vyc Versa background.
+              </p>
+            </div>
+            <span className="text-[11px] font-mono px-2.5 py-1 rounded-full border border-black/12 dark:border-white/14 shrink-0">
+              {customWallpaperUrl ? 'Custom Photo Active' : 'Theme Default'}
+            </span>
+          </div>
+
+          <input
+            ref={wallpaperInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handleWallpaperPick}
+            className="hidden"
+          />
+
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+            <div className="w-full sm:w-28 h-20 rounded-2xl overflow-hidden border border-black/14 dark:border-white/16 bg-black/10 dark:bg-white/5 flex items-center justify-center shrink-0">
+              {customWallpaperUrl ? (
+                <img
+                  src={customWallpaperUrl}
+                  alt="Custom background preview"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="text-[11px] font-mono text-neutral-500 text-center px-2">
+                  No Photo Set
+                </div>
+              )}
+            </div>
+
+            <div className="flex-1 space-y-3 w-full">
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={wallpaperBusy}
+                  onClick={() => wallpaperInputRef.current?.click()}
+                  className={MonoButtonPrimary}
+                >
+                  <Upload className="w-4 h-4" />
+                  <span>{wallpaperBusy ? 'Optimizing...' : customWallpaperUrl ? 'Change Picture' : 'Upload Picture'}</span>
+                </button>
+                {customWallpaperUrl && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onUpdateCustomWallpaper(null);
+                      notify({
+                        type: 'info',
+                        title: 'Background Reset',
+                        message: 'Restored active theme background.',
+                        source: 'Wallpaper',
+                      });
+                    }}
+                    className={MonoButtonSecondary}
+                  >
+                    <X className="w-4 h-4" />
+                    <span>Remove Picture</span>
+                  </button>
+                )}
+              </div>
+
+              {customWallpaperUrl && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium">Background Dim Overlay</span>
+                    <span className="font-mono font-semibold tabular-nums">
+                      {prefs.customWallpaperDim ?? 38}%
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={80}
+                    step={5}
+                    value={prefs.customWallpaperDim ?? 38}
+                    onChange={(e) =>
+                      onUpdatePrefs({
+                        ...prefs,
+                        customWallpaperDim: Number(e.target.value),
+                      })
+                    }
+                    aria-label="Custom background dim level"
+                    className="w-full cursor-pointer"
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Dedicated Fonts Section (Default Font, Dot Matrix, Cursive + Adjustable Font Size) */}
       <div className={`${MonoSurface} space-y-4`}>
@@ -1170,13 +1331,74 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </div>
       </div>
 
+      {/* Notification Sounds Section */}
+      <div className={`${MonoSurface} space-y-4`}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold flex items-center gap-2">
+              <Volume2 className="w-4 h-4" />
+              <span>Notification Sounds</span>
+            </h2>
+            <p className="mt-1 text-xs text-neutral-500">
+              Choose an alert chime for timers, downloads, conversions, and in-app reminders.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              playNotificationSound(soundId, true);
+              notify({
+                type: 'info',
+                title: 'Notification Sound Active',
+                message: `${NOTIFICATION_SOUND_OPTIONS.find((s) => s.id === soundId)?.name || 'Chime'} tested.`,
+                source: 'Audio',
+              });
+            }}
+            className={MonoButtonSecondary}
+          >
+            <Volume2 className="w-4 h-4" />
+            <span>Test Sound</span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-black/10 dark:border-white/10">
+          {NOTIFICATION_SOUND_OPTIONS.map((opt) => {
+            const active = soundId === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => {
+                  setSoundId(opt.id);
+                  setNotificationPreferences({ soundId: opt.id });
+                  playNotificationSound(opt.id, true);
+                }}
+                className={`vyc-bounce p-3.5 rounded-xl border text-left flex items-center justify-between gap-3 ${
+                  active
+                    ? 'bg-black text-white border-black dark:bg-white dark:text-black dark:border-white'
+                    : 'vyc-glass-card bg-white dark:bg-black/40 border-black/12 dark:border-white/14 hover:border-black/35 dark:hover:border-white/35'
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold truncate">{opt.name}</div>
+                  <div className={`text-[11px] truncate ${active ? 'opacity-80' : 'text-neutral-500'}`}>
+                    {opt.description}
+                  </div>
+                </div>
+                {active && <Check className="w-4 h-4 shrink-0" />}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* App Updates & GitHub Releases */}
       <div className={`${MonoSurface} space-y-4`}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold">App Updates (GitHub Releases)</h2>
             <p className="mt-1 text-xs text-neutral-500">
-              Installed v{APP_VERSION} ·{' '}
+              Installed v{APP_VERSION} · {APP_EDITION_NAME} ·{' '}
               {latestRelease
                 ? isUpdateAvailable(latestRelease.version, APP_VERSION)
                   ? `Latest available: v${latestRelease.version}`

@@ -368,12 +368,176 @@
   }
 }
 
-/* Centralized Multi-Theme Overrides (Iron Man Red & Black, Midnight Electric, Midnight Crimson & Aurora Blue) */
+/* Centralized Multi-Theme Overrides (Spider-Man Version, Iron Man Red & Black, Midnight Electric, Midnight Crimson & Aurora Blue) */
+:root[data-color-theme="spider-man"].dark,
 :root[data-color-theme="iron-man"].dark,
 :root[data-color-theme="midnight-blue"].dark,
 :root[data-color-theme="midnight-crimson"],
 :root[data-color-theme="aurora-blue"] {
   color-scheme: dark;
+}
+
+/* Spider-Man Version Surface Layering — Venom Black Glass, Crimson & Suit Blue Glints + Corner Webs */
+:root[data-color-theme="spider-man"] body,
+:root[data-color-theme="spider-man"] .vyc-app-shell {
+  background-color: #04060D !important;
+  color: var(--vyc-ink) !important;
+  transition: background-color 260ms ease, color 200ms ease;
+}
+
+:root[data-color-theme="spider-man"].dark .vyc-overlay-surface {
+  background-color: rgba(4, 6, 13, 0.62) !important;
+  background-image: linear-gradient(180deg, rgba(225, 29, 72, 0.08) 0%, rgba(4, 6, 13, 0.68) 48%, rgba(37, 99, 235, 0.08) 100%) !important;
+  color: #FFFFFF !important;
+}
+
+:root[data-color-theme="spider-man"]:not(.dark) .vyc-overlay-surface {
+  background-color: rgba(246, 247, 251, 0.78) !important;
+  color: #090D1C !important;
+}
+
+:root[data-color-theme="spider-man"].dark .vyc-glass-card {
+  background-color: rgba(6, 9, 20, 0.68) !important;
+  background-image: linear-gradient(155deg, rgba(225, 29, 72, 0.10) 0%, rgba(6, 9, 20, 0.42) 52%, rgba(37, 99, 235, 0.14) 100%) !important;
+  border-color: rgba(225, 29, 72, 0.30) !important;
+  color: #FFFFFF !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(37, 99, 235, 0.18), 0 10px 26px -14px rgba(0, 0, 0, 0.85) !important;
+  transition: background-color 220ms ease, border-color 180ms ease, box-shadow 200ms ease, transform 200ms ease;
+}
+
+:root[data-color-theme="spider-man"].dark .vyc-glass-card:hover {
+  border-color: rgba(225, 29, 72, 0.68) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 0 24px -10px rgba(225, 29, 72, 0.52), 0 12px 28px -12px rgba(37, 99, 235, 0.35) !important;
+}
+
+:root[data-color-theme="spider-man"].dark .vyc-spatial-tile,
+:root[data-color-theme="spider-man"].dark .vyc-glass-tile {
+  background-color: rgba(225, 29, 72, 0.16) !important;
+  background-image: linear-gradient(155deg, rgba(225, 29, 72, 0.22) 0%, rgba(10, 16, 36, 0.72) 58%, rgba(37, 99, 235, 0.22) 100%) !important;
+  border-color: rgba(225, 29, 72, 0.34) !important;
+  color: #FFFFFF !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 4px 14px -4px rgba(0, 0, 0, 0.65) !important;
+}
+
+:root[data-color-theme="spider-man"].dark .group:hover .vyc-spatial-tile {
+  background-color: rgba(225, 29, 72, 0.34) !important;
+  border-color: #E11D48 !important;
+  color: #FFFFFF !important;
+}
+
+:root[data-color-theme="spider-man"].dark .dark\:bg-\[\#0D0D0D\],
+:root[data-color-theme="spider-man"].dark .dark\:bg-\[\#0E0E0E\],
+:root[data-color-theme="spider-man"].dark .dark\:bg-\[\#060C1A\],
+:root[data-color-theme="spider-man"].dark .dark\:bg-neutral-900,
+:root[data-color-theme="spider-man"].dark .dark\:bg-neutral-950 {
+  background-color: rgba(6, 9, 20, 0.76) !important;
+  border-color: rgba(225, 29, 72, 0.28) !important;
+}
+
+:root[data-color-theme="spider-man"].dark .dark\:bg-\[\#0B0B0D\]\/90 {
+  background-color: rgba(4, 6, 13, 0.86) !important;
+  background-image: linear-gradient(155deg, rgba(225, 29, 72, 0.14) 0%, rgba(4, 6, 13, 0.92) 60%, rgba(37, 99, 235, 0.14) 100%) !important;
+  border-color: rgba(225, 29, 72, 0.36) !important;
+}
+
+:root[data-color-theme="spider-man"].dark .dark\:text-white {
+  color: #FFFFFF !important;
+}
+
+:root[data-color-theme="spider-man"].dark .text-neutral-500,
+:root[data-color-theme="spider-man"].dark .text-neutral-400,
+:root[data-color-theme="spider-man"].dark .dark\:text-neutral-400,
+:root[data-color-theme="spider-man"].dark .dark\:text-neutral-300 {
+  color: #CBD5E1 !important;
+}
+
+:root[data-color-theme="spider-man"].dark .border-black\/10,
+:root[data-color-theme="spider-man"].dark .border-black\/12,
+:root[data-color-theme="spider-man"].dark .border-black\/15,
+:root[data-color-theme="spider-man"].dark .dark\:border-white\/10,
+:root[data-color-theme="spider-man"].dark .dark\:border-white\/12,
+:root[data-color-theme="spider-man"].dark .dark\:border-white\/14,
+:root[data-color-theme="spider-man"].dark .dark\:border-white\/15,
+:root[data-color-theme="spider-man"].dark .dark\:border-white\/18 {
+  border-color: rgba(225, 29, 72, 0.28) !important;
+}
+
+:root[data-color-theme="spider-man"] button.bg-black,
+:root[data-color-theme="spider-man"] a.bg-black,
+:root[data-color-theme="spider-man"].dark button.dark\:bg-white,
+:root[data-color-theme="spider-man"].dark a.dark\:bg-white {
+  background-color: #04060D !important;
+  background-image: linear-gradient(155deg, rgba(225, 29, 72, 0.34) 0%, rgba(10, 16, 36, 0.9) 55%, rgba(37, 99, 235, 0.34) 100%) !important;
+  border: 1px solid #E11D48 !important;
+  color: #FFFFFF !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 0 20px -6px rgba(225, 29, 72, 0.55) !important;
+}
+
+:root[data-color-theme="spider-man"].dark .dark\:bg-white .dark\:text-black {
+  color: #FFFFFF !important;
+}
+
+:root[data-color-theme="spider-man"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.bg-transparent),
+:root[data-color-theme="spider-man"] textarea,
+:root[data-color-theme="spider-man"] select {
+  background-color: var(--vyc-input-bg) !important;
+  border-color: var(--vyc-border) !important;
+  color: var(--vyc-ink) !important;
+}
+
+:root[data-color-theme="spider-man"] input:focus,
+:root[data-color-theme="spider-man"] textarea:focus,
+:root[data-color-theme="spider-man"] select:focus {
+  border-color: #E11D48 !important;
+  box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.45) !important;
+}
+
+:root[data-color-theme="spider-man"] .vyc-dock-tab-active,
+:root[data-color-theme="spider-man"] .vyc-dock-tab-active svg {
+  color: #FF3B66 !important;
+  filter: drop-shadow(0 0 8px rgba(225, 29, 72, 0.65));
+}
+
+:root[data-color-theme="spider-man"].dark nav[aria-label="Primary navigation"] button:not(.vyc-dock-tab-active) {
+  color: #CBD5E1 !important;
+}
+
+:root[data-color-theme="spider-man"].dark nav[aria-label="Primary navigation"] button:not(.vyc-dock-tab-active):hover {
+  color: #FFFFFF !important;
+}
+
+:root[data-color-theme="spider-man"] .vyc-plus-halo {
+  background: radial-gradient(circle, rgba(225, 29, 72, 0.52) 0%, rgba(37, 99, 235, 0.30) 52%, transparent 74%);
+}
+
+:root[data-color-theme="spider-man"].dark .vyc-theme-toggle,
+:root[data-color-theme="spider-man"].dark .vyc-spatial-toggle {
+  border-color: rgba(225, 29, 72, 0.44) !important;
+}
+
+:root[data-color-theme="spider-man"].dark .vyc-spatial-toggle:hover,
+:root[data-color-theme="spider-man"].dark .vyc-spatial-toggle:active {
+  border-color: #2563EB !important;
+}
+
+:root[data-color-theme="spider-man"].dark button[aria-label*="Remove"][aria-label*="favorite" i] svg {
+  color: #E11D48 !important;
+  filter: drop-shadow(0 0 6px rgba(225, 29, 72, 0.55));
+}
+
+/* Custom User Background Wallpaper Layering Across All Themes & Screens */
+:root[data-custom-wallpaper="on"].dark .vyc-overlay-surface {
+  background-color: rgba(0, 0, 0, 0.54) !important;
+  background-image: linear-gradient(180deg, rgba(0, 0, 0, 0.36) 0%, rgba(0, 0, 0, 0.56) 55%, rgba(0, 0, 0, 0.72) 100%) !important;
+}
+
+:root[data-custom-wallpaper="on"]:not(.dark) .vyc-overlay-surface {
+  background-color: rgba(255, 255, 255, 0.68) !important;
+  background-image: none !important;
+}
+
+:root[data-custom-wallpaper="on"].dark .vyc-glass-card {
+  background-color: rgba(0, 0, 0, 0.60) !important;
 }
 
 /* Iron Man Dark Surface Layering — Keeps Fixed Full-Screen Iron Man Wallpaper Unblurred & Visible */

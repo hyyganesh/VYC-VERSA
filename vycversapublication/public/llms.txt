@@ -4,10 +4,12 @@
 
 ## Key Links
 - Official Site: https://royals123pk.github.io/VYC-VERSA/
-- Direct Website APK (Standard v2.2.15): ./Vyc-Versa-latest.apk
+- Direct Website APK (Spider-Man Version v2.2.17): ./Vyc-Versa-SpiderMan-Edition.apk
 - Direct Website APK (Iron Man Edition v2.2.16): ./Vyc-Versa-IronMan-Edition.apk
-- Latest Standard APK (v2.2.15): https://github.com/royals123pk/VYC-VERSA/releases/download/v2.2.15/Vyc-Versa-latest.apk
+- Direct Website APK (Standard v2.2.15): ./Vyc-Versa-latest.apk
+- Spider-Man Version APK (v2.2.17): https://github.com/royals123pk/VYC-VERSA/releases/download/v2.2.17-spiderman/Vyc-Versa-SpiderMan-Edition.apk
 - Iron Man Edition APK (v2.2.16): https://github.com/royals123pk/VYC-VERSA/releases/download/v2.2.16-ironman/Vyc-Versa-IronMan-Edition.apk
+- Latest Standard APK (v2.2.15): https://github.com/royals123pk/VYC-VERSA/releases/download/v2.2.15/Vyc-Versa-latest.apk
 - GitHub Releases: https://github.com/royals123pk/VYC-VERSA/releases/tag/v2.2.15
 - Privacy Policy: https://royals123pk.github.io/VYC-VERSA/privacy-policy/
 - Support Email: vycversa07@gmail.com

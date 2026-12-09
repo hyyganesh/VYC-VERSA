@@ -36,7 +36,11 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG_NAME="${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}"
-          if [[ "$TAG_NAME" == *ironman* ]]; then
+          if [[ "$TAG_NAME" == *spiderman* ]]; then
+            APK_PATH="apk/Vyc-Versa-SpiderMan-Edition.apk"
+            TITLE="Vyc Versa Spider-Man Version ($TAG_NAME)"
+            PRERELEASE_FLAG="--prerelease"
+          elif [[ "$TAG_NAME" == *ironman* ]]; then
             APK_PATH="apk/Vyc-Versa-IronMan-Edition.apk"
             TITLE="Vyc Versa Iron Man Edition ($TAG_NAME)"
             PRERELEASE_FLAG="--prerelease"

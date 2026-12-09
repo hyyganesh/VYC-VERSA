@@ -29,13 +29,18 @@ function installMockLocalStorage() {
 function runThemeTests() {
   const store = installMockLocalStorage();
 
-  // Default theme is Iron Man Red & Black (#000000 / #F8181D) and Modern Sans font (with Dot Matrix + Cursive selectable)
+  // Default theme is Spider-Man Version and Modern Sans font (with Dot Matrix + Cursive selectable)
   const initial = storageService.getPreferences();
-  assert.equal(initial.colorTheme, 'iron-man');
+  assert.equal(initial.colorTheme, 'spider-man');
   assert.equal(initial.fontFamily, 'modern');
-  assert.equal(COLOR_THEME_LIST.length, 5);
+  assert.equal(COLOR_THEME_LIST.length, 6);
 
   // Palette design token verification
+  assert.equal(COLOR_THEMES['spider-man'].mainBg, '#04060D');
+  assert.equal(COLOR_THEMES['spider-man'].accentPrimary, '#E11D48');
+  assert.equal(COLOR_THEMES['spider-man'].accentSecondary, '#2563EB');
+  assert.equal(COLOR_THEMES['spider-man'].textPrimary, '#FFFFFF');
+  assert.equal(COLOR_THEMES['spider-man'].textSecondary, '#CBD5E1');
   assert.equal(COLOR_THEMES['iron-man'].mainBg, '#000000');
   assert.equal(COLOR_THEMES['iron-man'].accentPrimary, '#F8181D');
   assert.equal(COLOR_THEMES['iron-man'].accentSecondary, '#B9000C');
@@ -57,6 +62,7 @@ function runThemeTests() {
   assert.equal(COLOR_THEMES['aurora-blue'].accentSecondary, '#7555B8');
 
   // Theme validator
+  assert.equal(isValidColorTheme('spider-man'), true);
   assert.equal(isValidColorTheme('iron-man'), true);
   assert.equal(isValidColorTheme('midnight-blue'), true);
   assert.equal(isValidColorTheme('monochrome'), true);
@@ -64,18 +70,25 @@ function runThemeTests() {
   assert.equal(isValidColorTheme('aurora-blue'), true);
   assert.equal(isValidColorTheme('neon-pink'), false);
 
-  // Invalid persisted value falls back safely to iron-man
+  // Invalid persisted value falls back safely to spider-man
   store.set('vyc_versa_prefs', JSON.stringify({ theme: 'dark', colorTheme: 'invalid' }));
-  assert.equal(storageService.getPreferences().colorTheme, 'iron-man');
+  assert.equal(storageService.getPreferences().colorTheme, 'spider-man');
 
-  // Persistent save & restore (including re-selecting Midnight Electric after v2.2.16 migration)
+  // Custom user wallpaper storage & cleanup
+  assert.equal(storageService.getCustomWallpaper(), null);
+  storageService.setCustomWallpaper('data:image/jpeg;base64,/9j/4AAQ');
+  assert.equal(storageService.getCustomWallpaper(), 'data:image/jpeg;base64,/9j/4AAQ');
+  storageService.setCustomWallpaper(null);
+  assert.equal(storageService.getCustomWallpaper(), null);
+
+  // Persistent save & restore (including switching back to Iron Man / Midnight Electric)
   storageService.setPreferences({
     ...initial,
-    colorTheme: 'midnight-blue',
+    colorTheme: 'iron-man',
     theme: 'dark',
   });
-  assert.equal(storageService.getPreferences().colorTheme, 'midnight-blue');
-  assert.equal(store.get('vyc_versa_color_theme'), 'midnight-blue');
+  assert.equal(storageService.getPreferences().colorTheme, 'iron-man');
+  assert.equal(store.get('vyc_versa_color_theme'), 'iron-man');
 
   // Persistent save & restore
   storageService.setPreferences({

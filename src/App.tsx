@@ -11,6 +11,7 @@ import { NotificationCenter } from './components/NotificationCenter';
 import { NotificationCenterPanel } from './components/NotificationCenterPanel';
 import { ProfileMenu } from './components/ProfileMenu';
 import { QuickSearchModal } from './components/QuickSearchModal';
+import { SpiderWebOverlay } from './components/SpiderWebOverlay';
 import { UpdateModal } from './components/UpdateModal';
 import { SWIPE_TABS, SwipeTabPager } from './components/SwipeTabPager';
 import { ToolErrorBoundary } from './components/ToolErrorBoundary';
@@ -93,6 +94,9 @@ export default function App() {
   const [scrollToTopSignal, setScrollToTopSignal] = useState<{ tab: NavTab; nonce: number } | null>(null);
 
   const [prefs, setPrefs] = useState<UserPreferences>(() => storageService.getPreferences());
+  const [customWallpaperUrl, setCustomWallpaperUrl] = useState<string | null>(() =>
+    storageService.getCustomWallpaper()
+  );
   const [userProfile, setUserProfile] = useState<UserProfile>(() => storageService.getUserProfile());
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const [focusUsernameSetup, setFocusUsernameSetup] = useState(false);
@@ -393,30 +397,35 @@ export default function App() {
     }
     root.setAttribute('data-font', prefs.fontFamily || 'modern');
     root.setAttribute('data-dot-matrix', prefs.fontFamily === 'dot-matrix' ? 'on' : 'off');
+    root.setAttribute('data-custom-wallpaper', customWallpaperUrl ? 'on' : 'off');
     root.style.setProperty(
       '--vyc-font-scale',
       (Math.max(85, Math.min(135, prefs.dotMatrixScale || 105)) / 100).toFixed(2)
     );
-    applyGlobalVisualTheme(prefs.visualExperience, prefs.theme, prefs.colorTheme || 'iron-man');
+    applyGlobalVisualTheme(prefs.visualExperience, prefs.theme, prefs.colorTheme || 'spider-man');
 
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
       const color =
-        prefs.colorTheme === 'iron-man'
+        prefs.colorTheme === 'spider-man'
           ? prefs.theme === 'dark'
-            ? '#000000'
-            : '#F6F6F6'
-          : prefs.colorTheme === 'midnight-crimson'
-            ? COLOR_THEMES['midnight-crimson'].mainBg
-            : prefs.colorTheme === 'aurora-blue'
-              ? COLOR_THEMES['aurora-blue'].mainBg
-              : prefs.colorTheme === 'midnight-blue'
-                ? prefs.theme === 'dark'
-                  ? COLOR_THEMES['midnight-blue'].mainBg
-                  : '#F7F9FC'
-                : prefs.theme === 'dark'
-                  ? '#000000'
-                  : '#FFFFFF';
+            ? '#04060D'
+            : '#F6F7FB'
+          : prefs.colorTheme === 'iron-man'
+            ? prefs.theme === 'dark'
+              ? '#000000'
+              : '#F6F6F6'
+            : prefs.colorTheme === 'midnight-crimson'
+              ? COLOR_THEMES['midnight-crimson'].mainBg
+              : prefs.colorTheme === 'aurora-blue'
+                ? COLOR_THEMES['aurora-blue'].mainBg
+                : prefs.colorTheme === 'midnight-blue'
+                  ? prefs.theme === 'dark'
+                    ? COLOR_THEMES['midnight-blue'].mainBg
+                    : '#F7F9FC'
+                  : prefs.theme === 'dark'
+                    ? '#000000'
+                    : '#FFFFFF';
       meta.setAttribute('content', color);
     }
     storageService.setPreferences(prefs);
@@ -424,7 +433,7 @@ export default function App() {
     if (prefs.syncLauncherIcon) {
       void syncLauncherIconTheme(effectiveDark ? 'dark' : 'light');
     }
-  }, [prefs]);
+  }, [prefs, customWallpaperUrl]);
 
   const runAutomaticUpdateCheck = useCallback(
     async (force = false, showUpToDateToast = false) => {
@@ -765,6 +774,7 @@ export default function App() {
 
   const handleWipeData = () => {
     storageService.wipeAllLocalData();
+    setCustomWallpaperUrl(null);
     setPrefs(storageService.getPreferences());
     setUserProfile(storageService.getUserProfile());
     setFavoriteIds(storageService.getFavorites());
@@ -773,6 +783,11 @@ export default function App() {
     setRecentSearches([]);
     setNavStack(INITIAL_NAV_STACK);
   };
+
+  const handleUpdateCustomWallpaper = useCallback((dataUrl: string | null) => {
+    storageService.setCustomWallpaper(dataUrl);
+    setCustomWallpaperUrl(dataUrl);
+  }, []);
 
   const handleUpdateUserProfile = useCallback((next: UserProfile) => {
     setUserProfile(storageService.setUserProfile(next));
@@ -794,12 +809,37 @@ export default function App() {
   );
 
   const isIronMan = prefs.colorTheme === 'iron-man';
+  const isSpiderMan = prefs.colorTheme === 'spider-man';
+  const customDimOpacity = Math.max(0, Math.min(80, prefs.customWallpaperDim ?? 38)) / 100;
 
   return (
     <NavigationProvider value={navContextValue}>
     <div className="vyc-app-shell relative h-dvh flex flex-col overflow-hidden bg-white text-black dark:bg-black dark:text-white transition-colors duration-200">
-      {/* Uploaded Iron Man Wallpaper — Fixed Full-Screen Backdrop Without Blur, Distortion, or Cropping */}
-      {isIronMan && (
+      {/* Background Layer: User's Custom Uploaded Picture OR Built-In Iron Man Wallpaper */}
+      {customWallpaperUrl ? (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-black select-none"
+        >
+          <img
+            src={customWallpaperUrl}
+            alt=""
+            decoding="async"
+            loading="eager"
+            draggable={false}
+            className="h-full w-full object-cover object-center"
+          />
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                prefs.theme === 'dark'
+                  ? `rgba(0, 0, 0, ${customDimOpacity})`
+                  : `rgba(255, 255, 255, ${Math.max(0.25, customDimOpacity * 0.85)})`,
+            }}
+          />
+        </div>
+      ) : isIronMan ? (
         <div
           aria-hidden="true"
           className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-black select-none"
@@ -822,7 +862,10 @@ export default function App() {
             }}
           />
         </div>
-      )}
+      ) : null}
+
+      {/* Spider-Man Theme Webs Layered Above Backdrop Across the Interface */}
+      {isSpiderMan && <SpiderWebOverlay isLight={prefs.theme === 'light'} />}
 
       <NotificationCenter animationsEnabled={prefs.visualExperience.animationsEnabled} />
       <NotificationCenterPanel
@@ -850,9 +893,11 @@ export default function App() {
             title={userProfile.username || 'Profile & Account'}
             aria-expanded={isProfileMenuOpen}
             className={`vyc-spatial-toggle pointer-events-auto relative overflow-hidden w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center shrink-0 text-black dark:text-white border focus-visible:outline-none focus-visible:ring-2 ${
-              isIronMan
-                ? 'border-[#F8181D]/45 shadow-[inset_0_1px_1px_rgba(255,255,255,0.28),0_0_18px_-4px_rgba(248,24,29,0.5),0_6px_20px_rgba(0,0,0,0.62)] focus-visible:ring-[#F8181D]'
-                : 'border-black/16 dark:border-white/24 shadow-[inset_0_1px_1px_rgba(255,255,255,0.65),0_6px_18px_rgba(0,0,0,0.12)] dark:shadow-[inset_0_1px_1px_rgba(255,255,255,0.28),0_6px_20px_rgba(0,0,0,0.55)] focus-visible:ring-black dark:focus-visible:ring-white'
+              isSpiderMan
+                ? 'border-[#E11D48]/50 shadow-[inset_0_1px_1px_rgba(255,255,255,0.28),0_0_18px_-4px_rgba(225,29,72,0.5),0_6px_20px_rgba(0,0,0,0.65)] focus-visible:ring-[#E11D48]'
+                : isIronMan
+                  ? 'border-[#F8181D]/45 shadow-[inset_0_1px_1px_rgba(255,255,255,0.28),0_0_18px_-4px_rgba(248,24,29,0.5),0_6px_20px_rgba(0,0,0,0.62)] focus-visible:ring-[#F8181D]'
+                  : 'border-black/16 dark:border-white/24 shadow-[inset_0_1px_1px_rgba(255,255,255,0.65),0_6px_18px_rgba(0,0,0,0.12)] dark:shadow-[inset_0_1px_1px_rgba(255,255,255,0.28),0_6px_20px_rgba(0,0,0,0.55)] focus-visible:ring-black dark:focus-visible:ring-white'
             }`}
           >
             {userProfile.avatarDataUrl ? (
@@ -872,27 +917,39 @@ export default function App() {
             onClick={() => handleSelectTab('home')}
             aria-label="VYCVERSA Home"
             style={{
-              background: isIronMan
+              background: isSpiderMan
                 ? prefs.theme === 'dark'
-                  ? 'linear-gradient(155deg, rgba(18, 0, 2, 0.72) 0%, rgba(0, 0, 0, 0.56) 52%, rgba(64, 0, 0, 0.44) 100%)'
-                  : 'linear-gradient(155deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 240, 240, 0.7) 55%, rgba(255, 255, 255, 0.84) 100%)'
-                : prefs.theme === 'dark'
-                  ? 'linear-gradient(155deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.04) 55%, rgba(255,255,255,0.08) 100%)'
-                  : 'linear-gradient(155deg, rgba(255,255,255,0.88) 0%, rgba(242,246,253,0.68) 55%, rgba(255,255,255,0.82) 100%)',
-              borderColor: isIronMan
+                  ? 'linear-gradient(155deg, rgba(225, 29, 72, 0.24) 0%, rgba(4, 6, 13, 0.72) 52%, rgba(37, 99, 235, 0.24) 100%)'
+                  : 'linear-gradient(155deg, rgba(255, 255, 255, 0.90) 0%, rgba(240, 244, 255, 0.74) 55%, rgba(255, 240, 244, 0.86) 100%)'
+                : isIronMan
+                  ? prefs.theme === 'dark'
+                    ? 'linear-gradient(155deg, rgba(18, 0, 2, 0.72) 0%, rgba(0, 0, 0, 0.56) 52%, rgba(64, 0, 0, 0.44) 100%)'
+                    : 'linear-gradient(155deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 240, 240, 0.7) 55%, rgba(255, 255, 255, 0.84) 100%)'
+                  : prefs.theme === 'dark'
+                    ? 'linear-gradient(155deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.04) 55%, rgba(255,255,255,0.08) 100%)'
+                    : 'linear-gradient(155deg, rgba(255,255,255,0.88) 0%, rgba(242,246,253,0.68) 55%, rgba(255,255,255,0.82) 100%)',
+              borderColor: isSpiderMan
                 ? prefs.theme === 'dark'
-                  ? 'rgba(248, 24, 29, 0.62)'
-                  : 'rgba(248, 24, 29, 0.45)'
-                : prefs.theme === 'dark'
-                  ? 'rgba(255,255,255,0.28)'
-                  : 'rgba(10,18,36,0.16)',
-              boxShadow: isIronMan
+                  ? 'rgba(225, 29, 72, 0.60)'
+                  : 'rgba(225, 29, 72, 0.44)'
+                : isIronMan
+                  ? prefs.theme === 'dark'
+                    ? 'rgba(248, 24, 29, 0.62)'
+                    : 'rgba(248, 24, 29, 0.45)'
+                  : prefs.theme === 'dark'
+                    ? 'rgba(255,255,255,0.28)'
+                    : 'rgba(10,18,36,0.16)',
+              boxShadow: isSpiderMan
                 ? prefs.theme === 'dark'
-                  ? 'inset 0 1px 0 rgba(255,255,255,0.28), inset 0 -1px 0 rgba(248,24,29,0.42), 0 0 24px -6px rgba(248,24,29,0.52), 0 12px 28px -10px rgba(0,0,0,0.8)'
-                  : 'inset 0 1px 0 rgba(255,255,255,0.96), inset 0 -1px 0 rgba(248,24,29,0.22), 0 0 18px -6px rgba(248,24,29,0.32), 0 10px 24px -10px rgba(0,0,0,0.18)'
-                : prefs.theme === 'dark'
-                  ? 'inset 0 1px 0 rgba(255,255,255,0.36), inset 0 -1px 0 rgba(255,255,255,0.1), 0 8px 22px -10px rgba(0,0,0,0.62)'
-                  : 'inset 0 1px 0 rgba(255,255,255,0.96), inset 0 -1px 0 rgba(0,0,0,0.06), 0 8px 20px -10px rgba(6,12,26,0.18)',
+                  ? 'inset 0 1px 0 rgba(255,255,255,0.28), inset 0 -1px 0 rgba(37,99,235,0.44), 0 0 24px -6px rgba(225,29,72,0.52), 0 12px 28px -10px rgba(0,0,0,0.8)'
+                  : 'inset 0 1px 0 rgba(255,255,255,0.96), inset 0 -1px 0 rgba(37,99,235,0.24), 0 0 18px -6px rgba(225,29,72,0.32), 0 10px 24px -10px rgba(0,0,0,0.18)'
+                : isIronMan
+                  ? prefs.theme === 'dark'
+                    ? 'inset 0 1px 0 rgba(255,255,255,0.28), inset 0 -1px 0 rgba(248,24,29,0.42), 0 0 24px -6px rgba(248,24,29,0.52), 0 12px 28px -10px rgba(0,0,0,0.8)'
+                    : 'inset 0 1px 0 rgba(255,255,255,0.96), inset 0 -1px 0 rgba(248,24,29,0.22), 0 0 18px -6px rgba(248,24,29,0.32), 0 10px 24px -10px rgba(0,0,0,0.18)'
+                  : prefs.theme === 'dark'
+                    ? 'inset 0 1px 0 rgba(255,255,255,0.36), inset 0 -1px 0 rgba(255,255,255,0.1), 0 8px 22px -10px rgba(0,0,0,0.62)'
+                    : 'inset 0 1px 0 rgba(255,255,255,0.96), inset 0 -1px 0 rgba(0,0,0,0.06), 0 8px 20px -10px rgba(6,12,26,0.18)',
             }}
             className="vyc-brand-pill vyc-bounce pointer-events-auto absolute left-1/2 -translate-x-1/2 inline-flex items-center justify-center min-w-[178px] sm:min-w-[236px] min-h-[48px] sm:min-h-[56px] px-7 sm:px-11 py-3 sm:py-3.5 rounded-full border backdrop-blur-2xl font-bold uppercase text-black dark:text-white whitespace-nowrap select-none overflow-hidden focus-visible:outline-none"
           >
@@ -900,6 +957,25 @@ export default function App() {
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-3 top-0.5 h-2 rounded-full bg-gradient-to-b from-white/45 to-transparent dark:from-white/22"
             />
+            {isSpiderMan && (
+              <>
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-4 bottom-0.5 h-px rounded-full bg-gradient-to-r from-[#2563EB]/75 via-[#E11D48]/85 to-[#2563EB]/75"
+                />
+                <svg
+                  viewBox="0 0 48 48"
+                  fill="none"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -right-1 -top-1 w-9 h-9 opacity-40"
+                >
+                  <line x1="48" y1="0" x2="10" y2="8" stroke="#ffffff" strokeWidth="0.9" />
+                  <line x1="48" y1="0" x2="18" y2="26" stroke="#E11D48" strokeWidth="1" />
+                  <line x1="48" y1="0" x2="36" y2="38" stroke="#ffffff" strokeWidth="0.9" />
+                  <path d="M22 4 Q28 16 26 20 Q34 26 38 30" stroke="#ffffff" strokeWidth="0.85" />
+                </svg>
+              </>
+            )}
             {isIronMan && (
               <span
                 aria-hidden="true"
@@ -1081,6 +1157,8 @@ export default function App() {
                 <ProfileView
                   prefs={prefs}
                   userProfile={userProfile}
+                  customWallpaperUrl={customWallpaperUrl}
+                  onUpdateCustomWallpaper={handleUpdateCustomWallpaper}
                   onOpenProfileMenu={() => handleOpenProfileMenu(false)}
                   favoriteCount={favoriteIds.length}
                   historyCount={history.length}
