@@ -46,13 +46,22 @@
     <script>
       (function () {
         try {
-          var saved = localStorage.getItem('vyc_versa_theme');
-          if (saved === 'light') {
-            document.documentElement.classList.remove('dark');
-            var meta = document.querySelector('meta[name="theme-color"]');
-            if (meta) meta.setAttribute('content', '#FFFFFF');
-          } else {
+          var colorTheme = localStorage.getItem('vyc_versa_color_theme') || 'monochrome';
+          if (colorTheme === 'midnight-crimson' || colorTheme === 'aurora-blue') {
+            document.documentElement.setAttribute('data-color-theme', colorTheme);
             document.documentElement.classList.add('dark');
+            var metaColor = document.querySelector('meta[name="theme-color"]');
+            if (metaColor) metaColor.setAttribute('content', colorTheme === 'midnight-crimson' ? '#08090B' : '#101827');
+          } else {
+            document.documentElement.setAttribute('data-color-theme', 'monochrome');
+            var saved = localStorage.getItem('vyc_versa_theme');
+            if (saved === 'light') {
+              document.documentElement.classList.remove('dark');
+              var meta = document.querySelector('meta[name="theme-color"]');
+              if (meta) meta.setAttribute('content', '#FFFFFF');
+            } else {
+              document.documentElement.classList.add('dark');
+            }
           }
           var font = localStorage.getItem('vyc_versa_font');
           if (font) {

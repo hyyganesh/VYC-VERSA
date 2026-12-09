@@ -20,14 +20,15 @@ import {
   User,
 } from 'lucide-react';
 import { ToolIcon } from '../components/ToolIcon';
+import { ThemeSelectorGrid } from '../components/ThemeSelectorGrid';
 import { MonoButtonPrimary, MonoButtonSecondary, MonoInputClass, MonoSurface } from '../components/ToolShell';
-import { UniversalSearch } from '../components/UniversalSearch';
 import { VisualExperienceEntryCard, VisualExperiencePanel } from '../components/VisualExperienceSection';
+import { COLOR_THEMES } from '../services/colorThemes';
 import { SUPPORT_EMAIL } from '../services/appInfo';
 import { CATEGORY_MAP, TOOL_CATEGORIES, TOOL_MAP, TOOLS_REGISTRY } from '../registry/toolsRegistry';
 import { notify } from '../services/notifications';
 import { downloadText, storageService } from '../services/storage';
-import { FontPreset, HistoryEntry, ToolCategoryId, ToolDefinition, UserPreferences, UserProfile } from '../types/tool';
+import { ColorThemeId, FontPreset, HistoryEntry, ToolCategoryId, ToolDefinition, UserPreferences, UserProfile } from '../types/tool';
 
 const FONT_OPTIONS: Array<{
   id: FontPreset;
@@ -270,17 +271,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <span>QR Studio</span>
           </button>
         </div>
-
-        {/* Universal Instant Search (Preserved cleanly) */}
-        <UniversalSearch
-          query={searchQuery}
-          onQueryChange={onSearchQueryChange}
-          recentSearches={recentSearches}
-          favoriteIds={favoriteIds}
-          onSelectTool={onOpenTool}
-          onClearRecentSearches={onClearRecentSearches}
-          onToggleFavorite={onToggleFavorite}
-        />
       </section>
 
       {/* Categories 3x3 Grid (Reference-Matched) */}
@@ -790,8 +780,22 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         <VisualExperiencePanel
           settings={prefs.visualExperience}
           theme={prefs.theme}
+          colorTheme={prefs.colorTheme}
           isPreviewFavorite={isPreviewFavorite}
           onUpdate={(visualExperience) => onUpdatePrefs({ ...prefs, visualExperience })}
+          onSelectColorTheme={(colorTheme: ColorThemeId) => {
+            onUpdatePrefs({
+              ...prefs,
+              colorTheme,
+              theme: colorTheme === 'monochrome' ? prefs.theme : 'dark',
+            });
+            notify({
+              type: 'info',
+              title: `Theme: ${COLOR_THEMES[colorTheme].name}`,
+              message: COLOR_THEMES[colorTheme].subtitle,
+              source: 'Appearance',
+            });
+          }}
           onBack={() => onSetVisualExperienceOpen(false)}
           onTogglePreviewFavorite={onTogglePreviewFavorite}
           onOpenSearch={onOpenSearch}
@@ -799,6 +803,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           onToggleTheme={() =>
             onUpdatePrefs({
               ...prefs,
+              colorTheme: prefs.theme === 'dark' ? 'monochrome' : prefs.colorTheme,
               theme: prefs.theme === 'dark' ? 'light' : 'dark',
             })
           }
@@ -856,11 +861,31 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         onOpen={() => onSetVisualExperienceOpen(true)}
       />
 
-      {/* Appearance & Privacy */}
+      {/* Appearance & Themes */}
       <div className={`${MonoSurface} divide-y divide-black/10 dark:divide-white/10`}>
-        <div className="pb-4 flex flex-wrap items-center justify-between gap-4">
+        <div className="pb-5">
+          <ThemeSelectorGrid
+            selectedTheme={prefs.colorTheme || 'monochrome'}
+            animationsEnabled={prefs.visualExperience.animationsEnabled}
+            onSelectTheme={(colorTheme: ColorThemeId) => {
+              onUpdatePrefs({
+                ...prefs,
+                colorTheme,
+                theme: colorTheme === 'monochrome' ? prefs.theme : 'dark',
+              });
+              notify({
+                type: 'info',
+                title: `Theme: ${COLOR_THEMES[colorTheme].name}`,
+                message: COLOR_THEMES[colorTheme].subtitle,
+                source: 'Appearance',
+              });
+            }}
+          />
+        </div>
+
+        <div className="py-4 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div className="text-sm font-semibold">Theme</div>
+            <div className="text-sm font-semibold">Theme Mode</div>
             <div className="text-xs text-neutral-500">Choose between Dark and Light mode.</div>
           </div>
           <div className="inline-flex items-center p-1 rounded-xl border border-black/12 dark:border-white/14 bg-black/5 dark:bg-white/5 gap-1">
@@ -878,7 +903,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => onUpdatePrefs({ ...prefs, theme: 'light' })}
+              onClick={() =>
+                onUpdatePrefs({
+                  ...prefs,
+                  theme: 'light',
+                  colorTheme: 'monochrome',
+                })
+              }
               className={`vyc-bounce inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold ${
                 prefs.theme === 'light'
                   ? 'bg-black text-white dark:bg-white dark:text-black'

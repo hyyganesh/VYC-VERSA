@@ -45,10 +45,11 @@ import {
   subscribeToolLifecycle,
 } from './services/notifications';
 import { nativeNotifications } from './services/nativeNotifications';
+import { COLOR_THEMES } from './services/colorThemes';
 import { storageService } from './services/storage';
 import { applyGlobalVisualTheme, VISUAL_PRESETS } from './services/visualPresets';
 import { ToolRenderer } from './tools/ToolRenderer';
-import { HistoryEntry, NavTab, ToolDefinition, UserPreferences, UserProfile, VisualPreset } from './types/tool';
+import { ColorThemeId, HistoryEntry, NavTab, ToolDefinition, UserPreferences, UserProfile, VisualPreset } from './types/tool';
 import { ExploreView, FavoritesView, HistoryView, HomeView, ProfileView } from './views/MainViews';
 
 function readInitialNavStack(): AppScreenRoute[] {
@@ -367,16 +368,27 @@ export default function App() {
 
   useEffect(() => {
     const root = document.documentElement;
-    if (prefs.theme === 'dark') {
+    const isCustomGradient = prefs.colorTheme && prefs.colorTheme !== 'monochrome';
+    if (isCustomGradient || prefs.theme === 'dark') {
       root.classList.add('dark');
     } else {
       root.classList.remove('dark');
     }
     root.setAttribute('data-font', prefs.fontFamily || 'modern');
-    applyGlobalVisualTheme(prefs.visualExperience, prefs.theme);
+    applyGlobalVisualTheme(prefs.visualExperience, prefs.theme, prefs.colorTheme || 'monochrome');
 
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', prefs.theme === 'dark' ? '#000000' : '#FFFFFF');
+    if (meta) {
+      const color =
+        prefs.colorTheme === 'midnight-crimson'
+          ? COLOR_THEMES['midnight-crimson'].mainBg
+          : prefs.colorTheme === 'aurora-blue'
+            ? COLOR_THEMES['aurora-blue'].mainBg
+            : prefs.theme === 'dark'
+              ? '#000000'
+              : '#FFFFFF';
+      meta.setAttribute('content', color);
+    }
     storageService.setPreferences(prefs);
   }, [prefs]);
 
@@ -576,9 +588,21 @@ export default function App() {
   }, []);
 
   const handleToggleTheme = useCallback(() => {
+    setPrefs((prev) => {
+      const nextTheme = prev.theme === 'dark' ? 'light' : 'dark';
+      return {
+        ...prev,
+        theme: nextTheme,
+        colorTheme: nextTheme === 'light' ? 'monochrome' : prev.colorTheme,
+      };
+    });
+  }, []);
+
+  const handleSelectColorTheme = useCallback((colorTheme: ColorThemeId) => {
     setPrefs((prev) => ({
       ...prev,
-      theme: prev.theme === 'dark' ? 'light' : 'dark',
+      colorTheme,
+      theme: colorTheme === 'monochrome' ? prev.theme : 'dark',
     }));
   }, []);
 
@@ -647,7 +671,7 @@ export default function App() {
 
   return (
     <NavigationProvider value={navContextValue}>
-    <div className="h-dvh flex flex-col overflow-hidden bg-white text-black dark:bg-black dark:text-white transition-colors duration-150">
+    <div className="vyc-app-shell h-dvh flex flex-col overflow-hidden bg-white text-black dark:bg-black dark:text-white transition-colors duration-200">
       <NotificationCenter animationsEnabled={prefs.visualExperience.animationsEnabled} />
       <NotificationCenterPanel
         open={isNotificationCenterOpen}
@@ -800,7 +824,7 @@ export default function App() {
                   : { duration: 0 }
               }
               style={{ WebkitOverflowScrolling: 'touch' }}
-              className={`absolute inset-0 z-10 overflow-y-auto overscroll-y-contain bg-white dark:bg-black ${
+              className={`vyc-overlay-surface absolute inset-0 z-10 overflow-y-auto overscroll-y-contain bg-white dark:bg-black ${
                 !activeTool ? 'invisible pointer-events-none' : ''
               }`}
             >
@@ -860,7 +884,7 @@ export default function App() {
                   : { duration: 0 }
               }
               style={{ WebkitOverflowScrolling: 'touch' }}
-              className="absolute inset-0 z-20 overflow-y-auto overscroll-y-contain bg-white dark:bg-black"
+              className="vyc-overlay-surface absolute inset-0 z-20 overflow-y-auto overscroll-y-contain bg-white dark:bg-black"
             >
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
                 <ProfileView
@@ -895,12 +919,16 @@ export default function App() {
         onToggleFavorite={toggleFavorite}
       />
 
-      {/* Signature Floating Monochrome Liquid-Glass Morphing Dock */}
+      {/* Signature Floating Liquid-Glass Morphing Dock + Compact Search + Animated (+) */}
       <FloatingDock
         activeTab={activeTab}
         activeToolId={activeToolId}
         isDrawerOpen={isDrawerOpen}
         animationsEnabled={prefs.visualExperience.animationsEnabled}
+        searchQuery={searchQuery}
+        favoriteIds={favoriteIds}
+        onSearchQueryChange={setSearchQuery}
+        onSelectSearchTool={openTool}
         onToggleDrawer={handleToggleDrawer}
         onSelectTab={(tab) => handleSelectTab(tab, 'tap')}
         onOpenTool={openToolById}

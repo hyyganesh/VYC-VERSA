@@ -296,3 +296,154 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Centralized Multi-Theme Overrides (Midnight Crimson & Aurora Blue) */
+:root[data-color-theme="midnight-crimson"],
+:root[data-color-theme="aurora-blue"] {
+  color-scheme: dark;
+}
+
+:root[data-color-theme="midnight-crimson"] body,
+:root[data-color-theme="aurora-blue"] body,
+:root[data-color-theme="midnight-crimson"] .vyc-app-shell,
+:root[data-color-theme="aurora-blue"] .vyc-app-shell {
+  background-color: var(--vyc-bg) !important;
+  background-image: var(--vyc-bg-gradient) !important;
+  background-attachment: fixed;
+  color: var(--vyc-ink) !important;
+  transition: background-color 260ms ease, color 200ms ease;
+}
+
+:root[data-color-theme="midnight-crimson"] .vyc-glass-header,
+:root[data-color-theme="aurora-blue"] .vyc-glass-header {
+  background-color: var(--vyc-header-bg) !important;
+  background-image: var(--vyc-header-radial) !important;
+  border-color: var(--vyc-border) !important;
+  transition: background-color 260ms ease, border-color 220ms ease;
+}
+
+:root[data-color-theme="midnight-crimson"] .vyc-overlay-surface,
+:root[data-color-theme="aurora-blue"] .vyc-overlay-surface {
+  background-color: var(--vyc-bg) !important;
+  background-image: var(--vyc-bg-gradient) !important;
+  color: var(--vyc-ink) !important;
+}
+
+:root[data-color-theme="midnight-crimson"] .vyc-glass-card,
+:root[data-color-theme="aurora-blue"] .vyc-glass-card {
+  background-color: var(--vyc-card-bg) !important;
+  background-image: var(--vyc-card-gradient) !important;
+  border-color: var(--vyc-border) !important;
+  color: var(--vyc-ink) !important;
+  transition: background-color 240ms ease, border-color 200ms ease, box-shadow 220ms ease;
+}
+
+:root[data-color-theme="midnight-crimson"] .vyc-glass-card:hover,
+:root[data-color-theme="aurora-blue"] .vyc-glass-card:hover {
+  border-color: var(--vyc-border-strong) !important;
+}
+
+/* Apply palette across existing dark Tailwind surfaces inside all 130 tools & dialogs */
+:root[data-color-theme="midnight-crimson"] .dark\:bg-black,
+:root[data-color-theme="aurora-blue"] .dark\:bg-black {
+  background-color: var(--vyc-bg) !important;
+}
+
+:root[data-color-theme="midnight-crimson"] .dark\:bg-\[\#0D0D0D\],
+:root[data-color-theme="midnight-crimson"] .dark\:bg-\[\#0E0E0E\],
+:root[data-color-theme="midnight-crimson"] .dark\:bg-neutral-900,
+:root[data-color-theme="midnight-crimson"] .dark\:bg-neutral-950,
+:root[data-color-theme="aurora-blue"] .dark\:bg-\[\#0D0D0D\],
+:root[data-color-theme="aurora-blue"] .dark\:bg-\[\#0E0E0E\],
+:root[data-color-theme="aurora-blue"] .dark\:bg-neutral-900,
+:root[data-color-theme="aurora-blue"] .dark\:bg-neutral-950 {
+  background-color: var(--vyc-card-bg) !important;
+}
+
+:root[data-color-theme="midnight-crimson"] .dark\:bg-\[\#0B0B0D\]\/90,
+:root[data-color-theme="aurora-blue"] .dark\:bg-\[\#0B0B0D\]\/90 {
+  background-color: var(--vyc-header-bg) !important;
+  background-image: var(--vyc-card-gradient) !important;
+  border-color: var(--vyc-border) !important;
+}
+
+:root[data-color-theme="midnight-crimson"] .dark\:text-white,
+:root[data-color-theme="aurora-blue"] .dark\:text-white {
+  color: var(--vyc-ink) !important;
+}
+
+:root[data-color-theme="midnight-crimson"] .text-neutral-500,
+:root[data-color-theme="midnight-crimson"] .dark\:text-neutral-400,
+:root[data-color-theme="aurora-blue"] .text-neutral-500,
+:root[data-color-theme="aurora-blue"] .dark\:text-neutral-400 {
+  color: var(--vyc-ink-muted) !important;
+}
+
+:root[data-color-theme="midnight-crimson"] .dark\:border-white\/10,
+:root[data-color-theme="midnight-crimson"] .dark\:border-white\/12,
+:root[data-color-theme="midnight-crimson"] .dark\:border-white\/14,
+:root[data-color-theme="midnight-crimson"] .dark\:border-white\/15,
+:root[data-color-theme="aurora-blue"] .dark\:border-white\/10,
+:root[data-color-theme="aurora-blue"] .dark\:border-white\/12,
+:root[data-color-theme="aurora-blue"] .dark\:border-white\/14,
+:root[data-color-theme="aurora-blue"] .dark\:border-white\/15 {
+  border-color: var(--vyc-border) !important;
+}
+
+/* Primary Accent Buttons & Interactive Pills inside Tools, Settings, Modals, and Home */
+:root[data-color-theme="midnight-crimson"] button.dark\:bg-white,
+:root[data-color-theme="midnight-crimson"] a.dark\:bg-white,
+:root[data-color-theme="aurora-blue"] button.dark\:bg-white,
+:root[data-color-theme="aurora-blue"] a.dark\:bg-white {
+  background-color: var(--vyc-accent) !important;
+  border-color: var(--vyc-accent) !important;
+  color: var(--vyc-accent-text) !important;
+  box-shadow: 0 8px 22px -10px var(--vyc-accent-glow);
+}
+
+:root[data-color-theme="midnight-crimson"] .dark\:bg-white .dark\:text-black,
+:root[data-color-theme="aurora-blue"] .dark\:bg-white .dark\:text-black {
+  color: var(--vyc-accent-text) !important;
+}
+
+/* Inputs, Selects, and Textareas */
+:root[data-color-theme="midnight-crimson"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+:root[data-color-theme="midnight-crimson"] textarea,
+:root[data-color-theme="midnight-crimson"] select,
+:root[data-color-theme="aurora-blue"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+:root[data-color-theme="aurora-blue"] textarea,
+:root[data-color-theme="aurora-blue"] select {
+  background-color: var(--vyc-input-bg) !important;
+  border-color: var(--vyc-border) !important;
+  color: var(--vyc-ink) !important;
+}
+
+:root[data-color-theme="midnight-crimson"] input:focus,
+:root[data-color-theme="midnight-crimson"] textarea:focus,
+:root[data-color-theme="midnight-crimson"] select:focus,
+:root[data-color-theme="aurora-blue"] input:focus,
+:root[data-color-theme="aurora-blue"] textarea:focus,
+:root[data-color-theme="aurora-blue"] select:focus {
+  border-color: var(--vyc-accent-highlight) !important;
+}
+
+/* Highlight Badges & Active Dock States */
+:root[data-color-theme="midnight-crimson"] .vyc-dock-tab-active,
+:root[data-color-theme="aurora-blue"] .vyc-dock-tab-active {
+  color: var(--vyc-accent-highlight) !important;
+}
+
+:root[data-color-theme="midnight-crimson"] .vyc-plus-halo,
+:root[data-color-theme="aurora-blue"] .vyc-plus-halo {
+  background: radial-gradient(circle, var(--vyc-accent-glow) 0%, transparent 70%);
+}
+
+:root[data-color-theme="monochrome"] .vyc-plus-halo {
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.24) 0%, transparent 70%);
+}
+
+:root[data-visual-animations="off"] body,
+:root[data-visual-animations="off"] .vyc-glass-header,
+:root[data-visual-animations="off"] .vyc-glass-card {
+  transition: none !important;
+}

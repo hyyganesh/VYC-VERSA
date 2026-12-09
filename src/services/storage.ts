@@ -10,6 +10,7 @@ import {
   VisualExperienceSettings,
 } from '../types/tool';
 
+import { isValidColorTheme } from './colorThemes';
 import { notify, notifyDownloadCompleted } from './notifications';
 
 const KEYS = {
@@ -27,6 +28,7 @@ const KEYS = {
   VAULT: 'vyc_versa_privacy_vault',
   CURRENCY_CACHE: 'vyc_versa_currency_cache',
   USER_PROFILE: 'vyc_versa_user_profile',
+  COLOR_THEME: 'vyc_versa_color_theme',
 } as const;
 
 export const DEFAULT_VISUAL_EXPERIENCE: VisualExperienceSettings = {
@@ -39,6 +41,7 @@ export const DEFAULT_VISUAL_EXPERIENCE: VisualExperienceSettings = {
 
 const DEFAULT_PREFS: UserPreferences = {
   theme: 'dark',
+  colorTheme: 'monochrome',
   fontFamily: 'modern',
   haptics: true,
   saveHistory: true,
@@ -110,9 +113,13 @@ export const storageService = {
 
   getPreferences: (): UserPreferences => {
     const saved = safeGet<Partial<UserPreferences>>(KEYS.PREFS, {});
+    const colorTheme = isValidColorTheme(saved.colorTheme)
+      ? saved.colorTheme
+      : DEFAULT_PREFS.colorTheme;
     return {
       ...DEFAULT_PREFS,
       ...saved,
+      colorTheme,
       visualExperience: {
         ...DEFAULT_VISUAL_EXPERIENCE,
         ...(saved.visualExperience || {}),
@@ -125,6 +132,7 @@ export const storageService = {
     try {
       localStorage.setItem(KEYS.THEME, prefs.theme);
       localStorage.setItem(KEYS.FONT, prefs.fontFamily);
+      localStorage.setItem(KEYS.COLOR_THEME, prefs.colorTheme);
     } catch {
       // ignore
     }

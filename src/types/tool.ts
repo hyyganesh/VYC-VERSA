@@ -49,6 +49,7 @@ export interface HistoryEntry {
 export type FontPreset = 'modern' | 'system' | 'editorial' | 'geometric' | 'mono';
 
 export type VisualPreset = 'realistic' | 'natural' | 'soft';
+export type ColorThemeId = 'monochrome' | 'midnight-crimson' | 'aurora-blue';
 
 export interface VisualExperienceSettings {
   floatingControlsEnabled: boolean;
@@ -60,6 +61,7 @@ export interface VisualExperienceSettings {
 
 export interface UserPreferences {
   theme: 'dark' | 'light';
+  colorTheme: ColorThemeId;
   fontFamily: FontPreset;
   haptics: boolean;
   saveHistory: boolean;

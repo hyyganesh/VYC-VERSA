@@ -12,8 +12,9 @@ import {
 import { notify } from '../services/notifications';
 import { storageService } from '../services/storage';
 import { VISUAL_PRESET_LIST, VISUAL_PRESETS } from '../services/visualPresets';
-import { VisualExperienceSettings, VisualPreset } from '../types/tool';
+import { ColorThemeId, VisualExperienceSettings, VisualPreset } from '../types/tool';
 import { FloatingGlassToolbar } from './FloatingGlassToolbar';
+import { ThemeSelectorGrid } from './ThemeSelectorGrid';
 import { MonoButtonSecondary, MonoSurface } from './ToolShell';
 
 interface ToggleSwitchProps {
@@ -99,8 +100,10 @@ export const VisualExperienceEntryCard: React.FC<VisualExperienceEntryCardProps>
 interface VisualExperiencePanelProps {
   settings: VisualExperienceSettings;
   theme: 'dark' | 'light';
+  colorTheme?: ColorThemeId;
   isPreviewFavorite: boolean;
   onUpdate: (next: VisualExperienceSettings) => void;
+  onSelectColorTheme?: (next: ColorThemeId) => void;
   onBack: () => void;
   onTogglePreviewFavorite: () => void;
   onOpenSearch: () => void;
@@ -111,8 +114,10 @@ interface VisualExperiencePanelProps {
 export const VisualExperiencePanel: React.FC<VisualExperiencePanelProps> = ({
   settings,
   theme,
+  colorTheme = 'monochrome',
   isPreviewFavorite,
   onUpdate,
+  onSelectColorTheme,
   onBack,
   onTogglePreviewFavorite,
   onOpenSearch,
@@ -433,6 +438,17 @@ export const VisualExperiencePanel: React.FC<VisualExperiencePanelProps> = ({
           </div>
         </div>
       </section>
+
+      {/* Appearance -> Themes Selector */}
+      {onSelectColorTheme && (
+        <section className={`${MonoSurface} space-y-3`}>
+          <ThemeSelectorGrid
+            selectedTheme={colorTheme}
+            animationsEnabled={animated}
+            onSelectTheme={onSelectColorTheme}
+          />
+        </section>
+      )}
 
       {/* Visual Presets Selector */}
       <section className={`${MonoSurface} space-y-3.5`}>
