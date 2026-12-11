@@ -1,7 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, Pause, Play, Plus, Trash2 } from 'lucide-react';
+import { Pause, Play } from 'lucide-react';
 import { NumericInput } from '../components/NumericInput';
 import { MonoButtonPrimary, MonoButtonSecondary, MonoInputClass, MonoSurface, ResultActionBar } from '../components/ToolShell';
+import { FocusSessionRecord, productivityRepo } from '../modules/productivity/productivityRepo';
+import { HabitTrackerPanel } from '../modules/productivity/HabitTrackerPanel';
+import { SmartNotesPanel } from '../modules/productivity/SmartNotesPanel';
+import { TaskManagerPanel } from '../modules/productivity/TaskManagerPanel';
+import { UnifiedCalendarPanel } from '../modules/productivity/UnifiedCalendarPanel';
+import { FinanceTrackerPanel } from '../modules/finance/FinanceTrackerPanel';
+import { VycAiPanel } from '../modules/ai/VycAiPanel';
 import {
   cancelBackgroundNotification,
   getNativeActiveTimers,
@@ -13,8 +20,7 @@ import {
   stopNativeBackgroundTimer,
   subscribeNativeTimerChanges,
 } from '../services/notifications';
-import { downloadText, storageService } from '../services/storage';
-import { HabitItem, NoteItem, PlannerEvent, TodoItem, ToolRuntimeProps } from '../types/tool';
+import { ToolRuntimeProps } from '../types/tool';
 import { parseNumericInput } from '../utils/numericInput';
 
 function playTone() {
@@ -474,7 +480,14 @@ const WorldClockTool: React.FC<ToolRuntimeProps> = () => {
 };
 
 const PomodoroTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
-  const durations = { focus: 25 * 60, short: 5 * 60, long: 15 * 60 };
+  const [customFocusMins, setCustomFocusMins] = useState('25');
+  const focusSeconds = Math.max(1, parseNumericInput(customFocusMins, 25, { min: 1, max: 180, integer: true })) * 60;
+  const durations = { focus: focusSeconds, short: 5 * 60, long: 15 * 60 };
+  const [focusHistory, setFocusHistory] = useState<FocusSessionRecord[]>([]);
+
+  useEffect(() => {
+    void productivityRepo.listFocusSessions(8).then(setFocusHistory);
+  }, []);
   const savedPomo = useMemo(() => {
     try {
       const raw = window.localStorage.getItem(POMODORO_STORAGE_KEY);
@@ -579,7 +592,19 @@ const PomodoroTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
         });
         if (phase === 'focus') {
           setSessions((s) => s + 1);
-          onLogHistory('Completed 25m Pomodoro focus session');
+          const endMs = Date.now();
+          void productivityRepo
+            .logFocusSession({
+              title: 'Focus Session',
+              plannedMs: durations.focus * 1000,
+              actualMs: durations.focus * 1000,
+              startedAt: endMs - durations.focus * 1000,
+              endedAt: endMs,
+              completed: true,
+            })
+            .then(() => productivityRepo.listFocusSessions(8))
+            .then(setFocusHistory);
+          onLogHistory(`Completed ${Math.round(durations.focus / 60)}m Pomodoro focus session`);
         }
       }
     };
@@ -644,30 +669,54 @@ const PomodoroTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
 
   return (
     <div className={`${MonoSurface} space-y-5`}>
-      <div className="inline-flex p-1 rounded-xl bg-neutral-200/70 dark:bg-neutral-900">
-        {([
-          { id: 'focus', label: 'Focus · 25m' },
-          { id: 'short', label: 'Short · 5m' },
-          { id: 'long', label: 'Long · 15m' },
-        ] as const).map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => switchPhase(tab.id)}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium ${
-              phase === tab.id ? 'bg-black text-white dark:bg-white dark:text-black' : 'text-neutral-600 dark:text-neutral-400'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex p-1 rounded-xl bg-neutral-200/70 dark:bg-neutral-900">
+          {([
+            { id: 'focus', label: `Focus · ${Math.round(durations.focus / 60)}m` },
+            { id: 'short', label: 'Short · 5m' },
+            { id: 'long', label: 'Long · 15m' },
+          ] as const).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => switchPhase(tab.id)}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-medium ${
+                phase === tab.id ? 'bg-black text-white dark:bg-white dark:text-black' : 'text-neutral-600 dark:text-neutral-400'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {!running && phase === 'focus' && (
+          <div className="flex items-center gap-1.5 text-xs">
+            <span className="text-neutral-500">Mins:</span>
+            <NumericInput
+              value={customFocusMins}
+              onValueChange={(val) => {
+                setCustomFocusMins(val);
+                const parsed = parseInt(val, 10);
+                if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 180) {
+                  setRemaining(parsed * 60);
+                }
+              }}
+              allowDecimal={false}
+              allowNegative={false}
+              className={`${MonoInputClass} w-16 py-1 px-2 text-center font-mono`}
+              aria-label="Focus duration in minutes"
+            />
+          </div>
+        )}
       </div>
 
       <div className="p-8 rounded-2xl bg-black text-white dark:bg-neutral-950 border border-white/10 text-center">
         <div className="font-mono text-5xl sm:text-6xl font-bold tabular-nums">
           {pad(Math.floor(remaining / 60))}:{pad(remaining % 60)}
         </div>
-        <div className="mt-2 text-xs text-neutral-400">Completed focus cycles today: {sessions}</div>
+        <div className="mt-2 text-xs text-neutral-400">
+          Completed focus cycles today: {sessions} · Total logged: {focusHistory.length}
+        </div>
       </div>
 
       <div className="flex justify-center gap-3">
@@ -678,405 +727,43 @@ const PomodoroTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => {
           Reset
         </button>
       </div>
-    </div>
-  );
-};
 
-const TodoListTool: React.FC<ToolRuntimeProps> = () => {
-  const [todos, setTodos] = useState<TodoItem[]>(() => storageService.getTodos());
-  const [text, setText] = useState('');
-  const [priority, setPriority] = useState<'low' | 'medium' | 'high'>('medium');
-  const [filter, setFilter] = useState<'all' | 'active' | 'done'>('all');
-
-  const persist = (next: TodoItem[]) => {
-    setTodos(next);
-    storageService.setTodos(next);
-  };
-
-  const addTodo = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!text.trim()) return;
-    persist([{ id: String(Date.now()), text: text.trim(), done: false, priority, createdAt: Date.now() }, ...todos]);
-    setText('');
-  };
-
-  const visible = todos.filter((t) => (filter === 'all' ? true : filter === 'active' ? !t.done : t.done));
-
-  return (
-    <div className={`${MonoSurface} space-y-4`}>
-      <form onSubmit={addTodo} className="flex flex-col sm:flex-row gap-2.5">
-        <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder="Add a new task..." className={MonoInputClass} />
-        <select value={priority} onChange={(e) => setPriority(e.target.value as 'low' | 'medium' | 'high')} className={`${MonoInputClass} sm:w-36`}>
-          <option value="high">High</option>
-          <option value="medium">Medium</option>
-          <option value="low">Low</option>
-        </select>
-        <button type="submit" className={MonoButtonPrimary}>
-          <Plus className="w-4 h-4" /> Add
-        </button>
-      </form>
-
-      <div className="flex items-center justify-between gap-2 text-xs">
-        <div className="inline-flex p-1 rounded-xl bg-neutral-200/70 dark:bg-neutral-900">
-          {(['all', 'active', 'done'] as const).map((f) => (
-            <button
-              key={f}
-              type="button"
-              onClick={() => setFilter(f)}
-              className={`px-3 py-1 rounded-lg capitalize ${filter === f ? 'bg-black text-white dark:bg-white dark:text-black' : 'text-neutral-500'}`}
-            >
-              {f}
-            </button>
-          ))}
-        </div>
-        <span className="font-mono text-neutral-500">{todos.filter((t) => !t.done).length} remaining</span>
-      </div>
-
-      {visible.length === 0 ? (
-        <p className="py-8 text-center text-sm text-neutral-500">No tasks in this view.</p>
-      ) : (
-        <div className="divide-y divide-black/10 dark:divide-white/10">
-          {visible.map((item) => (
-            <div key={item.id} className="py-3 flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => persist(todos.map((t) => (t.id === item.id ? { ...t, done: !t.done } : t)))}
-                className={`w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 ${
-                  item.done ? 'bg-black text-white border-black dark:bg-white dark:text-black dark:border-white' : 'border-black/25 dark:border-white/25'
-                }`}
-              >
-                {item.done && <Check className="w-3.5 h-3.5" />}
-              </button>
-              <div className="flex-1 min-w-0">
-                <div className={`text-sm ${item.done ? 'line-through text-neutral-500' : ''}`}>{item.text}</div>
-                <div className="text-[11px] text-neutral-500 capitalize">{item.priority} priority</div>
+      {focusHistory.length > 0 && (
+        <div className="pt-3 border-t border-black/10 dark:border-white/10 space-y-1.5">
+          <div className="text-xs font-mono text-neutral-500">Recent Focus History</div>
+          <div className="divide-y divide-black/8 dark:divide-white/8 text-xs">
+            {focusHistory.slice(0, 5).map((sess) => (
+              <div key={sess.id} className="py-1.5 flex items-center justify-between">
+                <span>{sess.title} ({Math.round(sess.actualMs / 60000)}m)</span>
+                <span className="font-mono text-neutral-500">
+                  {new Date(sess.startedAt).toLocaleDateString()}
+                </span>
               </div>
-              <button
-                type="button"
-                onClick={() => persist(todos.filter((t) => t.id !== item.id))}
-                aria-label="Delete task"
-                className="p-2 text-neutral-500 hover:text-black dark:hover:text-white"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       )}
     </div>
   );
 };
 
-const NotesTool: React.FC<ToolRuntimeProps> = () => {
-  const [notes, setNotes] = useState<NoteItem[]>(() => {
-    const existing = storageService.getNotes();
-    if (existing.length) return existing;
-    const starter: NoteItem[] = [{ id: 'welcome', title: 'Quick Note', content: 'Notes are saved locally on your device.', updatedAt: Date.now() }];
-    storageService.setNotes(starter);
-    return starter;
-  });
-  const [activeId, setActiveId] = useState<string>(notes[0]?.id || '');
+const TodoListTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => (
+  <TaskManagerPanel onLogHistory={onLogHistory} />
+);
 
-  const active = notes.find((n) => n.id === activeId) || notes[0];
+const NotesTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => (
+  <SmartNotesPanel onLogHistory={onLogHistory} />
+);
 
-  const updateNote = (patch: Partial<NoteItem>) => {
-    if (!active) return;
-    const next = notes.map((n) => (n.id === active.id ? { ...n, ...patch, updatedAt: Date.now() } : n));
-    setNotes(next);
-    storageService.setNotes(next);
-  };
+const CalendarTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => (
+  <UnifiedCalendarPanel initialSection="calendar" onLogHistory={onLogHistory} />
+);
 
-  const createNote = () => {
-    const n: NoteItem = { id: String(Date.now()), title: 'Untitled Note', content: '', updatedAt: Date.now() };
-    const next = [n, ...notes];
-    setNotes(next);
-    storageService.setNotes(next);
-    setActiveId(n.id);
-  };
+const DatePlannerTool: React.FC<ToolRuntimeProps> = ({ onLogHistory }) => (
+  <UnifiedCalendarPanel initialSection="planner" onLogHistory={onLogHistory} />
+);
 
-  const deleteNote = (id: string) => {
-    const next = notes.filter((n) => n.id !== id);
-    setNotes(next);
-    storageService.setNotes(next);
-    if (activeId === id) setActiveId(next[0]?.id || '');
-  };
-
-  return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <div className={`${MonoSurface} space-y-3`}>
-        <button type="button" onClick={createNote} className={`${MonoButtonPrimary} w-full`}>
-          <Plus className="w-4 h-4" /> New Note
-        </button>
-        <div className="divide-y divide-black/10 dark:divide-white/10 max-h-80 overflow-y-auto">
-          {notes.map((n) => (
-            <div key={n.id} className={`py-2.5 flex items-center justify-between gap-2 ${active?.id === n.id ? 'font-semibold' : 'text-neutral-500'}`}>
-              <button type="button" onClick={() => setActiveId(n.id)} className="text-left truncate flex-1 text-sm">
-                {n.title || 'Untitled'}
-              </button>
-              <button type="button" onClick={() => deleteNote(n.id)} aria-label="Delete note" className="p-1 hover:text-black dark:hover:text-white">
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className={`md:col-span-2 ${MonoSurface} space-y-3`}>
-        {active ? (
-          <>
-            <input
-              type="text"
-              value={active.title}
-              onChange={(e) => updateNote({ title: e.target.value })}
-              placeholder="Note title"
-              className={`${MonoInputClass} font-semibold`}
-            />
-            <textarea
-              rows={10}
-              value={active.content}
-              onChange={(e) => updateNote({ content: e.target.value })}
-              placeholder="Write your note..."
-              className={`${MonoInputClass} min-h-[240px]`}
-            />
-            <ResultActionBar
-              copyText={`${active.title}\n\n${active.content}`}
-              shareTitle={active.title}
-              extra={
-                <button type="button" onClick={() => downloadText(active.content, `${active.title || 'note'}.txt`)} className={MonoButtonSecondary}>
-                  Export .txt
-                </button>
-              }
-            />
-          </>
-        ) : (
-          <p className="text-sm text-neutral-500">Create a note to get started.</p>
-        )}
-      </div>
-    </div>
-  );
-};
-
-const CalendarTool: React.FC<ToolRuntimeProps> = () => {
-  const today = new Date();
-  const [year, setYear] = useState(today.getFullYear());
-  const [month, setMonth] = useState(today.getMonth());
-  const [selectedDay, setSelectedDay] = useState(today.getDate());
-
-  const firstWeekday = new Date(year, month, 1).getDay();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const monthLabel = new Date(year, month, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-
-  const selectedDate = new Date(year, month, Math.min(selectedDay, daysInMonth));
-  const startOfYear = new Date(year, 0, 0);
-  const dayOfYear = Math.floor((selectedDate.getTime() - startOfYear.getTime()) / 86400000);
-  const isLeap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
-
-  const shiftMonth = (delta: number) => {
-    const d = new Date(year, month + delta, 1);
-    setYear(d.getFullYear());
-    setMonth(d.getMonth());
-  };
-
-  return (
-    <div className={`${MonoSurface} space-y-5`}>
-      <div className="flex items-center justify-between">
-        <button type="button" onClick={() => shiftMonth(-1)} className={MonoButtonSecondary} aria-label="Previous month">
-          <ChevronLeft className="w-4 h-4" />
-        </button>
-        <div className="text-lg font-semibold">{monthLabel}</div>
-        <button type="button" onClick={() => shiftMonth(1)} className={MonoButtonSecondary} aria-label="Next month">
-          <ChevronRight className="w-4 h-4" />
-        </button>
-      </div>
-
-      <div className="grid grid-cols-7 gap-1.5 text-center text-xs text-neutral-500">
-        {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => <div key={d} className="py-1">{d}</div>)}
-      </div>
-
-      <div className="grid grid-cols-7 gap-1.5">
-        {Array.from({ length: firstWeekday }).map((_, i) => <div key={`empty-${i}`} />)}
-        {Array.from({ length: daysInMonth }, (_, i) => i + 1).map((day) => {
-          const isToday = day === today.getDate() && month === today.getMonth() && year === today.getFullYear();
-          const isSelected = day === selectedDay;
-          return (
-            <button
-              key={day}
-              type="button"
-              onClick={() => setSelectedDay(day)}
-              className={`min-h-[42px] rounded-xl font-mono text-sm tabular-nums transition-colors ${
-                isSelected
-                  ? 'bg-black text-white dark:bg-white dark:text-black font-bold'
-                  : isToday
-                    ? 'border border-black dark:border-white font-semibold'
-                    : 'hover:bg-black/5 dark:hover:bg-white/10'
-              }`}
-            >
-              {day}
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="pt-3 border-t border-black/10 dark:border-white/10 flex flex-wrap gap-4 text-xs font-mono text-neutral-500">
-        <span>Selected: {selectedDate.toDateString()}</span>
-        <span>Day {dayOfYear} of {isLeap ? 366 : 365}</span>
-        <span>Week {Math.ceil(dayOfYear / 7)}</span>
-      </div>
-    </div>
-  );
-};
-
-const DatePlannerTool: React.FC<ToolRuntimeProps> = () => {
-  const [events, setEvents] = useState<PlannerEvent[]>(() => storageService.getEvents());
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [time, setTime] = useState('09:00');
-  const [title, setTitle] = useState('');
-  const [notes, setNotes] = useState('');
-
-  const persist = (next: PlannerEvent[]) => {
-    const sorted = [...next].sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
-    setEvents(sorted);
-    storageService.setEvents(sorted);
-  };
-
-  const add = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title.trim()) return;
-    persist([...events, { id: String(Date.now()), date, time, title: title.trim(), notes: notes.trim() }]);
-    setTitle('');
-    setNotes('');
-  };
-
-  return (
-    <div className={`${MonoSurface} space-y-5`}>
-      <form onSubmit={add} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={MonoInputClass} />
-        <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className={MonoInputClass} />
-        <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Event title" className={MonoInputClass} />
-        <input type="text" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Location or notes (optional)" className={MonoInputClass} />
-        <button type="submit" className={`${MonoButtonPrimary} sm:col-span-2`}>Schedule Event</button>
-      </form>
-
-      {events.length === 0 ? (
-        <p className="text-center py-6 text-sm text-neutral-500">No planned events yet.</p>
-      ) : (
-        <div className="divide-y divide-black/10 dark:divide-white/10">
-          {events.map((ev) => (
-            <div key={ev.id} className="py-3 flex items-center justify-between gap-3">
-              <div>
-                <div className="text-xs font-mono text-neutral-500">{ev.date} · {ev.time}</div>
-                <div className="text-sm font-semibold">{ev.title}</div>
-                {ev.notes && <div className="text-xs text-neutral-500">{ev.notes}</div>}
-              </div>
-              <button type="button" onClick={() => persist(events.filter((x) => x.id !== ev.id))} aria-label="Remove event" className="p-2 text-neutral-500 hover:text-black dark:hover:text-white">
-                <Trash2 className="w-4 h-4" />
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-};
-
-const HabitTrackerTool: React.FC<ToolRuntimeProps> = () => {
-  const [habits, setHabits] = useState<HabitItem[]>(() => storageService.getHabits());
-  const [name, setName] = useState('');
-
-  const last7Days = useMemo(() => {
-    const out: Array<{ iso: string; label: string }> = [];
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date();
-      d.setDate(d.getDate() - i);
-      out.push({ iso: d.toISOString().slice(0, 10), label: d.toLocaleDateString('en-US', { weekday: 'narrow' }) });
-    }
-    return out;
-  }, []);
-
-  const persist = (next: HabitItem[]) => {
-    setHabits(next);
-    storageService.setHabits(next);
-  };
-
-  const add = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim()) return;
-    persist([{ id: String(Date.now()), name: name.trim(), completedDates: [], createdAt: Date.now() }, ...habits]);
-    setName('');
-  };
-
-  const toggleDate = (habitId: string, iso: string) => {
-    persist(
-      habits.map((h) => {
-        if (h.id !== habitId) return h;
-        const exists = h.completedDates.includes(iso);
-        return {
-          ...h,
-          completedDates: exists ? h.completedDates.filter((d) => d !== iso) : [...h.completedDates, iso],
-        };
-      })
-    );
-  };
-
-  return (
-    <div className={`${MonoSurface} space-y-5`}>
-      <form onSubmit={add} className="flex gap-2.5">
-        <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="New daily habit (e.g. Read 20 pages)" className={MonoInputClass} />
-        <button type="submit" className={MonoButtonPrimary}>Add</button>
-      </form>
-
-      {habits.length === 0 ? (
-        <p className="text-center py-6 text-sm text-neutral-500">Add your first habit to start tracking daily streaks.</p>
-      ) : (
-        <div className="space-y-4">
-          {habits.map((habit) => {
-            const set = new Set(habit.completedDates);
-            let streak = 0;
-            for (let i = 0; i < 365; i++) {
-              const d = new Date();
-              d.setDate(d.getDate() - i);
-              if (set.has(d.toISOString().slice(0, 10))) streak++;
-              else break;
-            }
-            return (
-              <div key={habit.id} className="p-4 rounded-xl border border-black/10 dark:border-white/10 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="text-sm font-semibold">{habit.name}</div>
-                    <div className="text-xs font-mono text-neutral-500">{streak} day streak · {habit.completedDates.length} total</div>
-                  </div>
-                  <button type="button" onClick={() => persist(habits.filter((x) => x.id !== habit.id))} aria-label="Delete habit" className="p-1.5 text-neutral-500">
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-                <div className="grid grid-cols-7 gap-2">
-                  {last7Days.map((day) => {
-                    const checked = set.has(day.iso);
-                    return (
-                      <button
-                        key={day.iso}
-                        type="button"
-                        onClick={() => toggleDate(habit.id, day.iso)}
-                        className={`min-h-[42px] rounded-xl text-xs font-mono flex flex-col items-center justify-center transition-colors ${
-                          checked
-                            ? 'bg-black text-white dark:bg-white dark:text-black font-semibold'
-                            : 'border border-black/12 dark:border-white/12 text-neutral-500'
-                        }`}
-                      >
-                        <span>{day.label}</span>
-                        <span className="text-[10px] opacity-70">{day.iso.slice(8)}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-};
+const HabitTrackerTool: React.FC<ToolRuntimeProps> = () => <HabitTrackerPanel />;
 
 const TimeZoneConverterTool: React.FC<ToolRuntimeProps> = () => {
   const [dateTime, setDateTime] = useState(() => new Date().toISOString().slice(0, 16));
@@ -1132,6 +819,8 @@ export const ProductivityToolView: React.FC<ToolRuntimeProps> = (props) => {
     case 'date-planner': return <DatePlannerTool {...props} />;
     case 'habit-tracker': return <HabitTrackerTool {...props} />;
     case 'time-zone-converter': return <TimeZoneConverterTool {...props} />;
+    case 'finance-tracker': return <FinanceTrackerPanel onLogHistory={props.onLogHistory} />;
+    case 'vyc-ai-assistant': return <VycAiPanel isOnline={props.isOnline} onLogHistory={props.onLogHistory} />;
     default: return null;
   }
 };

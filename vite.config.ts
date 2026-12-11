@@ -21,6 +21,7 @@ export default defineConfig(() => {
           'fonts/VycDotMatrix.ttf',
           'fonts/VycCursive.ttf',
           'wallpapers/iron-man-bg.jpg',
+          'sql-wasm.wasm',
         ],
         manifest: {
           id: '/',
@@ -57,7 +58,7 @@ export default defineConfig(() => {
         },
         workbox: {
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
-          globPatterns: ['**/*.{js,css,html,ico,png,jpg,svg,woff,woff2,ttf}'],
+          globPatterns: ['**/*.{js,css,html,ico,png,jpg,svg,woff,woff2,ttf,wasm}'],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,

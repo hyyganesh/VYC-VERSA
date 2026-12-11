@@ -20,7 +20,8 @@ import {
   Type,
   X,
 } from 'lucide-react';
-import { CATEGORY_MAP, searchTools } from '../registry/toolsRegistry';
+import { CATEGORY_MAP } from '../registry/toolsRegistry';
+import { SearchFilterDomain, searchUniversal, UniversalSearchResult } from '../modules/search/universalSearchService';
 import { useSubBackHandler } from '../services/navigationStack';
 import { NavTab, ToolCategoryId, ToolDefinition } from '../types/tool';
 import { ToolIcon } from './ToolIcon';
@@ -93,6 +94,7 @@ interface FloatingDockProps {
   favoriteIds?: string[];
   onSearchQueryChange?: (q: string) => void;
   onSelectSearchTool?: (tool: ToolDefinition, fromQuery?: string) => void;
+  onOpenSettings?: () => void;
   onToggleFavorite?: (toolId: string) => void;
   onClearRecentSearches?: () => void;
   onToggleDrawer: (open: boolean) => void;
@@ -143,6 +145,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
   favoriteIds = [],
   onSearchQueryChange,
   onSelectSearchTool,
+  onOpenSettings,
   onToggleFavorite,
   onClearRecentSearches,
   onToggleDrawer,
@@ -152,16 +155,32 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
 }) => {
   const [isFlashing, setIsFlashing] = useState(false);
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
+  const [searchFilter, setSearchFilter] = useState<SearchFilterDomain>('all');
+  const [searchResults, setSearchResults] = useState<UniversalSearchResult[]>([]);
   const flashTimerRef = useRef<number | null>(null);
   const searchRegionRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   const deferredQuery = useDeferredValue(searchQuery);
   const favSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
-  const searchResults = useMemo(() => {
-    if (!isSearchExpanded || !deferredQuery.trim()) return [];
-    return searchTools(deferredQuery, favoriteIds).slice(0, 12);
-  }, [isSearchExpanded, deferredQuery, favoriteIds]);
+
+  useEffect(() => {
+    if (!isSearchExpanded || !deferredQuery.trim()) {
+      setSearchResults([]);
+      return;
+    }
+    let active = true;
+    void searchUniversal(deferredQuery, {
+      filter: searchFilter,
+      favoriteIds,
+      limit: 16,
+    }).then((res) => {
+      if (active) setSearchResults(res);
+    });
+    return () => {
+      active = false;
+    };
+  }, [isSearchExpanded, deferredQuery, searchFilter, favoriteIds]);
 
   const morphTransition = animationsEnabled ? MORPH_SPRING : { duration: 0 };
   const bounceTransition = animationsEnabled ? BOUNCE_SPRING : { duration: 0 };
@@ -242,14 +261,24 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
     }
   };
 
-  const handleLaunchTool = (tool: ToolDefinition) => {
+  const handleLaunchSearchResult = (item: UniversalSearchResult) => {
     const q = searchQuery;
     setIsSearchExpanded(false);
     onSearchQueryChange?.('');
-    if (onSelectSearchTool) {
-      onSelectSearchTool(tool, q);
-    } else {
-      onOpenTool(tool.id);
+    if (item.tool) {
+      if (onSelectSearchTool) {
+        onSelectSearchTool(item.tool, q);
+      } else {
+        onOpenTool(item.tool.id);
+      }
+      return;
+    }
+    if (item.categoryId) {
+      onSelectCategory(item.categoryId);
+      return;
+    }
+    if (item.domain === 'setting') {
+      onOpenSettings?.();
     }
   };
 
@@ -348,52 +377,85 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
                   </div>
                 ) : (
                   <div>
-                    <div className="px-4 py-2 border-b border-black/10 dark:border-white/10 flex items-center justify-between text-[11px] text-neutral-500 dark:text-neutral-400">
-                      <span>
-                        {searchResults.length} matching tool{searchResults.length === 1 ? '' : 's'}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => onSearchQueryChange?.('')}
-                        className="hover:text-black dark:hover:text-white"
-                      >
-                        Clear
-                      </button>
+                    <div className="px-4 py-2 border-b border-black/10 dark:border-white/10 space-y-2">
+                      <div className="flex items-center justify-between text-[11px] text-neutral-500 dark:text-neutral-400">
+                        <span>
+                          {searchResults.length} match{searchResults.length === 1 ? '' : 'es'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => onSearchQueryChange?.('')}
+                          className="hover:text-black dark:hover:text-white"
+                        >
+                          Clear
+                        </button>
+                      </div>
+                      <div className="flex items-center gap-1.5 overflow-x-auto vyc-no-scrollbar">
+                        {(
+                          [
+                            ['all', 'All'],
+                            ['tool', 'Tools'],
+                            ['task', 'Tasks'],
+                            ['note', 'Notes'],
+                            ['event', 'Events'],
+                            ['document', 'Docs'],
+                            ['setting', 'Settings'],
+                          ] as Array<[SearchFilterDomain, string]>
+                        ).map(([id, label]) => (
+                          <button
+                            key={id}
+                            type="button"
+                            onClick={() => setSearchFilter(id)}
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-medium whitespace-nowrap border transition-colors ${
+                              searchFilter === id
+                                ? 'bg-black text-white dark:bg-white dark:text-black border-transparent'
+                                : 'border-black/12 dark:border-white/14 text-neutral-500'
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                     {searchResults.length === 0 ? (
                       <div className="p-5 text-center text-xs text-neutral-500 dark:text-neutral-400">
-                        No tools matched &ldquo;{searchQuery}&rdquo;
+                        No matches for &ldquo;{searchQuery}&rdquo;
                       </div>
                     ) : (
                       <div className="max-h-[240px] overflow-y-auto divide-y divide-black/8 dark:divide-white/8">
-                        {searchResults.map((tool) => {
-                          const isFav = favSet.has(tool.id);
+                        {searchResults.map((item) => {
+                          const toolId = item.tool?.id;
+                          const isFav = toolId ? favSet.has(toolId) : false;
                           return (
                             <div
-                              key={tool.id}
+                              key={item.id}
                               className="flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-black/5 dark:hover:bg-white/6"
                             >
                               <button
                                 type="button"
-                                onClick={() => handleLaunchTool(tool)}
+                                onClick={() => handleLaunchSearchResult(item)}
                                 className="flex-1 flex items-center gap-2.5 text-left min-w-0"
                               >
                                 <span className="vyc-spatial-tile w-8 h-8 rounded-lg flex items-center justify-center shrink-0">
-                                  <ToolIcon name={tool.iconName} className="w-4 h-4" />
+                                  {item.iconName ? (
+                                    <ToolIcon name={item.iconName} className="w-4 h-4" />
+                                  ) : (
+                                    <Search className="w-3.5 h-3.5" />
+                                  )}
                                 </span>
                                 <div className="min-w-0">
                                   <div className="text-xs font-semibold text-black dark:text-white truncate">
-                                    {tool.name}
+                                    {item.title}
                                   </div>
                                   <div className="text-[10px] text-neutral-500 dark:text-neutral-400 truncate">
-                                    {CATEGORY_MAP[tool.category]?.name} · {tool.offline ? 'Offline' : 'Live'}
+                                    {item.badge} · {item.subtitle}
                                   </div>
                                 </div>
                               </button>
-                              {onToggleFavorite && (
+                              {onToggleFavorite && toolId && (
                                 <button
                                   type="button"
-                                  onClick={() => onToggleFavorite(tool.id)}
+                                  onClick={() => onToggleFavorite(toolId)}
                                   aria-label={isFav ? 'Remove favorite' : 'Save favorite'}
                                   className="vyc-bounce-icon w-8 h-8 flex items-center justify-center rounded-lg text-neutral-500 hover:text-black dark:hover:text-white"
                                 >

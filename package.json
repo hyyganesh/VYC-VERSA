@@ -1,7 +1,7 @@
 {
   "name": "vyc-versa",
   "private": true,
-  "version": "2.2.17",
+  "version": "3.0.0",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx src/services/__tests__/navigation.test.ts && tsx src/services/__tests__/feedback.test.ts && tsx src/services/__tests__/numericInput.test.ts && tsx src/services/__tests__/profile.test.ts && tsx src/services/__tests__/themes.test.ts && tsx src/services/__tests__/updateAndDotMatrix.test.ts"
+    "test": "tsx src/services/__tests__/navigation.test.ts && tsx src/services/__tests__/feedback.test.ts && tsx src/services/__tests__/numericInput.test.ts && tsx src/services/__tests__/profile.test.ts && tsx src/services/__tests__/themes.test.ts && tsx src/services/__tests__/updateAndDotMatrix.test.ts && tsx src/services/__tests__/databaseAndSearch.test.ts && tsx src/services/__tests__/productivity.test.ts && tsx src/services/__tests__/documentsAndClipboard.test.ts && tsx src/services/__tests__/financeAndAi.test.ts && tsx src/services/__tests__/syncAndLiveActivity.test.ts"
   },
   "dependencies": {
     "@capacitor/android": "^9.1.0",
@@ -35,6 +35,7 @@
     "qrcode": "^1.5.4",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
+    "sql.js": "^1.17.0",
     "vite": "^8.3.0",
     "vite-plugin-pwa": "^2.0.0"
   },
@@ -43,6 +44,7 @@
     "@types/node": "^22.14.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@types/sql.js": "^1.16.1",
     "autoprefixer": "^10.4.21",
     "esbuild": "^0.28.0",
     "tailwindcss": "^4.3.3",

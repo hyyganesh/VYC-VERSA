@@ -23,6 +23,9 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(VycNotificationsPlugin.class);
         registerPlugin(VycIconPlugin.class);
+        registerPlugin(VycSqlitePlugin.class);
+        registerPlugin(VycSecureStoragePlugin.class);
+        registerPlugin(VycLiveActivityPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         if (this.bridge != null && this.bridge.getWebView() != null) {

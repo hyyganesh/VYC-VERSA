@@ -84,6 +84,30 @@
         <receiver
             android:name=".VycTimerActionReceiver"
             android:exported="false" />
+
+        <receiver
+            android:name=".VycTimerWidgetProvider"
+            android:exported="true"
+            android:label="Vyc Versa Timer">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_timer_info" />
+        </receiver>
+
+        <receiver
+            android:name=".VycProductivityWidgetProvider"
+            android:exported="true"
+            android:label="Vyc Versa Today &amp; Quick Actions">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_productivity_info" />
+        </receiver>
     </application>
 
     <!-- Permissions -->

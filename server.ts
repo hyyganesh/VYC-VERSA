@@ -1,4 +1,6 @@
+import crypto from 'node:crypto';
 import express from 'express';
+import { GoogleGenAI } from '@google/genai';
 import dns from 'node:dns/promises';
 import http from 'node:http';
 import net from 'node:net';
@@ -578,7 +580,7 @@ app.post('/api/feedback', async (req, res) => {
   const webhookUrl = process.env.FEEDBACK_WEBHOOK_URL;
   const fromEmail = process.env.FEEDBACK_FROM_EMAIL || 'Vyc Versa <onboarding@resend.dev>';
 
-  const safeVersion = typeof appVersion === 'string' ? appVersion : '2.2.7';
+  const safeVersion = typeof appVersion === 'string' ? appVersion : '3.0.0';
   const safeSubmittedAt = typeof submittedAt === 'string' ? submittedAt : new Date().toISOString();
   const deviceLabel = deviceInfo
     ? `${deviceInfo.manufacturer || ''} ${deviceInfo.model || 'Unknown'}`.trim()
@@ -680,6 +682,149 @@ app.post('/api/feedback', async (req, res) => {
   });
 });
 
+app.get('/api/v1/ai/models', (_req, res) => {
+  const cloudConfigured = Boolean(process.env.GEMINI_API_KEY);
+  res.json({
+    offlineModels: [{ id: 'vyc-local-rules', name: 'Vyc Offline NLU & Math', available: true }],
+    cloudConfigured,
+    cloudModels: cloudConfigured
+      ? [{ id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash (Server Proxy)', available: true }]
+      : [],
+  });
+});
+
+app.post('/api/v1/ai/chat', async (req, res) => {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    res.status(503).json({
+      error: 'Cloud AI provider is not configured on the server. Offline mode remains available.',
+    });
+    return;
+  }
+
+  const prompt = typeof req.body?.prompt === 'string' ? req.body.prompt.trim() : '';
+  if (!prompt || prompt.length > 4000) {
+    res.status(400).json({ error: 'Prompt must be 1 to 4000 characters.' });
+    return;
+  }
+
+  const memoryList = Array.isArray(req.body?.memory)
+    ? req.body.memory.filter((x: unknown): x is string => typeof x === 'string').slice(0, 15)
+    : [];
+
+  try {
+    const ai = new GoogleGenAI({ apiKey });
+    const systemPrompt = [
+      'You are Vyc AI inside Vyc Versa 3.0, a helpful concise productivity and utility assistant.',
+      memoryList.length ? `User preferences/memory:\n- ${memoryList.join('\n- ')}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n\n');
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: `${systemPrompt}\n\nUser: ${prompt}`,
+    });
+    const text = response.text?.trim() || 'No response generated.';
+    res.json({ reply: text, model: 'gemini-2.5-flash' });
+  } catch (err) {
+    res.status(502).json({
+      error: err instanceof Error ? err.message : 'Cloud AI request failed.',
+    });
+  }
+});
+
+// Optional account & sync stores (for Node/hosted API mode; local-first mobile never requires an account)
+const authUsers = new Map<
+  string,
+  { id: string; email: string; username: string; passwordHash: string; createdAt: number }
+>();
+const authTokens = new Map<string, { userId: string; email: string }>();
+const cloudSyncData = new Map<string, Map<string, Record<string, unknown>>>();
+
+function hashPasswordScrypt(password: string, salt = crypto.randomBytes(16).toString('hex')): string {
+  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
+  return `${salt}:${derived}`;
+}
+
+function verifyPasswordScrypt(password: string, stored: string): boolean {
+  const [salt, expected] = stored.split(':');
+  if (!salt || !expected) return false;
+  const actual = crypto.scryptSync(password, salt, 64).toString('hex');
+  return crypto.timingSafeEqual(Buffer.from(actual, 'hex'), Buffer.from(expected, 'hex'));
+}
+
+app.post('/api/v1/auth/register', (req, res) => {
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  const password = typeof req.body?.password === 'string' ? req.body.password : '';
+  const username = typeof req.body?.username === 'string' ? req.body.username.trim() : email.split('@')[0];
+  if (!email.includes('@') || password.length < 6) {
+    res.status(400).json({ ok: false, error: 'Valid email and password (6+ chars) required.' });
+    return;
+  }
+  if (authUsers.has(email)) {
+    res.status(409).json({ ok: false, error: 'Account already exists. Please sign in.' });
+    return;
+  }
+  const userId = `usr_${crypto.randomUUID().slice(0, 12)}`;
+  const now = Date.now();
+  authUsers.set(email, {
+    id: userId,
+    email,
+    username: username || 'User',
+    passwordHash: hashPasswordScrypt(password),
+    createdAt: now,
+  });
+  const token = crypto.randomBytes(32).toString('hex');
+  authTokens.set(token, { userId, email });
+  res.json({
+    ok: true,
+    token,
+    user: { userId, email, username: username || 'User', signedInAt: now },
+  });
+});
+
+app.post('/api/v1/auth/login', (req, res) => {
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  const password = typeof req.body?.password === 'string' ? req.body.password : '';
+  const user = authUsers.get(email);
+  if (!user || !verifyPasswordScrypt(password, user.passwordHash)) {
+    res.status(401).json({ ok: false, error: 'Invalid email or password.' });
+    return;
+  }
+  const token = crypto.randomBytes(32).toString('hex');
+  authTokens.set(token, { userId: user.id, email: user.email });
+  res.json({
+    ok: true,
+    token,
+    user: { userId: user.id, email: user.email, username: user.username, signedInAt: Date.now() },
+  });
+});
+
+app.post('/api/v1/sync', (req, res) => {
+  const header = req.headers.authorization || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+  const session = authTokens.get(token);
+  if (!session) {
+    res.status(401).json({ ok: false, error: 'Authentication required for cloud sync.' });
+    return;
+  }
+  const bucket = cloudSyncData.get(session.userId) ?? new Map<string, Record<string, unknown>>();
+  cloudSyncData.set(session.userId, bucket);
+
+  const ops = Array.isArray(req.body?.operations) ? req.body.operations : [];
+  for (const op of ops) {
+    if (!op || typeof op.recordId !== 'string' || !op.payload) continue;
+    const existing = bucket.get(op.recordId);
+    const existingTs = Number(existing?.updated_at ?? 0);
+    const incomingTs = Number(op.updatedAt ?? Date.now());
+    if (!existing || incomingTs >= existingTs) {
+      bucket.set(op.recordId, { ...op.payload, id: op.recordId, updated_at: incomingTs });
+    }
+  }
+  res.json({ ok: true, pulledTasks: Array.from(bucket.values()) });
+});
+
 app.get(['/privacy-policy', '/privacy-policy.html'], (_req, res) => {
   const distFile = path.resolve(__dirname, 'dist', 'privacy-policy.html');
   const publicFile = path.resolve(__dirname, 'public', 'privacy-policy.html');
@@ -691,7 +836,7 @@ app.get(['/privacy-policy', '/privacy-policy.html'], (_req, res) => {
 });
 
 async function startServer() {
-  const PORT = 3000;
+  const PORT = Number(process.env.PORT) || 3000;
   const httpServer = http.createServer(app);
 
   if (process.env.NODE_ENV !== 'production') {

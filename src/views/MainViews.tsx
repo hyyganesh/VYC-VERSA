@@ -24,6 +24,8 @@ import {
 } from 'lucide-react';
 import { ToolIcon } from '../components/ToolIcon';
 import { ThemeSelectorGrid } from '../components/ThemeSelectorGrid';
+import { SmartDashboardSection } from '../modules/dashboard/SmartDashboardWidgets';
+import { AccountAndBackupSection } from '../modules/sync/AccountAndBackupSection';
 import { MonoButtonPrimary, MonoButtonSecondary, MonoInputClass, MonoSurface } from '../components/ToolShell';
 import { VisualExperienceEntryCard, VisualExperiencePanel } from '../components/VisualExperienceSection';
 import { COLOR_THEMES } from '../services/colorThemes';
@@ -282,6 +284,23 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
           <button
             type="button"
+            onClick={() => openById('vyc-ai-assistant')}
+            className="vyc-bounce vyc-glass-card inline-flex items-center gap-2 min-h-[44px] px-4 rounded-2xl bg-neutral-100 dark:bg-[#0E0E0E] border border-black/12 dark:border-white/14 text-black dark:text-white text-sm font-medium whitespace-nowrap shrink-0 hover:border-black/35 dark:hover:border-white/35"
+          >
+            <QrCode className="w-4 h-4 hidden" />
+            <span>Vyc AI</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openById('finance-tracker')}
+            className="vyc-bounce vyc-glass-card inline-flex items-center gap-2 min-h-[44px] px-4 rounded-2xl bg-neutral-100 dark:bg-[#0E0E0E] border border-black/12 dark:border-white/14 text-black dark:text-white text-sm font-medium whitespace-nowrap shrink-0 hover:border-black/35 dark:hover:border-white/35"
+          >
+            <span>Finance</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => openById('qr-code-generator')}
             className="vyc-bounce vyc-glass-card inline-flex items-center gap-2 min-h-[44px] px-4 rounded-2xl bg-neutral-100 dark:bg-[#0E0E0E] border border-black/12 dark:border-white/14 text-black dark:text-white text-sm font-medium whitespace-nowrap shrink-0 hover:border-black/35 dark:hover:border-white/35"
           >
@@ -290,6 +309,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </button>
         </div>
       </section>
+
+      {/* Vyc Versa 3.0 Smart Home Dashboard (Customizable Cards + Live Overview) */}
+      <SmartDashboardSection onOpenToolById={openById} onSelectCategory={onSelectCategory} />
 
       {/* Categories 3x3 Grid (Reference-Matched) */}
       <section className="space-y-3.5">
@@ -1391,6 +1413,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           })}
         </div>
       </div>
+
+      {/* Vyc Versa 3.0 SQLite Backup, Origin Island 2.0 & Optional Sync */}
+      <AccountAndBackupSection />
 
       {/* App Updates & GitHub Releases */}
       <div className={`${MonoSurface} space-y-4`}>

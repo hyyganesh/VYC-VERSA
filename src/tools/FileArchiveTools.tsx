@@ -1,11 +1,16 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import JSZip from 'jszip';
+import * as pdfjsLib from 'pdfjs-dist';
+import pdfjsWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { ArrowLeft, ChevronRight, Download, FileText, Folder, FolderOpen, Trash2, Upload } from 'lucide-react';
 import { MonoButtonPrimary, MonoButtonSecondary, MonoInputClass, MonoSurface, ResultActionBar } from '../components/ToolShell';
+import { DocumentCenterPanel } from '../modules/documents/DocumentCenterPanel';
 import { useSubBackHandler } from '../services/navigationStack';
 import { notify, notifyConversionCompleted, runWithForegroundProgress } from '../services/notifications';
 import { downloadBlob } from '../services/storage';
 import { ToolRuntimeProps } from '../types/tool';
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker;
 
 function fmtSize(n: number): string {
   if (n < 1024) return `${n} B`;
@@ -52,16 +57,34 @@ type BrowserNode =
       archiveZip?: JSZip;
     };
 
-export const FileArchiveToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHistory }) => {
+export const FileArchiveToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHistory, isOnline }) => {
+  if (tool.id === 'document-center') {
+    return <DocumentCenterPanel onLogHistory={onLogHistory} />;
+  }
   const [files, setFiles] = useState<File[]>([]);
   const [search, setSearch] = useState('');
   const [browserStack, setBrowserStack] = useState<BrowserNode[]>([{ kind: 'folder', path: '', title: 'File List' }]);
   const [zipEntries, setZipEntries] = useState<Array<{ name: string; dir: boolean; size: number; file: JSZip.JSZipObject }>>([]);
   const [fileInfo, setFileInfo] = useState<{ name: string; size: number; type: string; modified: string; sha256: string } | null>(null);
   const [duplicates, setDuplicates] = useState<Array<{ hash: string; files: File[] }>>([]);
-  const [docPreview, setDocPreview] = useState<{ kind: 'text' | 'image' | 'csv' | 'binary'; content: string; rows?: string[][] } | null>(null);
+  const [docPreview, setDocPreview] = useState<{
+    kind: 'text' | 'image' | 'csv' | 'pdf' | 'binary';
+    content: string;
+    rows?: string[][];
+    pdfPages?: number;
+    pdfPreviewImage?: string;
+  } | null>(null);
   const [magicResult, setMagicResult] = useState<{ hex: string; detected: string; ext: string; declared: string } | null>(null);
   const [status, setStatus] = useState('');
+
+  useEffect(() => {
+    const imgUrl = docPreview?.kind === 'image' ? docPreview.content : null;
+    return () => {
+      if (imgUrl && imgUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(imgUrl);
+      }
+    };
+  }, [docPreview]);
 
   const multiSelect = ['file-browser', 'zip-creator', 'file-size-analyzer', 'duplicate-file-finder'].includes(tool.id);
 
@@ -87,6 +110,7 @@ export const FileArchiveToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHi
 
   const handleSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const picked = Array.from(e.target.files || []);
+    e.target.value = '';
     if (!picked.length) return;
     setStatus('');
 
@@ -157,6 +181,48 @@ export const FileArchiveToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHi
     } else if (tool.id === 'document-viewer') {
       if (single.type.startsWith('image/')) {
         setDocPreview({ kind: 'image', content: URL.createObjectURL(single) });
+      } else if (single.type === 'application/pdf' || single.name.toLowerCase().endsWith('.pdf')) {
+        try {
+          const bytes = new Uint8Array(await single.arrayBuffer());
+          const pdf = await pdfjsLib.getDocument({ data: bytes }).promise;
+          const totalPages = pdf.numPages;
+          const firstPage = await pdf.getPage(1);
+          const viewport = firstPage.getViewport({ scale: 1.25 });
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(viewport.width));
+          canvas.height = Math.max(1, Math.round(viewport.height));
+          const ctx = canvas.getContext('2d');
+          let previewImage: string | undefined;
+          if (ctx) {
+            await firstPage.render({ canvas, canvasContext: ctx, viewport }).promise;
+            previewImage = canvas.toDataURL('image/png');
+          }
+          const extracted: string[] = [];
+          const maxTextPages = Math.min(totalPages, 5);
+          for (let p = 1; p <= maxTextPages; p++) {
+            const page = p === 1 ? firstPage : await pdf.getPage(p);
+            const txtContent = await page.getTextContent();
+            const line = txtContent.items
+              .map((item) => ('str' in item ? item.str : ''))
+              .join(' ')
+              .trim();
+            if (line) extracted.push(`[Page ${p}]\n${line}`);
+          }
+          setDocPreview({
+            kind: 'pdf',
+            content:
+              extracted.join('\n\n').slice(0, 40000) ||
+              'No embedded selectable text found (rendered page 1 preview above).',
+            pdfPages: totalPages,
+            pdfPreviewImage: previewImage,
+          });
+          setStatus(`Loaded ${single.name} · ${totalPages} page(s)`);
+        } catch {
+          setDocPreview({
+            kind: 'binary',
+            content: `Unable to preview PDF (${single.name}). Try PDF Metadata Viewer or PDF to Images.`,
+          });
+        }
       } else if (single.name.toLowerCase().endsWith('.csv')) {
         const txt = await single.text();
         const rows = txt.split(/\r?\n/).filter(Boolean).slice(0, 100).map((r) => r.split(','));
@@ -642,6 +708,23 @@ export const FileArchiveToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHi
                   ))}
                 </tbody>
               </table>
+            </div>
+          )}
+          {docPreview.kind === 'pdf' && (
+            <div className="space-y-3">
+              <div className="text-xs font-mono text-neutral-500">
+                PDF Document · {docPreview.pdfPages ?? 1} page(s)
+              </div>
+              {docPreview.pdfPreviewImage && (
+                <img
+                  src={docPreview.pdfPreviewImage}
+                  alt="PDF page 1 preview"
+                  className="max-h-96 rounded-xl mx-auto border border-black/10 dark:border-white/10"
+                />
+              )}
+              <pre className="p-4 rounded-xl bg-black text-white dark:bg-neutral-950 border border-white/10 font-mono text-xs overflow-auto max-h-64 whitespace-pre-wrap">
+                {docPreview.content}
+              </pre>
             </div>
           )}
           {docPreview.kind === 'binary' && <p className="text-sm text-neutral-500">{docPreview.content}</p>}

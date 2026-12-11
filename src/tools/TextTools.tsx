@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { MonoButtonPrimary, MonoButtonSecondary, MonoInputClass, MonoSurface, ResultActionBar } from '../components/ToolShell';
+import { ClipboardManagerPanel } from '../modules/clipboard/ClipboardManagerPanel';
 import { ToolRuntimeProps } from '../types/tool';
 
 function utf8ToBase64(str: string, urlSafe = false): string {
@@ -596,6 +597,7 @@ export const TextToolsView: React.FC<ToolRuntimeProps> = (props) => {
     case 'base64-decoder': return <Base64Tool {...props} mode="decode" />;
     case 'url-encoder-decoder': return <UrlCodecTool {...props} />;
     case 'markdown-previewer': return <MarkdownPreviewerTool {...props} />;
+    case 'clipboard-manager': return <ClipboardManagerPanel onLogHistory={props.onLogHistory} />;
     default: return null;
   }
 };

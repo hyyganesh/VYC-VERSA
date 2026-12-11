@@ -118,7 +118,7 @@ export default async (req: Request): Promise<Response> => {
   const webhookUrl = Netlify.env.get('FEEDBACK_WEBHOOK_URL');
   const fromEmail = Netlify.env.get('FEEDBACK_FROM_EMAIL') || 'Vyc Versa <onboarding@resend.dev>';
 
-  const appVersion = typeof body.appVersion === 'string' ? body.appVersion : '2.2.7';
+  const appVersion = typeof body.appVersion === 'string' ? body.appVersion : '3.0.0';
   const submittedAt =
     typeof body.submittedAt === 'string' ? body.submittedAt : new Date().toISOString();
   const deviceLabel = body.deviceInfo

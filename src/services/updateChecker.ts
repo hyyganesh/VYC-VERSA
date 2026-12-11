@@ -1,7 +1,7 @@
 import { APP_VERSION } from './appInfo';
 
 export const GITHUB_LATEST_RELEASE_API =
-  'https://api.github.com/repos/royals123pk/VYC-VERSA/releases/latest';
+  'https://api.github.com/repos/hyyganesh/VYC-VERSA/releases/latest';
 
 export interface ReleaseInfo {
   version: string;

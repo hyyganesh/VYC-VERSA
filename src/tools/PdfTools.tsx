@@ -93,6 +93,7 @@ export const PdfToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHistory })
 
   const handleFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const picked = Array.from(e.target.files || []);
+    e.target.value = '';
     if (!picked.length) return;
     setStatus('');
     setRenderedImages([]);

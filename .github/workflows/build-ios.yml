@@ -1,0 +1,32 @@
+name: Build Vyc Versa iOS (macOS Runner)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies & build web bundle
+        run: |
+          npm ci
+          npm run build
+
+      - name: Add & sync Capacitor iOS target
+        run: |
+          npm install @capacitor/ios@^9.1.0 --no-save
+          npx cap add ios || true
+          npx cap sync ios
+
+      - name: Verify Xcode project (unsigned archive check)
+        run: |
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO build

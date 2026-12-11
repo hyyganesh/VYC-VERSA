@@ -117,6 +117,7 @@ export const ImageToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHistory 
 
   const loadImageFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const picked = Array.from(e.target.files || []);
+    e.target.value = '';
     if (!picked.length) return;
 
     if (tool.id === 'image-to-pdf') {

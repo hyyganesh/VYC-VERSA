@@ -49,6 +49,7 @@ public class VycTimerForegroundService extends Service {
                 TIMER_NOTIFICATION_ID,
                 buildStandardTimerNotification(primary)
             );
+            VycWidgetHelper.refreshAllWidgets(VycTimerForegroundService.this);
 
             if ("running".equals(status) && tickerActive) {
                 handler.postDelayed(this, TICK_INTERVAL_MS);
@@ -107,6 +108,7 @@ public class VycTimerForegroundService extends Service {
         } else {
             startForeground(TIMER_NOTIFICATION_ID, notif);
         }
+        VycWidgetHelper.refreshAllWidgets(this);
 
         if ("running".equals(primary.optString("status"))) {
             startTicker();

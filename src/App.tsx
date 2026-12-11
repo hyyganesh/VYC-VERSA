@@ -50,6 +50,7 @@ import { nativeNotifications } from './services/nativeNotifications';
 import { COLOR_THEMES } from './services/colorThemes';
 import { syncLauncherIconTheme } from './services/launcherIcon';
 import { storageService } from './services/storage';
+import { dbClient } from './database/dbClient';
 import {
   checkForGitHubUpdate,
   dismissReleaseVersion,
@@ -107,6 +108,26 @@ export default function App() {
 
   const navStackRef = useRef<AppScreenRoute[]>(navStack);
   navStackRef.current = navStack;
+
+  useEffect(() => {
+    void dbClient.init().catch(() => {
+      // Fall back gracefully to localStorage if SQLite WASM fails in restricted environments
+    });
+  }, []);
+
+  useEffect(() => {
+    const onOpenToolEvent = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ toolId?: string }>).detail;
+      if (detail?.toolId) {
+        const found = getToolById(detail.toolId);
+        if (found) {
+          setNavStack((prev) => pushAppRoute(prev, { kind: 'tool', toolId: found.id, stage: 'input' }));
+        }
+      }
+    };
+    window.addEventListener('vyc:open-tool', onOpenToolEvent);
+    return () => window.removeEventListener('vyc:open-tool', onOpenToolEvent);
+  }, []);
   const isDrawerOpenRef = useRef(isDrawerOpen);
   isDrawerOpenRef.current = isDrawerOpen;
   const isQuickSearchOpenRef = useRef(isQuickSearchOpen);
@@ -1203,6 +1224,7 @@ export default function App() {
         favoriteIds={favoriteIds}
         onSearchQueryChange={setSearchQuery}
         onSelectSearchTool={openTool}
+        onOpenSettings={() => pushRoute({ kind: 'profile', subView: 'main' })}
         onToggleFavorite={toggleFavorite}
         onClearRecentSearches={() => {
           storageService.clearSearchHistory();

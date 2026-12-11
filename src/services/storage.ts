@@ -264,7 +264,30 @@ export const storageService = {
   },
 
   wipeAllLocalData: (): void => {
-    Object.values(KEYS).forEach((k) => {
+    const extraKeys = [
+      'vyc_versa_nav_stack_v1',
+      'vyc_versa_notification_feed_v1',
+      'vyc_versa_notification_prefs_v1',
+      'vyc_versa_task_records_v1',
+      'vyc_versa_notif_dedup_v1',
+      'vyc_versa_update_state',
+      'vyc_versa_countries_cache',
+      'vyc_countdown_timer_v1',
+      'vyc_pomodoro_timer_v1',
+    ];
+    const dynamicKeys: string[] = [];
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith('vyc_')) {
+          dynamicKeys.push(key);
+        }
+      }
+    } catch {
+      // ignore key enumeration errors in restricted environments
+    }
+    const allKeys = new Set<string>([...Object.values(KEYS), ...extraKeys, ...dynamicKeys]);
+    allKeys.forEach((k) => {
       try {
         localStorage.removeItem(k);
       } catch {
