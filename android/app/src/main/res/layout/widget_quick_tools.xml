@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_quick_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="12dp"
+    android:background="#FF0A0A0C">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="VYC VERSA QUICK TOOLS"
+        android:textColor="#FFB8B8C0"
+        android:textSize="11sp"
+        android:textStyle="bold" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/widget_qt_ai"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="Vyc AI"
+            android:textColor="#FF0A0A0C"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:background="#FFFFFFFF" />
+
+        <TextView
+            android:id="@+id/widget_qt_files"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:layout_marginStart="6dp"
+            android:gravity="center"
+            android:text="Files"
+            android:textColor="#FFFFFFFF"
+            android:textSize="12sp"
+            android:background="#FF1A1A20" />
+
+        <TextView
+            android:id="@+id/widget_qt_docs"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:layout_marginStart="6dp"
+            android:gravity="center"
+            android:text="PDF"
+            android:textColor="#FFFFFFFF"
+            android:textSize="12sp"
+            android:background="#FF1A1A20" />
+
+        <TextView
+            android:id="@+id/widget_qt_qr"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:layout_marginStart="6dp"
+            android:gravity="center"
+            android:text="QR"
+            android:textColor="#FFFFFFFF"
+            android:textSize="12sp"
+            android:background="#FF1A1A20" />
+    </LinearLayout>
+</LinearLayout>

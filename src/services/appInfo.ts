@@ -7,6 +7,7 @@ export const SUPPORT_EMAIL = 'vycversa07@gmail.com';
 
 // Remote Netlify Functions base URL for native APK requests (no credentials stored client-side).
 export const PUBLIC_BACKEND_BASE_URL = 'https://rococo-alfajores-2bb69a.netlify.app';
+export const PRIVACY_POLICY_URL = `${PUBLIC_BACKEND_BASE_URL}/privacy-policy.html`;
 
 export function getFeedbackApiUrl(): string {
   if (Capacitor.isNativePlatform()) {

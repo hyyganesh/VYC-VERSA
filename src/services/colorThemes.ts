@@ -207,9 +207,102 @@ export const COLOR_THEMES: Record<ColorThemeId, ColorThemeTokens> = {
     tileBg: 'rgba(88, 165, 255, 0.10)',
     previewSwatches: ['#101827', '#263D59', '#7555B8', '#397FFF'],
   },
+  'ocean-mist': {
+    id: 'ocean-mist',
+    name: 'Ocean Mist',
+    subtitle: 'Deep Ocean, Mist Teal & Cloud White',
+    description: 'Calm frosted ocean glass with Deep Ocean (#2F4550), Mist Teal (#7BA3A8), and Cloud White (#F5F6EF).',
+    isDarkPalette: true,
+    mainBg: '#2F4550',
+    secondaryBg: '#4B6B75',
+    primaryGradient:
+      'radial-gradient(115% 55% at 15% 0%, rgba(174, 205, 203, 0.20) 0%, transparent 58%), linear-gradient(180deg, #2F4550 0%, #3E5863 52%, #2F4550 100%)',
+    headerBg: 'rgba(47, 69, 80, 0.78)',
+    headerRadial:
+      'radial-gradient(85% 130% at 50% 0%, rgba(123, 163, 168, 0.24) 0%, transparent 100%)',
+    cardBg: 'rgba(75, 107, 117, 0.42)',
+    elevatedCardGradient: 'linear-gradient(155deg, rgba(123, 163, 168, 0.34) 0%, rgba(47, 69, 80, 0.86) 100%)',
+    surfaceInset: 'rgba(47, 69, 80, 0.72)',
+    accentPrimary: '#7BA3A8',
+    accentSecondary: '#AECDCB',
+    accentHighlight: '#DCEAE2',
+    accentText: '#2F4550',
+    accentGlow: 'rgba(174, 205, 203, 0.34)',
+    textPrimary: '#F5F6EF',
+    textSecondary: '#DCEAE2',
+    border: 'rgba(220, 234, 226, 0.18)',
+    borderStrong: 'rgba(174, 205, 203, 0.48)',
+    inputBg: 'rgba(47, 69, 80, 0.72)',
+    navBg: 'rgba(47, 69, 80, 0.82)',
+    tileBg: 'rgba(174, 205, 203, 0.16)',
+    previewSwatches: ['#2F4550', '#4B6B75', '#7BA3A8', '#F5F6EF'],
+  },
+  'dusty-rose': {
+    id: 'dusty-rose',
+    name: 'Dusty Rose',
+    subtitle: 'Deep Plum, Muted Berry & Soft Peach',
+    description: 'Warm minimal glass with Deep Plum (#3C2F3A), Dusty Rose (#A87A7C), and Warm Cream (#FBF0E9).',
+    isDarkPalette: true,
+    mainBg: '#3C2F3A',
+    secondaryBg: '#6E4E58',
+    primaryGradient:
+      'radial-gradient(115% 55% at 15% 0%, rgba(211, 167, 158, 0.20) 0%, transparent 58%), linear-gradient(180deg, #3C2F3A 0%, #543D48 52%, #3C2F3A 100%)',
+    headerBg: 'rgba(60, 47, 58, 0.78)',
+    headerRadial:
+      'radial-gradient(85% 130% at 50% 0%, rgba(168, 122, 124, 0.24) 0%, transparent 100%)',
+    cardBg: 'rgba(110, 78, 88, 0.42)',
+    elevatedCardGradient: 'linear-gradient(155deg, rgba(168, 122, 124, 0.34) 0%, rgba(60, 47, 58, 0.86) 100%)',
+    surfaceInset: 'rgba(60, 47, 58, 0.72)',
+    accentPrimary: '#A87A7C',
+    accentSecondary: '#D3A79E',
+    accentHighlight: '#EFCFC1',
+    accentText: '#3C2F3A',
+    accentGlow: 'rgba(211, 167, 158, 0.34)',
+    textPrimary: '#FBF0E9',
+    textSecondary: '#EFCFC1',
+    border: 'rgba(239, 207, 193, 0.18)',
+    borderStrong: 'rgba(211, 167, 158, 0.48)',
+    inputBg: 'rgba(60, 47, 58, 0.72)',
+    navBg: 'rgba(60, 47, 58, 0.82)',
+    tileBg: 'rgba(211, 167, 158, 0.16)',
+    previewSwatches: ['#3C2F3A', '#6E4E58', '#A87A7C', '#FBF0E9'],
+  },
+  'amber-spatial': {
+    id: 'amber-spatial',
+    name: 'Amber Spatial',
+    subtitle: 'Translucent Brown & Warm Amber Glass',
+    description: 'Spatial frosted espresso glass illuminated by warm amber accents and soft glowing borders.',
+    isDarkPalette: true,
+    mainBg: '#1D1209',
+    secondaryBg: '#2C1B0D',
+    primaryGradient:
+      'radial-gradient(120% 55% at 25% 0%, rgba(226, 131, 45, 0.28) 0%, transparent 56%), radial-gradient(90% 45% at 85% 95%, rgba(180, 95, 24, 0.22) 0%, transparent 58%), linear-gradient(180deg, #2A190B 0%, #190F06 58%, #130B05 100%)',
+    headerBg: 'rgba(34, 20, 10, 0.76)',
+    headerRadial:
+      'radial-gradient(85% 130% at 50% 0%, rgba(226, 131, 45, 0.28) 0%, transparent 100%)',
+    cardBg: 'rgba(62, 38, 18, 0.48)',
+    elevatedCardGradient: 'linear-gradient(155deg, rgba(226, 131, 45, 0.30) 0%, rgba(42, 25, 12, 0.82) 100%)',
+    surfaceInset: 'rgba(42, 25, 12, 0.72)',
+    accentPrimary: '#E2832D',
+    accentSecondary: '#B8641B',
+    accentHighlight: '#F6A954',
+    accentText: '#FFFFFF',
+    accentGlow: 'rgba(226, 131, 45, 0.42)',
+    textPrimary: '#FFF8F0',
+    textSecondary: '#DEC7B0',
+    border: 'rgba(255, 208, 160, 0.18)',
+    borderStrong: 'rgba(246, 169, 84, 0.50)',
+    inputBg: 'rgba(36, 22, 11, 0.76)',
+    navBg: 'rgba(36, 22, 11, 0.80)',
+    tileBg: 'rgba(226, 131, 45, 0.20)',
+    previewSwatches: ['#1D1209', '#4A2B12', '#E2832D', '#FFF8F0'],
+  },
 };
 
 export const COLOR_THEME_LIST: ColorThemeTokens[] = [
+  COLOR_THEMES['ocean-mist'],
+  COLOR_THEMES['dusty-rose'],
+  COLOR_THEMES['amber-spatial'],
   COLOR_THEMES['spider-man'],
   COLOR_THEMES['iron-man'],
   COLOR_THEMES['midnight-blue'],
@@ -225,6 +318,9 @@ export function isValidColorTheme(value: unknown): value is ColorThemeId {
     value === 'midnight-blue' ||
     value === 'monochrome' ||
     value === 'midnight-crimson' ||
-    value === 'aurora-blue'
+    value === 'aurora-blue' ||
+    value === 'ocean-mist' ||
+    value === 'dusty-rose' ||
+    value === 'amber-spatial'
   );
 }

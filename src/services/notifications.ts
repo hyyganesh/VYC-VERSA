@@ -50,10 +50,18 @@ export interface TaskStatusRecord {
   updatedAt: number;
 }
 
+export type NotificationCategoryKey = 'timers' | 'focus' | 'tasks' | 'reminders' | 'downloads' | 'conversions';
+
 export interface NotificationPreferences {
   outsideAppEnabled: boolean;
   dailyReminderEnabled: boolean;
   soundId?: NotificationSoundId;
+  quietHoursEnabled?: boolean;
+  quietHoursStart?: string;
+  quietHoursEnd?: string;
+  vibrationEnabled?: boolean;
+  priority?: 'default' | 'high' | 'low';
+  categories?: Partial<Record<NotificationCategoryKey, boolean>>;
 }
 
 export interface NotificationCenterState extends NotificationSystemStatus {
@@ -105,8 +113,38 @@ let notifPrefs: NotificationPreferences = {
   outsideAppEnabled: true,
   dailyReminderEnabled: false,
   soundId: DEFAULT_NOTIFICATION_SOUND,
+  quietHoursEnabled: false,
+  quietHoursStart: '22:00',
+  quietHoursEnd: '07:00',
+  vibrationEnabled: true,
+  priority: 'default',
+  categories: {
+    timers: true,
+    focus: true,
+    tasks: true,
+    reminders: true,
+    downloads: true,
+    conversions: true,
+  },
   ...loadJson<Partial<NotificationPreferences>>(PREFS_STORAGE_KEY, {}),
 };
+
+export function isWithinQuietHours(prefs: NotificationPreferences = notifPrefs, now: Date = new Date()): boolean {
+  if (!prefs.quietHoursEnabled) return false;
+  const parseMin = (hhmm: string | undefined, fallback: number): number => {
+    if (!hhmm || !hhmm.includes(':')) return fallback;
+    const [h, m] = hhmm.split(':').map(Number);
+    if (!Number.isFinite(h) || !Number.isFinite(m)) return fallback;
+    return h * 60 + m;
+  };
+  const start = parseMin(prefs.quietHoursStart, 22 * 60);
+  const end = parseMin(prefs.quietHoursEnd, 7 * 60);
+  const current = now.getHours() * 60 + now.getMinutes();
+  if (start <= end) {
+    return current >= start && current < end;
+  }
+  return current >= start || current < end;
+}
 if (!isValidNotificationSound(notifPrefs.soundId)) {
   notifPrefs.soundId = DEFAULT_NOTIFICATION_SOUND;
 }
@@ -464,7 +502,17 @@ export function notify(input: Omit<AppNotification, 'id' | 'createdAt'>): AppNot
   recentFeed = [item, ...recentFeed].slice(0, MAX_FEED_ITEMS);
   emitFeed();
   listeners.forEach((fn) => fn(item));
-  playNotificationSound(notifPrefs.soundId || DEFAULT_NOTIFICATION_SOUND);
+  const quiet = isWithinQuietHours(notifPrefs);
+  if (!quiet) {
+    playNotificationSound(notifPrefs.soundId || DEFAULT_NOTIFICATION_SOUND);
+    if (notifPrefs.vibrationEnabled !== false && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      try {
+        navigator.vibrate([35, 25, 35]);
+      } catch {
+        // ignore vibration errors
+      }
+    }
+  }
 
   const userOutsideApp =
     !isAppActive || (typeof document !== 'undefined' && document.visibilityState !== 'visible');

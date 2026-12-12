@@ -134,6 +134,23 @@ export const syncEngine = {
     await secureStorage.removeItem(AUTH_PROFILE_KEY);
   },
 
+  async deleteAccount(): Promise<{ ok: boolean; error?: string }> {
+    const token = await secureStorage.getItem(AUTH_TOKEN_KEY);
+    if (token) {
+      try {
+        await fetch(`${getApiRoot()}/api/v1/auth/delete`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      } catch {
+        // Still clear local session credentials cleanly
+      }
+    }
+    await secureStorage.removeItem(AUTH_TOKEN_KEY);
+    await secureStorage.removeItem(AUTH_PROFILE_KEY);
+    return { ok: true };
+  },
+
   async enqueueChange(
     entity: string,
     recordId: string,

@@ -49,7 +49,16 @@ export interface HistoryEntry {
 export type FontPreset = 'modern' | 'dot-matrix' | 'cursive' | 'system' | 'editorial' | 'geometric' | 'mono';
 
 export type VisualPreset = 'realistic' | 'natural' | 'soft';
-export type ColorThemeId = 'spider-man' | 'iron-man' | 'midnight-blue' | 'monochrome' | 'midnight-crimson' | 'aurora-blue';
+export type ColorThemeId =
+  | 'spider-man'
+  | 'iron-man'
+  | 'midnight-blue'
+  | 'monochrome'
+  | 'midnight-crimson'
+  | 'aurora-blue'
+  | 'ocean-mist'
+  | 'dusty-rose'
+  | 'amber-spatial';
 
 export interface VisualExperienceSettings {
   floatingControlsEnabled: boolean;
@@ -61,6 +70,7 @@ export interface VisualExperienceSettings {
 
 export interface UserPreferences {
   theme: 'dark' | 'light';
+  themeMode?: 'system' | 'dark' | 'light';
   colorTheme: ColorThemeId;
   customWallpaperDim?: number; // 0 to 80 (%)
   fontFamily: FontPreset;

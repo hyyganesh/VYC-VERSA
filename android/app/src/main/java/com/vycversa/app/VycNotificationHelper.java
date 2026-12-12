@@ -30,7 +30,7 @@ public final class VycNotificationHelper {
     public static final String CHANNEL_CONVERSIONS = "vyc_conversions";
     public static final String CHANNEL_DOWNLOADS = "vyc_downloads";
     public static final String CHANNEL_PROGRESS = "vyc_progress";
-    public static final String CHANNEL_TIMER_RUNNING = "vyc_timer_running";
+    public static final String CHANNEL_TIMER_RUNNING = "vyc_timer_running_live";
 
     private static final String PREFS_SCHEDULED = "vyc_versa_scheduled_notifs";
     private static final String PREFS_DELIVERED = "vyc_versa_delivered_notifs";
@@ -78,10 +78,12 @@ public final class VycNotificationHelper {
         if (nm.getNotificationChannel(CHANNEL_TIMER_RUNNING) == null) {
             NotificationChannel timerRunning = new NotificationChannel(
                 CHANNEL_TIMER_RUNNING,
-                "Active Timers",
-                NotificationManager.IMPORTANCE_LOW
+                "Active Timers (Live)",
+                NotificationManager.IMPORTANCE_DEFAULT
             );
             timerRunning.setDescription("Live countdown updates while timers run in the background");
+            timerRunning.setSound(null, null);
+            timerRunning.enableVibration(false);
             timerRunning.setShowBadge(false);
             timerRunning.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
             nm.createNotificationChannel(timerRunning);

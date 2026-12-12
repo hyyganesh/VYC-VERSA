@@ -801,6 +801,37 @@ app.post('/api/v1/auth/login', (req, res) => {
   });
 });
 
+app.post('/api/v1/auth/recover', (req, res) => {
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  if (!email.includes('@')) {
+    res.status(400).json({ ok: false, error: 'Valid email address is required.' });
+    return;
+  }
+  const exists = authUsers.has(email);
+  res.json({
+    ok: true,
+    message: exists
+      ? 'If automated SMTP recovery is configured on your server, a reset link will be sent. Otherwise contact vycversa07@gmail.com for manual account assistance.'
+      : 'If an account matches this email, recovery instructions apply. Local offline data on your device remains unaffected.',
+  });
+});
+
+app.post('/api/v1/auth/delete', (req, res) => {
+  const header = req.headers.authorization || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+  const session = authTokens.get(token);
+  if (!session) {
+    res.status(401).json({ ok: false, error: 'Authentication required to delete cloud account.' });
+    return;
+  }
+  authUsers.delete(session.email);
+  cloudSyncData.delete(session.userId);
+  for (const [tok, sess] of authTokens.entries()) {
+    if (sess.userId === session.userId) authTokens.delete(tok);
+  }
+  res.json({ ok: true });
+});
+
 app.post('/api/v1/sync', (req, res) => {
   const header = req.headers.authorization || '';
   const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';

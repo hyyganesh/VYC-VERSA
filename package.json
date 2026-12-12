@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx src/services/__tests__/navigation.test.ts && tsx src/services/__tests__/feedback.test.ts && tsx src/services/__tests__/numericInput.test.ts && tsx src/services/__tests__/profile.test.ts && tsx src/services/__tests__/themes.test.ts && tsx src/services/__tests__/updateAndDotMatrix.test.ts && tsx src/services/__tests__/databaseAndSearch.test.ts && tsx src/services/__tests__/productivity.test.ts && tsx src/services/__tests__/documentsAndClipboard.test.ts && tsx src/services/__tests__/financeAndAi.test.ts && tsx src/services/__tests__/syncAndLiveActivity.test.ts"
+    "test": "tsx src/services/__tests__/navigation.test.ts && tsx src/services/__tests__/feedback.test.ts && tsx src/services/__tests__/numericInput.test.ts && tsx src/services/__tests__/profile.test.ts && tsx src/services/__tests__/themes.test.ts && tsx src/services/__tests__/updateAndDotMatrix.test.ts && tsx src/services/__tests__/databaseAndSearch.test.ts && tsx src/services/__tests__/productivity.test.ts && tsx src/services/__tests__/documentsAndClipboard.test.ts && tsx src/services/__tests__/financeAndAi.test.ts && tsx src/services/__tests__/syncAndLiveActivity.test.ts && tsx src/services/__tests__/v3Upgrades.test.ts"
   },
   "dependencies": {
     "@capacitor/android": "^9.1.0",

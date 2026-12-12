@@ -6,7 +6,7 @@ import pdfjsWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { ArrowDown, ArrowUp, Download, FileText, FolderArchive, Lock, Trash2, Unlock, Upload } from 'lucide-react';
 import { MonoButtonPrimary, MonoButtonSecondary, MonoInputClass, MonoSurface, ResultActionBar } from '../components/ToolShell';
 import { notify, notifyConversionCompleted, runWithForegroundProgress } from '../services/notifications';
-import { downloadBlob } from '../services/storage';
+import { downloadBlob, saveBlobVerified } from '../services/storage';
 import { ToolRuntimeProps } from '../types/tool';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker;
@@ -609,29 +609,107 @@ export const PdfToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHistory })
       )}
 
       {renderedImages.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-          {renderedImages.map((img) => (
-            <div key={img.page} className="p-3 rounded-xl border border-black/10 dark:border-white/10 space-y-2">
-              <img src={img.url} alt={`PDF Page ${img.page}`} className="w-full rounded-lg border border-black/10" />
-              <div className="flex items-center justify-between text-xs font-mono">
-                <span>Page {img.page}</span>
-                <a
-                  href={img.url}
-                  download={`page-${img.page}.png`}
-                  onClick={() =>
-                    notify({
-                      type: 'success',
-                      title: 'Download Finished',
-                      message: `Saved page-${img.page}.png to your device.`,
-                    })
+        <div className="space-y-4 pt-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-mono text-neutral-500">
+              {renderedImages.length} PNG page(s) ready
+            </span>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={async () => {
+                  const base = (files[0]?.name || 'document').replace(/\.pdf$/i, '');
+                  let savedCount = 0;
+                  let lastPath = '';
+                  for (let i = 0; i < renderedImages.length; i++) {
+                    const img = renderedImages[i];
+                    setStatus(`Saving page ${i + 1} of ${renderedImages.length} to device...`);
+                    const resp = await fetch(img.url);
+                    const blob = await resp.blob();
+                    const res = await saveBlobVerified(
+                      blob,
+                      `${base}-page-${img.page}.png`,
+                      'pictures',
+                      true
+                    );
+                    if (!res.ok) {
+                      setStatus(`Failed saving page ${img.page}: ${res.error || 'Write error'}`);
+                      notify({
+                        type: 'error',
+                        title: 'Image Save Failed',
+                        message: res.error || `Could not save page ${img.page}.`,
+                      });
+                      return;
+                    }
+                    savedCount++;
+                    lastPath = res.displayPath || `Pictures/VycVersa/${base}-page-${img.page}.png`;
                   }
-                  className="inline-flex items-center gap-1 underline"
-                >
-                  <Download className="w-3.5 h-3.5" /> PNG
-                </a>
-              </div>
+                  setStatus(`Saved ${savedCount} PNG image(s) to ${lastPath.replace(/[^/]+$/, '')}`);
+                  notify({
+                    type: 'success',
+                    title: 'Saved to Pictures',
+                    message: `Saved ${savedCount} page image(s) to Pictures/VycVersa.`,
+                    source: 'PDF to Images',
+                    channel: 'downloads',
+                    systemAlso: true,
+                  });
+                }}
+                className={MonoButtonPrimary}
+              >
+                <Download className="w-3.5 h-3.5" /> Save All to Pictures
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const base = (files[0]?.name || 'document').replace(/\.pdf$/i, '');
+                  const zip = new JSZip();
+                  for (const img of renderedImages) {
+                    const resp = await fetch(img.url);
+                    zip.file(`${base}-page-${img.page}.png`, await resp.arrayBuffer());
+                  }
+                  const zipBlob = await zip.generateAsync({ type: 'blob' });
+                  const res = await saveBlobVerified(zipBlob, `${base}-pages.zip`, 'downloads');
+                  setStatus(res.ok ? `Saved ZIP to ${res.displayPath}` : res.error || 'ZIP save failed.');
+                }}
+                className={MonoButtonSecondary}
+              >
+                <FolderArchive className="w-3.5 h-3.5" /> Save ZIP
+              </button>
             </div>
-          ))}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {renderedImages.map((img) => (
+              <div key={img.page} className="p-3 rounded-xl border border-black/10 dark:border-white/10 space-y-2">
+                <img src={img.url} alt={`PDF Page ${img.page}`} className="w-full rounded-lg border border-black/10" />
+                <div className="flex items-center justify-between text-xs font-mono">
+                  <span>Page {img.page}</span>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const base = (files[0]?.name || 'document').replace(/\.pdf$/i, '');
+                      const resp = await fetch(img.url);
+                      const blob = await resp.blob();
+                      const res = await saveBlobVerified(blob, `${base}-page-${img.page}.png`, 'pictures');
+                      if (res.ok) {
+                        setStatus(`Saved page ${img.page} to ${res.displayPath}`);
+                      } else {
+                        setStatus(res.error || `Failed to save page ${img.page}`);
+                        notify({
+                          type: 'error',
+                          title: 'Save Failed',
+                          message: res.error || `Could not save page ${img.page}.`,
+                        });
+                      }
+                    }}
+                    className={MonoButtonSecondary}
+                  >
+                    <Download className="w-3.5 h-3.5" /> Save PNG
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 

@@ -32,9 +32,18 @@ import { COLOR_THEMES } from '../services/colorThemes';
 import { APP_EDITION_NAME, APP_VERSION, SUPPORT_EMAIL } from '../services/appInfo';
 import { isUpdateAvailable, ReleaseInfo } from '../services/updateChecker';
 import { CATEGORY_MAP, TOOL_CATEGORIES, TOOL_MAP, TOOLS_REGISTRY } from '../registry/toolsRegistry';
-import { notify, setNotificationPreferences, subscribeNotificationStatus } from '../services/notifications';
+import { NotificationCategoryKey, NotificationPreferences, notify, setNotificationPreferences, subscribeNotificationStatus } from '../services/notifications';
 import { resizeWallpaperFileToDataUrl } from '../services/profileUtils';
-import { DEFAULT_NOTIFICATION_SOUND, NOTIFICATION_SOUND_OPTIONS, NotificationSoundId, playNotificationSound } from '../services/soundEffects';
+import {
+  clearCustomAudio,
+  CustomNotificationAudio,
+  DEFAULT_NOTIFICATION_SOUND,
+  getCustomAudioInfo,
+  NOTIFICATION_SOUND_OPTIONS,
+  NotificationSoundId,
+  playNotificationSound,
+  validateAndSaveCustomAudio,
+} from '../services/soundEffects';
 import { downloadText, storageService } from '../services/storage';
 import { ColorThemeId, FontPreset, HistoryEntry, ToolCategoryId, ToolDefinition, UserPreferences, UserProfile } from '../types/tool';
 
@@ -827,12 +836,33 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [confirmWipe, setConfirmWipe] = useState(false);
   const [wallpaperBusy, setWallpaperBusy] = useState(false);
   const [soundId, setSoundId] = useState<NotificationSoundId>(DEFAULT_NOTIFICATION_SOUND);
+  const [customAudio, setCustomAudio] = useState<CustomNotificationAudio | null>(() => getCustomAudioInfo());
+  const [notifPrefsState, setNotifPrefsState] = useState<NotificationPreferences>({
+    outsideAppEnabled: true,
+    dailyReminderEnabled: false,
+    quietHoursEnabled: false,
+    quietHoursStart: '22:00',
+    quietHoursEnd: '07:00',
+    vibrationEnabled: true,
+    priority: 'default',
+    categories: {
+      timers: true,
+      focus: true,
+      tasks: true,
+      reminders: true,
+      downloads: true,
+      conversions: true,
+    },
+  });
   const wallpaperInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     return subscribeNotificationStatus((state) => {
       if (state.prefs?.soundId) {
         setSoundId(state.prefs.soundId);
+      }
+      if (state.prefs) {
+        setNotifPrefsState(state.prefs);
       }
     });
   }, []);
@@ -965,7 +995,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               onUpdatePrefs({
                 ...prefs,
                 colorTheme,
-                theme: colorTheme === 'monochrome' ? prefs.theme : 'dark',
+                theme:
+                  colorTheme === 'midnight-crimson' || colorTheme === 'aurora-blue'
+                    ? 'dark'
+                    : prefs.theme,
               });
               notify({
                 type: 'info',
@@ -980,14 +1013,25 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         <div className="py-4 flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="text-sm font-semibold">Theme Mode</div>
-            <div className="text-xs text-neutral-500">Choose between Dark and Light mode.</div>
+            <div className="text-xs text-neutral-500">Choose Dark, Light, or follow System Default.</div>
           </div>
           <div className="inline-flex items-center p-1 rounded-xl border border-black/12 dark:border-white/14 bg-black/5 dark:bg-white/5 gap-1">
             <button
               type="button"
-              onClick={() => onUpdatePrefs({ ...prefs, theme: 'dark' })}
-              className={`vyc-bounce inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold ${
-                prefs.theme === 'dark'
+              onClick={() => onUpdatePrefs({ ...prefs, themeMode: 'system' })}
+              className={`vyc-bounce inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold ${
+                prefs.themeMode === 'system'
+                  ? 'bg-black text-white dark:bg-white dark:text-black'
+                  : 'text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white'
+              }`}
+            >
+              <span>System</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onUpdatePrefs({ ...prefs, theme: 'dark', themeMode: 'dark' })}
+              className={`vyc-bounce inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold ${
+                prefs.themeMode !== 'system' && prefs.theme === 'dark'
                   ? 'bg-black text-white dark:bg-white dark:text-black'
                   : 'text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white'
               }`}
@@ -1001,14 +1045,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 onUpdatePrefs({
                   ...prefs,
                   theme: 'light',
+                  themeMode: 'light',
                   colorTheme:
                     prefs.colorTheme === 'midnight-crimson' || prefs.colorTheme === 'aurora-blue'
                       ? 'monochrome'
                       : prefs.colorTheme,
                 })
               }
-              className={`vyc-bounce inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold ${
-                prefs.theme === 'light'
+              className={`vyc-bounce inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold ${
+                prefs.themeMode !== 'system' && prefs.theme === 'light'
                   ? 'bg-black text-white dark:bg-white dark:text-black'
                   : 'text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white'
               }`}
@@ -1351,6 +1396,142 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             );
           })}
         </div>
+
+        {/* Custom Audio File Picker */}
+        <div className="p-3.5 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.03] space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="text-xs font-semibold">Custom Notification Audio</div>
+              <div className="text-[11px] text-neutral-500">
+                {customAudio ? `Selected: ${customAudio.name}` : 'Pick any MP3, WAV, OGG, or M4A file (up to 5 MB)'}
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <label className={`${MonoButtonSecondary} cursor-pointer text-xs`}>
+                Choose Audio
+                <input
+                  type="file"
+                  accept="audio/*,.mp3,.wav,.ogg,.m4a"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (!file) return;
+                    const res = await validateAndSaveCustomAudio(file);
+                    if (!res.ok || !res.audio) {
+                      notify({ type: 'error', title: 'Invalid Audio File', message: res.error, source: 'Audio' });
+                      return;
+                    }
+                    setCustomAudio(res.audio);
+                    setSoundId('custom');
+                    setNotificationPreferences({ soundId: 'custom' });
+                    playNotificationSound('custom', true);
+                    notify({ type: 'success', title: 'Custom Audio Saved', message: res.audio.name, source: 'Audio' });
+                  }}
+                />
+              </label>
+              {customAudio && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearCustomAudio();
+                    setCustomAudio(null);
+                    setSoundId(DEFAULT_NOTIFICATION_SOUND);
+                    setNotificationPreferences({ soundId: DEFAULT_NOTIFICATION_SOUND });
+                    notify({ type: 'info', title: 'Reset to Default Sound', source: 'Audio' });
+                  }}
+                  className={MonoButtonSecondary}
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Smart Notification Customization */}
+        <div className="pt-3 border-t border-black/10 dark:border-white/10 space-y-3">
+          <div className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
+            Smart Notification Controls
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {(['timers', 'focus', 'tasks', 'reminders', 'downloads', 'conversions'] as NotificationCategoryKey[]).map((cat) => {
+              const enabled = notifPrefsState.categories?.[cat] !== false;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => {
+                    const nextCats = { ...notifPrefsState.categories, [cat]: !enabled };
+                    setNotifPrefsState((p) => ({ ...p, categories: nextCats }));
+                    setNotificationPreferences({ categories: nextCats });
+                  }}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-medium capitalize border transition-colors ${
+                    enabled
+                      ? 'bg-[var(--vyc-accent)] text-white border-transparent'
+                      : 'border-black/15 dark:border-white/15 opacity-55'
+                  }`}
+                >
+                  {cat}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <label className="flex items-center justify-between gap-2 p-3 rounded-xl border border-black/10 dark:border-white/10 text-xs">
+              <span>Quiet Hours (Mute audio &amp; vibrate)</span>
+              <input
+                type="checkbox"
+                checked={Boolean(notifPrefsState.quietHoursEnabled)}
+                onChange={(e) => {
+                  const val = e.target.checked;
+                  setNotifPrefsState((p) => ({ ...p, quietHoursEnabled: val }));
+                  setNotificationPreferences({ quietHoursEnabled: val });
+                }}
+              />
+            </label>
+            <label className="flex items-center justify-between gap-2 p-3 rounded-xl border border-black/10 dark:border-white/10 text-xs">
+              <span>Haptic Vibration</span>
+              <input
+                type="checkbox"
+                checked={notifPrefsState.vibrationEnabled !== false}
+                onChange={(e) => {
+                  const val = e.target.checked;
+                  setNotifPrefsState((p) => ({ ...p, vibrationEnabled: val }));
+                  setNotificationPreferences({ vibrationEnabled: val });
+                }}
+              />
+            </label>
+          </div>
+
+          {notifPrefsState.quietHoursEnabled && (
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span>From</span>
+              <input
+                type="time"
+                value={notifPrefsState.quietHoursStart || '22:00'}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setNotifPrefsState((p) => ({ ...p, quietHoursStart: v }));
+                  setNotificationPreferences({ quietHoursStart: v });
+                }}
+                className="px-2.5 py-1.5 rounded-lg border border-black/15 dark:border-white/15 bg-transparent"
+              />
+              <span>To</span>
+              <input
+                type="time"
+                value={notifPrefsState.quietHoursEnd || '07:00'}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setNotifPrefsState((p) => ({ ...p, quietHoursEnd: v }));
+                  setNotificationPreferences({ quietHoursEnd: v });
+                }}
+                className="px-2.5 py-1.5 rounded-lg border border-black/15 dark:border-white/15 bg-transparent"
+              />
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Notification Sounds Section */}
@@ -1411,6 +1592,142 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </button>
             );
           })}
+        </div>
+
+        {/* Custom Audio File Picker */}
+        <div className="p-3.5 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.03] space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="text-xs font-semibold">Custom Notification Audio</div>
+              <div className="text-[11px] text-neutral-500">
+                {customAudio ? `Selected: ${customAudio.name}` : 'Pick any MP3, WAV, OGG, or M4A file (up to 5 MB)'}
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <label className={`${MonoButtonSecondary} cursor-pointer text-xs`}>
+                Choose Audio
+                <input
+                  type="file"
+                  accept="audio/*,.mp3,.wav,.ogg,.m4a"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (!file) return;
+                    const res = await validateAndSaveCustomAudio(file);
+                    if (!res.ok || !res.audio) {
+                      notify({ type: 'error', title: 'Invalid Audio File', message: res.error, source: 'Audio' });
+                      return;
+                    }
+                    setCustomAudio(res.audio);
+                    setSoundId('custom');
+                    setNotificationPreferences({ soundId: 'custom' });
+                    playNotificationSound('custom', true);
+                    notify({ type: 'success', title: 'Custom Audio Saved', message: res.audio.name, source: 'Audio' });
+                  }}
+                />
+              </label>
+              {customAudio && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearCustomAudio();
+                    setCustomAudio(null);
+                    setSoundId(DEFAULT_NOTIFICATION_SOUND);
+                    setNotificationPreferences({ soundId: DEFAULT_NOTIFICATION_SOUND });
+                    notify({ type: 'info', title: 'Reset to Default Sound', source: 'Audio' });
+                  }}
+                  className={MonoButtonSecondary}
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Smart Notification Customization */}
+        <div className="pt-3 border-t border-black/10 dark:border-white/10 space-y-3">
+          <div className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
+            Smart Notification Controls
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {(['timers', 'focus', 'tasks', 'reminders', 'downloads', 'conversions'] as NotificationCategoryKey[]).map((cat) => {
+              const enabled = notifPrefsState.categories?.[cat] !== false;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => {
+                    const nextCats = { ...notifPrefsState.categories, [cat]: !enabled };
+                    setNotifPrefsState((p) => ({ ...p, categories: nextCats }));
+                    setNotificationPreferences({ categories: nextCats });
+                  }}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-medium capitalize border transition-colors ${
+                    enabled
+                      ? 'bg-[var(--vyc-accent)] text-white border-transparent'
+                      : 'border-black/15 dark:border-white/15 opacity-55'
+                  }`}
+                >
+                  {cat}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <label className="flex items-center justify-between gap-2 p-3 rounded-xl border border-black/10 dark:border-white/10 text-xs">
+              <span>Quiet Hours (Mute audio &amp; vibrate)</span>
+              <input
+                type="checkbox"
+                checked={Boolean(notifPrefsState.quietHoursEnabled)}
+                onChange={(e) => {
+                  const val = e.target.checked;
+                  setNotifPrefsState((p) => ({ ...p, quietHoursEnabled: val }));
+                  setNotificationPreferences({ quietHoursEnabled: val });
+                }}
+              />
+            </label>
+            <label className="flex items-center justify-between gap-2 p-3 rounded-xl border border-black/10 dark:border-white/10 text-xs">
+              <span>Haptic Vibration</span>
+              <input
+                type="checkbox"
+                checked={notifPrefsState.vibrationEnabled !== false}
+                onChange={(e) => {
+                  const val = e.target.checked;
+                  setNotifPrefsState((p) => ({ ...p, vibrationEnabled: val }));
+                  setNotificationPreferences({ vibrationEnabled: val });
+                }}
+              />
+            </label>
+          </div>
+
+          {notifPrefsState.quietHoursEnabled && (
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span>From</span>
+              <input
+                type="time"
+                value={notifPrefsState.quietHoursStart || '22:00'}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setNotifPrefsState((p) => ({ ...p, quietHoursStart: v }));
+                  setNotificationPreferences({ quietHoursStart: v });
+                }}
+                className="px-2.5 py-1.5 rounded-lg border border-black/15 dark:border-white/15 bg-transparent"
+              />
+              <span>To</span>
+              <input
+                type="time"
+                value={notifPrefsState.quietHoursEnd || '07:00'}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setNotifPrefsState((p) => ({ ...p, quietHoursEnd: v }));
+                  setNotificationPreferences({ quietHoursEnd: v });
+                }}
+                className="px-2.5 py-1.5 rounded-lg border border-black/15 dark:border-white/15 bg-transparent"
+              />
+            </div>
+          )}
         </div>
       </div>
 

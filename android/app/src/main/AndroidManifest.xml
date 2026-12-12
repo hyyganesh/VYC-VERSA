@@ -108,6 +108,30 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_productivity_info" />
         </receiver>
+
+        <receiver
+            android:name=".VycNotesCalendarWidgetProvider"
+            android:exported="true"
+            android:label="Vyc Versa Notes &amp; Schedule">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_notes_calendar_info" />
+        </receiver>
+
+        <receiver
+            android:name=".VycQuickToolsWidgetProvider"
+            android:exported="true"
+            android:label="Vyc Versa Quick Tools">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_quick_tools_info" />
+        </receiver>
     </application>
 
     <!-- Permissions -->

@@ -30,6 +30,16 @@ public final class VycWidgetHelper {
                 VycProductivityWidgetProvider.updateWidgets(context, mgr, prodIds);
                 total += prodIds.length;
             }
+            int[] notesIds = mgr.getAppWidgetIds(new ComponentName(context, VycNotesCalendarWidgetProvider.class));
+            if (notesIds != null && notesIds.length > 0) {
+                VycNotesCalendarWidgetProvider.updateWidgets(context, mgr, notesIds);
+                total += notesIds.length;
+            }
+            int[] quickIds = mgr.getAppWidgetIds(new ComponentName(context, VycQuickToolsWidgetProvider.class));
+            if (quickIds != null && quickIds.length > 0) {
+                VycQuickToolsWidgetProvider.updateWidgets(context, mgr, quickIds);
+                total += quickIds.length;
+            }
         } catch (Throwable ignored) {
             // Safe no-op when launcher/AppWidgetManager unavailable
         }
@@ -112,5 +122,53 @@ public final class VycWidgetHelper {
         views.setOnClickPendingIntent(R.id.widget_btn_tasks, createToolLaunchIntent(context, "todo-list", 5201));
         views.setOnClickPendingIntent(R.id.widget_btn_notes, createToolLaunchIntent(context, "notes", 5202));
         views.setOnClickPendingIntent(R.id.widget_btn_ai, createToolLaunchIntent(context, "vyc-ai-assistant", 5203));
+    }
+
+    public static void bindNotesCalendarWidgetViews(Context context, RemoteViews views) {
+        String latestNote = "Tap Notes to capture a quick thought";
+        String nextEvent = "No upcoming events";
+        int noteCount = 0;
+
+        File dbFile = context.getDatabasePath("vyc_versa.db");
+        if (dbFile.exists()) {
+            SQLiteDatabase db = null;
+            try {
+                db = SQLiteDatabase.openDatabase(dbFile.getAbsolutePath(), null, SQLiteDatabase.OPEN_READONLY);
+                try (Cursor cn = db.rawQuery("SELECT title FROM notes WHERE deleted_at IS NULL ORDER BY updated_at DESC;", null)) {
+                    noteCount = cn.getCount();
+                    if (cn.moveToFirst()) {
+                        latestNote = cn.getString(0);
+                    }
+                }
+                try (Cursor ce = db.rawQuery("SELECT title, start_at FROM events WHERE deleted_at IS NULL ORDER BY start_at ASC LIMIT 1;", null)) {
+                    if (ce.moveToFirst()) {
+                        nextEvent = "Next: " + ce.getString(0);
+                    }
+                }
+            } catch (Throwable ignored) {
+                // Safe defaults
+            } finally {
+                if (db != null) {
+                    try {
+                        db.close();
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+        }
+
+        views.setTextViewText(R.id.widget_notes_header, "Notes (" + noteCount + ") & Schedule");
+        views.setTextViewText(R.id.widget_notes_latest, latestNote);
+        views.setTextViewText(R.id.widget_events_next, nextEvent);
+        views.setOnClickPendingIntent(R.id.widget_btn_open_notes, createToolLaunchIntent(context, "notes", 5301));
+        views.setOnClickPendingIntent(R.id.widget_btn_open_calendar, createToolLaunchIntent(context, "calendar-planner", 5302));
+        views.setOnClickPendingIntent(R.id.widget_btn_open_focus, createToolLaunchIntent(context, "pomodoro-timer", 5303));
+    }
+
+    public static void bindQuickToolsWidgetViews(Context context, RemoteViews views) {
+        views.setOnClickPendingIntent(R.id.widget_qt_ai, createToolLaunchIntent(context, "vyc-ai-assistant", 5401));
+        views.setOnClickPendingIntent(R.id.widget_qt_files, createToolLaunchIntent(context, "phone-file-manager", 5402));
+        views.setOnClickPendingIntent(R.id.widget_qt_docs, createToolLaunchIntent(context, "document-center", 5403));
+        views.setOnClickPendingIntent(R.id.widget_qt_qr, createToolLaunchIntent(context, "qr-generator", 5404));
     }
 }

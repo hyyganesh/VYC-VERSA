@@ -106,6 +106,18 @@ export const AccountAndBackupSection: React.FC = () => {
         </div>
       )}
 
+      <div className="p-3 rounded-xl border border-black/10 dark:border-white/10 text-xs text-neutral-500 space-y-1.5">
+        <div className="font-semibold text-black dark:text-white flex items-center gap-1.5">
+          <Smartphone className="w-3.5 h-3.5" /> Home-Screen Widgets (4 Available on Android)
+        </div>
+        <div>
+          Includes <strong>Vyc Timer</strong>, <strong>Today &amp; Quick Actions</strong>,{' '}
+          <strong>Notes &amp; Schedule</strong>, and <strong>Quick Tools</strong>. Long-press your home screen &rarr;{' '}
+          <strong>Widgets</strong> &rarr; <strong>Vyc Versa</strong> to pin them, then tap{' '}
+          <strong>Refresh Widgets</strong> above anytime.
+        </div>
+      </div>
+
       <div className="pt-3 border-t border-black/10 dark:border-white/10 space-y-3">
         {session ? (
           <div className="flex flex-wrap items-center justify-between gap-3">

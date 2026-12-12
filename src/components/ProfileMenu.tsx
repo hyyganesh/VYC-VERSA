@@ -5,6 +5,7 @@ import {
   Camera,
   Check,
   ChevronRight,
+  Cloud,
   Info,
   Pencil,
   RotateCcw,
@@ -28,6 +29,7 @@ interface ProfileMenuProps {
   onUpdateProfile: (next: UserProfile) => void;
   onResetProfile: () => void;
   onOpenMyProfile: () => void;
+  onOpenAccount?: () => void;
   onOpenNotifications: () => void;
   onOpenAppSettings: () => void;
 }
@@ -42,6 +44,7 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({
   onUpdateProfile,
   onResetProfile,
   onOpenMyProfile,
+  onOpenAccount,
   onOpenNotifications,
   onOpenAppSettings,
 }) => {
@@ -445,6 +448,30 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({
                   </div>
                   <ChevronRight className="w-4 h-4 text-neutral-400" />
                 </button>
+
+                {onOpenAccount && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenAccount();
+                    }}
+                    className="vyc-bounce w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl border border-transparent hover:border-black/12 dark:hover:border-white/14 hover:bg-black/[0.04] dark:hover:bg-white/[0.06] text-left transition-colors"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="w-8 h-8 rounded-xl bg-black/[0.06] dark:bg-white/[0.08] flex items-center justify-center">
+                        <Cloud className="w-4 h-4" />
+                      </span>
+                      <div>
+                        <div className="text-sm font-medium">Account &amp; Sign In</div>
+                        <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                          Optional cloud sync, backup &amp; recovery
+                        </div>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-neutral-400" />
+                  </button>
+                )}
 
                 <button
                   type="button"

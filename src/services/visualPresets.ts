@@ -187,11 +187,19 @@ export function applyGlobalVisualTheme(
     palette.id === 'midnight-crimson' || palette.id === 'aurora-blue';
   const isCustomDarkPalette =
     isForcedDarkPalette ||
-    ((palette.id === 'spider-man' || palette.id === 'iron-man' || palette.id === 'midnight-blue') &&
+    ((palette.id === 'spider-man' ||
+      palette.id === 'iron-man' ||
+      palette.id === 'midnight-blue' ||
+      palette.id === 'ocean-mist' ||
+      palette.id === 'dusty-rose' ||
+      palette.id === 'amber-spatial') &&
       theme === 'dark');
   const isSpiderManLight = palette.id === 'spider-man' && theme === 'light';
   const isIronManLight = palette.id === 'iron-man' && theme === 'light';
   const isMidnightLight = palette.id === 'midnight-blue' && theme === 'light';
+  const isOceanMistLight = palette.id === 'ocean-mist' && theme === 'light';
+  const isDustyRoseLight = palette.id === 'dusty-rose' && theme === 'light';
+  const isAmberSpatialLight = palette.id === 'amber-spatial' && theme === 'light';
   const isDark = isCustomDarkPalette || theme === 'dark';
 
   root.setAttribute('data-color-theme', palette.id);
@@ -211,7 +219,13 @@ export function applyGlobalVisualTheme(
             ? `rgba(26, 13, 19, ${dockAlpha})`
             : palette.id === 'aurora-blue'
               ? `rgba(23, 34, 49, ${dockAlpha})`
-              : settings.preset === 'soft'
+              : palette.id === 'ocean-mist'
+                ? `rgba(47, 69, 80, ${Math.min(0.86, dockAlpha)})`
+                : palette.id === 'dusty-rose'
+                  ? `rgba(60, 47, 58, ${Math.min(0.86, dockAlpha)})`
+                  : palette.id === 'amber-spatial'
+                    ? `rgba(44, 27, 13, ${Math.min(0.86, dockAlpha)})`
+                    : settings.preset === 'soft'
                 ? `rgba(28, 28, 32, ${dockAlpha})`
                 : settings.preset === 'natural'
                   ? `rgba(22, 22, 24, ${dockAlpha})`
@@ -223,7 +237,13 @@ export function applyGlobalVisualTheme(
         ? `rgba(255, 255, 255, ${Math.min(0.86, dockAlpha)})`
         : palette.id === 'midnight-blue'
           ? `rgba(244, 247, 253, ${dockAlpha})`
-          : settings.preset === 'soft'
+          : palette.id === 'ocean-mist'
+            ? `rgba(245, 246, 239, ${Math.min(0.90, dockAlpha)})`
+            : palette.id === 'dusty-rose'
+              ? `rgba(251, 240, 233, ${Math.min(0.90, dockAlpha)})`
+              : palette.id === 'amber-spatial'
+                ? `rgba(253, 246, 238, ${Math.min(0.90, dockAlpha)})`
+                : settings.preset === 'soft'
             ? `rgba(250, 250, 252, ${dockAlpha})`
             : settings.preset === 'natural'
               ? `rgba(247, 246, 243, ${dockAlpha})`
@@ -307,6 +327,75 @@ export function applyGlobalVisualTheme(
     root.style.setProperty('--vyc-accent-highlight', '#F8181D');
     root.style.setProperty('--vyc-accent-text', '#FFFFFF');
     root.style.setProperty('--vyc-accent-glow', 'rgba(248, 24, 29, 0.26)');
+  } else if (isOceanMistLight) {
+    root.style.setProperty('--vyc-bg', '#F5F6EF');
+    root.style.setProperty('--vyc-bg-secondary', '#DCEAE2');
+    root.style.setProperty(
+      '--vyc-bg-gradient',
+      'radial-gradient(110% 45% at 15% 0%, rgba(174, 205, 203, 0.35) 0%, transparent 58%), linear-gradient(180deg, #F5F6EF 0%, #DCEAE2 100%)'
+    );
+    root.style.setProperty('--vyc-header-bg', 'rgba(245, 246, 239, 0.86)');
+    root.style.setProperty('--vyc-header-radial', 'radial-gradient(85% 130% at 50% 0%, rgba(123, 163, 168, 0.16) 0%, transparent 100%)');
+    root.style.setProperty('--vyc-card-bg', 'rgba(220, 234, 226, 0.62)');
+    root.style.setProperty('--vyc-card-gradient', 'linear-gradient(155deg, rgba(245, 246, 239, 0.92) 0%, rgba(220, 234, 226, 0.78) 100%)');
+    root.style.setProperty('--vyc-surface', 'rgba(245, 246, 239, 0.88)');
+    root.style.setProperty('--vyc-surface-elevated', 'rgba(220, 234, 226, 0.88)');
+    root.style.setProperty('--vyc-input-bg', 'rgba(245, 246, 239, 0.92)');
+    root.style.setProperty('--vyc-ink', '#2F4550');
+    root.style.setProperty('--vyc-ink-muted', '#4B6B75');
+    root.style.setProperty('--vyc-border', 'rgba(47, 69, 80, 0.14)');
+    root.style.setProperty('--vyc-border-strong', 'rgba(75, 107, 117, 0.40)');
+    root.style.setProperty('--vyc-accent', '#2F4550');
+    root.style.setProperty('--vyc-accent-secondary', '#4B6B75');
+    root.style.setProperty('--vyc-accent-highlight', '#4B6B75');
+    root.style.setProperty('--vyc-accent-text', '#F5F6EF');
+    root.style.setProperty('--vyc-accent-glow', 'rgba(123, 163, 168, 0.28)');
+  } else if (isDustyRoseLight) {
+    root.style.setProperty('--vyc-bg', '#FBF0E9');
+    root.style.setProperty('--vyc-bg-secondary', '#EFCFC1');
+    root.style.setProperty(
+      '--vyc-bg-gradient',
+      'radial-gradient(110% 45% at 15% 0%, rgba(211, 167, 158, 0.28) 0%, transparent 58%), linear-gradient(180deg, #FBF0E9 0%, #EFCFC1 100%)'
+    );
+    root.style.setProperty('--vyc-header-bg', 'rgba(251, 240, 233, 0.86)');
+    root.style.setProperty('--vyc-header-radial', 'radial-gradient(85% 130% at 50% 0%, rgba(168, 122, 124, 0.16) 0%, transparent 100%)');
+    root.style.setProperty('--vyc-card-bg', 'rgba(239, 207, 193, 0.56)');
+    root.style.setProperty('--vyc-card-gradient', 'linear-gradient(155deg, rgba(251, 240, 233, 0.92) 0%, rgba(239, 207, 193, 0.78) 100%)');
+    root.style.setProperty('--vyc-surface', 'rgba(251, 240, 233, 0.88)');
+    root.style.setProperty('--vyc-surface-elevated', 'rgba(239, 207, 193, 0.86)');
+    root.style.setProperty('--vyc-input-bg', 'rgba(251, 240, 233, 0.92)');
+    root.style.setProperty('--vyc-ink', '#3C2F3A');
+    root.style.setProperty('--vyc-ink-muted', '#6E4E58');
+    root.style.setProperty('--vyc-border', 'rgba(60, 47, 58, 0.14)');
+    root.style.setProperty('--vyc-border-strong', 'rgba(110, 78, 88, 0.40)');
+    root.style.setProperty('--vyc-accent', '#6E4E58');
+    root.style.setProperty('--vyc-accent-secondary', '#A87A7C');
+    root.style.setProperty('--vyc-accent-highlight', '#6E4E58');
+    root.style.setProperty('--vyc-accent-text', '#FBF0E9');
+    root.style.setProperty('--vyc-accent-glow', 'rgba(168, 122, 124, 0.28)');
+  } else if (isAmberSpatialLight) {
+    root.style.setProperty('--vyc-bg', '#FDF6EE');
+    root.style.setProperty('--vyc-bg-secondary', '#F7E7D4');
+    root.style.setProperty(
+      '--vyc-bg-gradient',
+      'radial-gradient(110% 45% at 20% 0%, rgba(226, 131, 45, 0.18) 0%, transparent 56%), linear-gradient(180deg, #FDF6EE 0%, #F6E6D2 100%)'
+    );
+    root.style.setProperty('--vyc-header-bg', 'rgba(253, 246, 238, 0.86)');
+    root.style.setProperty('--vyc-header-radial', 'radial-gradient(85% 130% at 50% 0%, rgba(226, 131, 45, 0.16) 0%, transparent 100%)');
+    root.style.setProperty('--vyc-card-bg', 'rgba(255, 250, 244, 0.78)');
+    root.style.setProperty('--vyc-card-gradient', 'linear-gradient(155deg, rgba(255, 252, 248, 0.94) 0%, rgba(247, 231, 212, 0.78) 100%)');
+    root.style.setProperty('--vyc-surface', 'rgba(255, 250, 244, 0.88)');
+    root.style.setProperty('--vyc-surface-elevated', 'rgba(247, 231, 212, 0.86)');
+    root.style.setProperty('--vyc-input-bg', 'rgba(255, 252, 248, 0.92)');
+    root.style.setProperty('--vyc-ink', '#26170A');
+    root.style.setProperty('--vyc-ink-muted', '#7A5130');
+    root.style.setProperty('--vyc-border', 'rgba(180, 95, 24, 0.18)');
+    root.style.setProperty('--vyc-border-strong', 'rgba(212, 113, 30, 0.45)');
+    root.style.setProperty('--vyc-accent', '#D4711E');
+    root.style.setProperty('--vyc-accent-secondary', '#E2832D');
+    root.style.setProperty('--vyc-accent-highlight', '#D4711E');
+    root.style.setProperty('--vyc-accent-text', '#FFFFFF');
+    root.style.setProperty('--vyc-accent-glow', 'rgba(212, 113, 30, 0.28)');
   } else if (isMidnightLight) {
     root.style.setProperty('--vyc-bg', '#F7F9FC');
     root.style.setProperty('--vyc-bg-secondary', '#EDF2FA');

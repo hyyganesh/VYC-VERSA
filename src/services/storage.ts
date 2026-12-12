@@ -337,7 +337,7 @@ function humanSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-function blobToBase64(blob: Blob): Promise<string> {
+export function blobToBase64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onloadend = () => {
@@ -348,6 +348,86 @@ function blobToBase64(blob: Blob): Promise<string> {
     reader.onerror = () => reject(new Error('Failed to encode file for saving.'));
     reader.readAsDataURL(blob);
   });
+}
+
+export interface VerifiedSaveResult {
+  ok: boolean;
+  displayPath?: string;
+  fileUri?: string;
+  error?: string;
+}
+
+export async function saveBlobVerified(
+  blob: Blob,
+  filename: string,
+  target: 'downloads' | 'pictures' = 'downloads',
+  suppressNotify = false
+): Promise<VerifiedSaveResult> {
+  if (!blob || blob.size === 0) {
+    return { ok: false, error: `Generated file "${filename}" was empty.` };
+  }
+
+  const win = window as unknown as {
+    VycDownloadBridge?: {
+      saveFile: (b64: string, name: string, mime: string) => string;
+      saveImageToPictures?: (b64: string, name: string, mime: string) => string;
+    };
+  };
+
+  if (Capacitor.isNativePlatform() && win.VycDownloadBridge) {
+    try {
+      const b64 = await blobToBase64(blob);
+      const res =
+        target === 'pictures' && win.VycDownloadBridge.saveImageToPictures
+          ? win.VycDownloadBridge.saveImageToPictures(b64, filename, blob.type || 'image/png')
+          : win.VycDownloadBridge.saveFile(b64, filename, blob.type || 'application/octet-stream');
+
+      if (res.startsWith('OK:')) {
+        const payload = res.slice(3);
+        const sepIdx = payload.indexOf('|');
+        const fileUri = sepIdx >= 0 ? payload.slice(0, sepIdx) : undefined;
+        const displayPath = sepIdx >= 0 ? payload.slice(sepIdx + 1) : payload;
+        if (!suppressNotify) {
+          notifyDownloadCompleted({
+            fileName: filename,
+            sizeLabel: humanSize(blob.size),
+            displayPath,
+            fileUri,
+            fileMime: blob.type || 'application/octet-stream',
+          });
+        }
+        return { ok: true, displayPath, fileUri };
+      }
+      return {
+        ok: false,
+        error: res.replace(/^ERROR:/, '') || `Could not save ${filename}.`,
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : `Could not save ${filename}.`,
+      };
+    }
+  }
+
+  // Web browser / PWA fallback
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  if (!suppressNotify) {
+    notifyDownloadCompleted({
+      fileName: filename,
+      sizeLabel: humanSize(blob.size),
+      displayPath: `Downloads/${filename}`,
+      fileMime: blob.type || 'application/octet-stream',
+    });
+  }
+  return { ok: true, displayPath: `Downloads/${filename}` };
 }
 
 export function downloadBlob(blob: Blob, filename: string): void {

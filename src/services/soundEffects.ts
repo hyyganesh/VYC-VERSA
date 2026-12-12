@@ -1,4 +1,13 @@
-export type NotificationSoundId = 'web-pulse' | 'default' | 'cyber-ping' | 'soft-bell' | 'silent';
+export type NotificationSoundId = 'web-pulse' | 'default' | 'cyber-ping' | 'soft-bell' | 'custom' | 'silent';
+
+export interface CustomNotificationAudio {
+  name: string;
+  mime: string;
+  dataUrl: string;
+}
+
+const CUSTOM_AUDIO_STORAGE_KEY = 'vyc_versa_custom_notif_audio_v1';
+const MAX_CUSTOM_AUDIO_BYTES = 5 * 1024 * 1024; // 5 MB limit
 
 export interface NotificationSoundOption {
   id: NotificationSoundId;
@@ -28,6 +37,11 @@ export const NOTIFICATION_SOUND_OPTIONS: NotificationSoundOption[] = [
     description: 'Gentle ambient resonance',
   },
   {
+    id: 'custom',
+    name: 'Custom Audio File',
+    description: 'Use your own MP3, WAV, OGG, or M4A tone',
+  },
+  {
     id: 'silent',
     name: 'Silent',
     description: 'Visual banners only with no audio',
@@ -42,8 +56,61 @@ export function isValidNotificationSound(val: unknown): val is NotificationSound
     val === 'default' ||
     val === 'cyber-ping' ||
     val === 'soft-bell' ||
+    val === 'custom' ||
     val === 'silent'
   );
+}
+
+export function getCustomAudioInfo(): CustomNotificationAudio | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(CUSTOM_AUDIO_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CustomNotificationAudio;
+    if (parsed?.dataUrl && parsed?.name) return parsed;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearCustomAudio(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(CUSTOM_AUDIO_STORAGE_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+export async function validateAndSaveCustomAudio(file: File): Promise<{ ok: boolean; audio?: CustomNotificationAudio; error?: string }> {
+  const lower = file.name.toLowerCase();
+  const isAudioType =
+    (file.type && file.type.startsWith('audio/')) ||
+    /\.(mp3|wav|ogg|m4a|aac|flac|opus)$/.test(lower);
+  if (!isAudioType) {
+    return { ok: false, error: 'Unsupported file format. Choose MP3, WAV, OGG, M4A, AAC, or FLAC.' };
+  }
+  if (file.size > MAX_CUSTOM_AUDIO_BYTES) {
+    return { ok: false, error: 'Audio file exceeds the 5 MB size limit.' };
+  }
+  const dataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Failed to read audio file.'));
+    reader.readAsDataURL(file);
+  });
+  const payload: CustomNotificationAudio = {
+    name: file.name,
+    mime: file.type || 'audio/mpeg',
+    dataUrl,
+  };
+  try {
+    window.localStorage.setItem(CUSTOM_AUDIO_STORAGE_KEY, JSON.stringify(payload));
+  } catch {
+    return { ok: false, error: 'Browser storage full — try a smaller audio clip under 2 MB.' };
+  }
+  return { ok: true, audio: payload };
 }
 
 let sharedAudioCtx: AudioContext | null = null;
@@ -122,6 +189,18 @@ export function playNotificationSound(
         scheduleTone(ctx, 698.46, 698.46, 0, 0.36, 'sine', 0.16);
         scheduleTone(ctx, 1046.5, 1046.5, 0.04, 0.28, 'sine', 0.07);
         break;
+      case 'custom': {
+        const custom = getCustomAudioInfo();
+        if (custom?.dataUrl && typeof Audio !== 'undefined') {
+          const audio = new Audio(custom.dataUrl);
+          void audio.play().catch(() => {
+            scheduleTone(ctx, 880, 880, 0, 0.13, 'sine', 0.14);
+          });
+        } else {
+          scheduleTone(ctx, 880, 880, 0, 0.13, 'sine', 0.14);
+        }
+        break;
+      }
       default:
         break;
     }

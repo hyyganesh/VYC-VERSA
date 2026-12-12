@@ -5,6 +5,7 @@ import pdfjsWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { ArrowLeft, ChevronRight, Download, FileText, Folder, FolderOpen, Trash2, Upload } from 'lucide-react';
 import { MonoButtonPrimary, MonoButtonSecondary, MonoInputClass, MonoSurface, ResultActionBar } from '../components/ToolShell';
 import { DocumentCenterPanel } from '../modules/documents/DocumentCenterPanel';
+import { FileManagerPanel } from '../modules/files/FileManagerPanel';
 import { useSubBackHandler } from '../services/navigationStack';
 import { notify, notifyConversionCompleted, runWithForegroundProgress } from '../services/notifications';
 import { downloadBlob } from '../services/storage';
@@ -60,6 +61,9 @@ type BrowserNode =
 export const FileArchiveToolsView: React.FC<ToolRuntimeProps> = ({ tool, onLogHistory, isOnline }) => {
   if (tool.id === 'document-center') {
     return <DocumentCenterPanel onLogHistory={onLogHistory} />;
+  }
+  if (tool.id === 'phone-file-manager') {
+    return <FileManagerPanel onLogHistory={onLogHistory} />;
   }
   const [files, setFiles] = useState<File[]>([]);
   const [search, setSearch] = useState('');

@@ -929,3 +929,72 @@
 :root[data-visual-animations="off"] .vyc-glass-card {
   transition: none !important;
 }
+
+/* Ocean Mist, Dusty Rose & Amber Spatial Unified Liquid Glass Surfaces */
+:root[data-color-theme="ocean-mist"] body,
+:root[data-color-theme="ocean-mist"] .vyc-app-shell,
+:root[data-color-theme="dusty-rose"] body,
+:root[data-color-theme="dusty-rose"] .vyc-app-shell,
+:root[data-color-theme="amber-spatial"] body,
+:root[data-color-theme="amber-spatial"] .vyc-app-shell {
+  background-color: var(--vyc-bg) !important;
+  background-image: var(--vyc-bg-gradient) !important;
+  background-attachment: fixed !important;
+  color: var(--vyc-ink) !important;
+}
+
+:root[data-color-theme="ocean-mist"] .vyc-overlay-surface,
+:root[data-color-theme="dusty-rose"] .vyc-overlay-surface,
+:root[data-color-theme="amber-spatial"] .vyc-overlay-surface {
+  background-color: var(--vyc-bg) !important;
+  background-image: var(--vyc-bg-gradient) !important;
+  color: var(--vyc-ink) !important;
+}
+
+:root[data-color-theme="ocean-mist"] .vyc-glass-card,
+:root[data-color-theme="dusty-rose"] .vyc-glass-card,
+:root[data-color-theme="amber-spatial"] .vyc-glass-card {
+  background: var(--vyc-card-gradient) !important;
+  background-color: var(--vyc-card-bg) !important;
+  border-color: var(--vyc-border) !important;
+  color: var(--vyc-ink) !important;
+  backdrop-filter: blur(18px) saturate(130%);
+  -webkit-backdrop-filter: blur(18px) saturate(130%);
+}
+
+:root[data-color-theme="ocean-mist"] .vyc-glass-card:hover,
+:root[data-color-theme="dusty-rose"] .vyc-glass-card:hover,
+:root[data-color-theme="amber-spatial"] .vyc-glass-card:hover {
+  border-color: var(--vyc-border-strong) !important;
+}
+
+:root[data-color-theme="ocean-mist"] .text-neutral-500,
+:root[data-color-theme="ocean-mist"] .dark\:text-neutral-400,
+:root[data-color-theme="dusty-rose"] .text-neutral-500,
+:root[data-color-theme="dusty-rose"] .dark\:text-neutral-400,
+:root[data-color-theme="amber-spatial"] .text-neutral-500,
+:root[data-color-theme="amber-spatial"] .dark\:text-neutral-400 {
+  color: var(--vyc-ink-muted) !important;
+}
+
+:root[data-color-theme="ocean-mist"] button.bg-black,
+:root[data-color-theme="ocean-mist"].dark button.dark\:bg-white,
+:root[data-color-theme="dusty-rose"] button.bg-black,
+:root[data-color-theme="dusty-rose"].dark button.dark\:bg-white,
+:root[data-color-theme="amber-spatial"] button.bg-black,
+:root[data-color-theme="amber-spatial"].dark button.dark\:bg-white {
+  background-color: var(--vyc-accent) !important;
+  color: var(--vyc-accent-text) !important;
+}
+
+:root[data-color-theme="ocean-mist"] .vyc-dock-tab-active,
+:root[data-color-theme="dusty-rose"] .vyc-dock-tab-active,
+:root[data-color-theme="amber-spatial"] .vyc-dock-tab-active {
+  color: var(--vyc-accent-highlight) !important;
+}
+
+:root[data-color-theme="ocean-mist"] .vyc-plus-halo,
+:root[data-color-theme="dusty-rose"] .vyc-plus-halo,
+:root[data-color-theme="amber-spatial"] .vyc-plus-halo {
+  background: radial-gradient(circle, var(--vyc-accent-glow) 0%, transparent 70%);
+}

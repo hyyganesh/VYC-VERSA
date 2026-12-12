@@ -10,6 +10,7 @@ import { GlassThemeToggle } from './components/GlassThemeToggle';
 import { NotificationCenter } from './components/NotificationCenter';
 import { NotificationCenterPanel } from './components/NotificationCenterPanel';
 import { ProfileMenu } from './components/ProfileMenu';
+import { AuthModalScreen } from './modules/auth/AuthModalScreen';
 import { QuickSearchModal } from './components/QuickSearchModal';
 import { SpiderWebOverlay } from './components/SpiderWebOverlay';
 import { UpdateModal } from './components/UpdateModal';
@@ -100,6 +101,7 @@ export default function App() {
   );
   const [userProfile, setUserProfile] = useState<UserProfile>(() => storageService.getUserProfile());
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [focusUsernameSetup, setFocusUsernameSetup] = useState(false);
   const [favoriteIds, setFavoriteIds] = useState<string[]>(() => storageService.getFavorites());
   const [recentIds, setRecentIds] = useState<string[]>(() => storageService.getRecents());
@@ -407,52 +409,65 @@ export default function App() {
   }, [goBack]);
 
   useEffect(() => {
-    const root = document.documentElement;
-    const isForcedDark =
-      prefs.colorTheme === 'midnight-crimson' || prefs.colorTheme === 'aurora-blue';
-    const effectiveDark = isForcedDark || prefs.theme === 'dark';
-    if (effectiveDark) {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
-    root.setAttribute('data-font', prefs.fontFamily || 'modern');
-    root.setAttribute('data-dot-matrix', prefs.fontFamily === 'dot-matrix' ? 'on' : 'off');
-    root.setAttribute('data-custom-wallpaper', customWallpaperUrl ? 'on' : 'off');
-    root.style.setProperty(
-      '--vyc-font-scale',
-      (Math.max(85, Math.min(135, prefs.dotMatrixScale || 105)) / 100).toFixed(2)
-    );
-    applyGlobalVisualTheme(prefs.visualExperience, prefs.theme, prefs.colorTheme || 'spider-man');
+    const applyTheme = () => {
+      const root = document.documentElement;
+      const isForcedDark =
+        prefs.colorTheme === 'midnight-crimson' || prefs.colorTheme === 'aurora-blue';
+      const systemDark =
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-color-scheme: dark)').matches;
+      const resolvedTheme: 'dark' | 'light' = isForcedDark
+        ? 'dark'
+        : prefs.themeMode === 'system'
+          ? systemDark
+            ? 'dark'
+            : 'light'
+          : prefs.theme;
 
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) {
-      const color =
-        prefs.colorTheme === 'spider-man'
-          ? prefs.theme === 'dark'
-            ? '#04060D'
-            : '#F6F7FB'
-          : prefs.colorTheme === 'iron-man'
-            ? prefs.theme === 'dark'
-              ? '#000000'
-              : '#F6F6F6'
-            : prefs.colorTheme === 'midnight-crimson'
-              ? COLOR_THEMES['midnight-crimson'].mainBg
-              : prefs.colorTheme === 'aurora-blue'
-                ? COLOR_THEMES['aurora-blue'].mainBg
-                : prefs.colorTheme === 'midnight-blue'
-                  ? prefs.theme === 'dark'
-                    ? COLOR_THEMES['midnight-blue'].mainBg
-                    : '#F7F9FC'
-                  : prefs.theme === 'dark'
-                    ? '#000000'
-                    : '#FFFFFF';
-      meta.setAttribute('content', color);
-    }
-    storageService.setPreferences(prefs);
+      if (resolvedTheme === 'dark') {
+        root.classList.add('dark');
+      } else {
+        root.classList.remove('dark');
+      }
+      root.setAttribute('data-font', prefs.fontFamily || 'modern');
+      root.setAttribute('data-dot-matrix', prefs.fontFamily === 'dot-matrix' ? 'on' : 'off');
+      root.setAttribute('data-custom-wallpaper', customWallpaperUrl ? 'on' : 'off');
+      root.style.setProperty(
+        '--vyc-font-scale',
+        (Math.max(85, Math.min(135, prefs.dotMatrixScale || 105)) / 100).toFixed(2)
+      );
+      applyGlobalVisualTheme(prefs.visualExperience, resolvedTheme, prefs.colorTheme || 'spider-man');
 
-    if (prefs.syncLauncherIcon) {
-      void syncLauncherIconTheme(effectiveDark ? 'dark' : 'light');
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) {
+        const themeToken = COLOR_THEMES[prefs.colorTheme || 'spider-man'];
+        const color =
+          resolvedTheme === 'dark'
+            ? themeToken?.mainBg || '#000000'
+            : prefs.colorTheme === 'ocean-mist'
+              ? '#F5F6EF'
+              : prefs.colorTheme === 'dusty-rose'
+                ? '#FBF0E9'
+                : prefs.colorTheme === 'amber-spatial'
+                  ? '#FDF6EE'
+                  : '#FFFFFF';
+        meta.setAttribute('content', color);
+      }
+      storageService.setPreferences(prefs);
+
+      if (prefs.syncLauncherIcon) {
+        void syncLauncherIconTheme(resolvedTheme);
+      }
+    };
+
+    applyTheme();
+    const mq =
+      typeof window !== 'undefined' && window.matchMedia
+        ? window.matchMedia('(prefers-color-scheme: dark)')
+        : null;
+    if (mq && prefs.themeMode === 'system') {
+      mq.addEventListener('change', applyTheme);
+      return () => mq.removeEventListener('change', applyTheme);
     }
   }, [prefs, customWallpaperUrl]);
 
@@ -1264,8 +1279,14 @@ export default function App() {
         onUpdateProfile={handleUpdateUserProfile}
         onResetProfile={handleResetUserProfile}
         onOpenMyProfile={() => handleSelectTab('profile')}
+        onOpenAccount={() => setIsAuthOpen(true)}
         onOpenNotifications={() => setIsNotificationCenterOpen(true)}
         onOpenAppSettings={() => handleOpenVisualExperience(true)}
+      />
+
+      <AuthModalScreen
+        open={isAuthOpen}
+        onClose={() => setIsAuthOpen(false)}
       />
 
       <FeedbackModal

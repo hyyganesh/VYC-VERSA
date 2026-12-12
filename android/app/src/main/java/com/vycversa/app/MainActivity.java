@@ -26,6 +26,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(VycSqlitePlugin.class);
         registerPlugin(VycSecureStoragePlugin.class);
         registerPlugin(VycLiveActivityPlugin.class);
+        registerPlugin(VycFileManagerPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         if (this.bridge != null && this.bridge.getWebView() != null) {
@@ -98,6 +99,62 @@ public class MainActivity extends BridgeActivity {
     }
 
     private class VycDownloadBridge {
+        @JavascriptInterface
+        public String saveImageToPictures(String base64Data, String filename, String mimeType) {
+            try {
+                byte[] bytes = Base64.decode(base64Data, Base64.DEFAULT);
+                if (bytes.length == 0) {
+                    return "ERROR:Generated image file was empty";
+                }
+                String safeName = (filename == null || filename.trim().isEmpty())
+                    ? "vyc-image.png"
+                    : filename.replaceAll("[\\\\/:*?\"<>|]", "_");
+                String safeMime = (mimeType == null || mimeType.trim().isEmpty())
+                    ? "image/png"
+                    : mimeType;
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.Images.Media.DISPLAY_NAME, safeName);
+                    values.put(MediaStore.Images.Media.MIME_TYPE, safeMime);
+                    values.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/VycVersa");
+                    values.put(MediaStore.Images.Media.IS_PENDING, 1);
+
+                    Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+                    if (uri == null) {
+                        return "ERROR:Unable to create MediaStore image entry";
+                    }
+                    try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+                        if (out == null) {
+                            return "ERROR:Unable to open Pictures output stream";
+                        }
+                        out.write(bytes);
+                    }
+                    values.clear();
+                    values.put(MediaStore.Images.Media.IS_PENDING, 0);
+                    getContentResolver().update(uri, values, null, null);
+                    return "OK:" + uri.toString() + "|Pictures/VycVersa/" + safeName;
+                } else {
+                    File dir = getExternalFilesDir(Environment.DIRECTORY_PICTURES);
+                    if (dir == null) dir = getFilesDir();
+                    File outDir = new File(dir, "VycVersa");
+                    if (!outDir.exists()) outDir.mkdirs();
+                    File outFile = new File(outDir, safeName);
+                    try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                        fos.write(bytes);
+                    }
+                    Uri fileUri = FileProvider.getUriForFile(
+                        MainActivity.this,
+                        getPackageName() + ".fileprovider",
+                        outFile
+                    );
+                    return "OK:" + fileUri.toString() + "|" + outFile.getAbsolutePath();
+                }
+            } catch (Exception e) {
+                return "ERROR:" + (e.getMessage() != null ? e.getMessage() : "Picture save failed");
+            }
+        }
+
         @JavascriptInterface
         public String saveFile(String base64Data, String filename, String mimeType) {
             boolean showProgress = false;

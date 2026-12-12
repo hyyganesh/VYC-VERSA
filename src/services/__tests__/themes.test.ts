@@ -33,7 +33,7 @@ function runThemeTests() {
   const initial = storageService.getPreferences();
   assert.equal(initial.colorTheme, 'spider-man');
   assert.equal(initial.fontFamily, 'modern');
-  assert.equal(COLOR_THEME_LIST.length, 6);
+  assert.equal(COLOR_THEME_LIST.length, 9);
 
   // Palette design token verification
   assert.equal(COLOR_THEMES['spider-man'].mainBg, '#04060D');
