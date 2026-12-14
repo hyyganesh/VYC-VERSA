@@ -5,7 +5,7 @@ import { isValidNotificationSound } from '../soundEffects';
 import { TOOLS_REGISTRY } from '../../registry/toolsRegistry';
 import { analyzeTextOffline } from '../../modules/ai/aiTextAnalyzer';
 import { detectLanguageOffline, translateText } from '../../modules/ai/aiTranslator';
-import { AI_ACTION_REGISTRY, detectNaturalAiAction, executeAiAction, validateAiAction } from '../../modules/ai/aiActionExecutor';
+import { AI_ACTION_REGISTRY, detectNaturalAiAction, executeAiAction, resolveRegisteredTool, validateAiAction } from '../../modules/ai/aiActionExecutor';
 import { AI_PROVIDER_MODELS, AIProviderManager } from '../../modules/ai/aiProviders';
 import { APP_BUILD_CODE, APP_VERSION } from '../appInfo';
 
@@ -103,6 +103,33 @@ async function runV3UpgradeTests() {
   const orgAct = detectNaturalAiAction('organize my selected documents');
   assert.ok(orgAct && orgAct.requiresConfirmation === true);
   assert.equal(validateAiAction({ id: 'x', kind: 'open_tool', label: 'bad', description: '', requiresConfirmation: false, payload: {} }).valid, false);
+
+  // 8. Dynamic Tool Registry Resolution & Navigation Commands
+  const currTool = resolveRegisteredTool('open currency converter');
+  assert.ok(currTool && currTool.id === 'currency-converter');
+  const qrTool = resolveRegisteredTool('open QR code generator');
+  assert.ok(qrTool && qrTool.id === 'qr-code-generator');
+  const unitTool = resolveRegisteredTool('open unit converter');
+  assert.ok(unitTool && unitTool.id === 'length-converter');
+
+  const backAct = detectNaturalAiAction('go back');
+  assert.ok(backAct && backAct.kind === 'go_back');
+  const backRes = await executeAiAction(backAct);
+  assert.equal(backRes.goBack, true);
+
+  const homeAct = detectNaturalAiAction('navigate to the home screen');
+  assert.ok(homeAct && homeAct.kind === 'go_home');
+  const listAct = detectNaturalAiAction('show my available tools');
+  assert.ok(listAct && listAct.kind === 'list_tools');
+  const listRes = await executeAiAction(listAct);
+  assert.ok(listRes.ok && listRes.message.includes('tools'));
+
+  const pdfCatAct = detectNaturalAiAction('open PDF tools');
+  assert.ok(pdfCatAct && pdfCatAct.kind === 'open_category' && pdfCatAct.payload.categoryId === 'pdf');
+  const noteAct = detectNaturalAiAction('create a note Meeting summary');
+  assert.ok(noteAct && noteAct.kind === 'create_note' && noteAct.requiresConfirmation);
+  const txtAct = detectNaturalAiAction('create a text file notes');
+  assert.ok(txtAct && txtAct.kind === 'create_text_file' && txtAct.payload.fileName === 'notes.txt' && txtAct.requiresConfirmation);
 
   console.log('v3Upgrades.test.ts: ALL PASSED');
 }

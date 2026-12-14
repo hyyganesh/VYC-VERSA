@@ -711,12 +711,20 @@ app.post('/api/v1/ai/chat', async (req, res) => {
   const memoryList = Array.isArray(req.body?.memory)
     ? req.body.memory.filter((x: unknown): x is string => typeof x === 'string').slice(0, 15)
     : [];
+  const historyList: Array<{ role: string; content: string }> = Array.isArray(req.body?.history)
+    ? req.body.history
+        .filter((h: unknown): h is { role: string; content: string } => Boolean(h && typeof (h as { content?: unknown }).content === 'string'))
+        .slice(-10)
+    : [];
 
   try {
     const ai = new GoogleGenAI({ apiKey });
     const systemPrompt = [
       'You are Vyc AI inside Vyc Versa 3.0, a helpful concise productivity and utility assistant.',
       memoryList.length ? `User preferences/memory:\n- ${memoryList.join('\n- ')}` : '',
+      historyList.length
+        ? `Recent conversation:\n${historyList.map((h) => `${h.role}: ${String(h.content).slice(0, 400)}`).join('\n')}`
+        : '',
     ]
       .filter(Boolean)
       .join('\n\n');

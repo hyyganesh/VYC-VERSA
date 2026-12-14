@@ -2,16 +2,18 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { AnimatePresence, motion } from 'motion/react';
-import { Sparkles, User, WifiOff } from 'lucide-react';
+import { FolderOpen, Sparkles, User, WifiOff } from 'lucide-react';
 import { ExitConfirmModal } from './components/ExitConfirmModal';
 import { FeedbackModal } from './components/FeedbackModal';
 import { FloatingDock } from './components/FloatingDock';
 import { GlassThemeToggle } from './components/GlassThemeToggle';
+import { IntroductionExperience, ONBOARDING_COMPLETED_KEY } from './components/IntroductionExperience';
 import { NotificationCenter } from './components/NotificationCenter';
 import { NotificationCenterPanel } from './components/NotificationCenterPanel';
 import { ProfileMenu } from './components/ProfileMenu';
 import { FullScreenAiView } from './modules/ai/FullScreenAiView';
 import { AuthModalScreen } from './modules/auth/AuthModalScreen';
+import { FullScreenFilesView } from './modules/files/FullScreenFilesView';
 import { QuickSearchModal } from './components/QuickSearchModal';
 import { SpiderWebOverlay } from './components/SpiderWebOverlay';
 import { UpdateModal } from './components/UpdateModal';
@@ -104,6 +106,15 @@ export default function App() {
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [isAiScreenOpen, setIsAiScreenOpen] = useState(false);
+  const [isFilesScreenOpen, setIsFilesScreenOpen] = useState(false);
+  const [showIntro, setShowIntro] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return !window.localStorage.getItem(ONBOARDING_COMPLETED_KEY);
+    } catch {
+      return false;
+    }
+  });
   const [focusUsernameSetup, setFocusUsernameSetup] = useState(false);
   const [favoriteIds, setFavoriteIds] = useState<string[]>(() => storageService.getFavorites());
   const [recentIds, setRecentIds] = useState<string[]>(() => storageService.getRecents());
@@ -566,6 +577,10 @@ export default function App() {
         setIsAiScreenOpen(true);
         return;
       }
+      if (tool.id === 'phone-file-manager') {
+        setIsFilesScreenOpen(true);
+        return;
+      }
       setRecentIds(storageService.addRecent(tool.id));
       if (fromQuery && fromQuery.trim()) {
         setRecentSearches(storageService.addSearchQuery(fromQuery));
@@ -592,6 +607,13 @@ export default function App() {
       setIsQuickSearchOpen(false);
       setIsExitDialogOpen(false);
       setIsAiScreenOpen(true);
+      return;
+    }
+    if (toolId === 'phone-file-manager') {
+      setIsDrawerOpen(false);
+      setIsQuickSearchOpen(false);
+      setIsExitDialogOpen(false);
+      setIsFilesScreenOpen(true);
       return;
     }
     const tool = getToolById(toolId);
@@ -1034,8 +1056,25 @@ export default function App() {
             <span className="relative z-10">VYCVERSA</span>
           </button>
 
-          {/* RIGHT: Separate AI Shortcut + Minimal Circular Glass Theme Toggle */}
-          <div className="pointer-events-auto flex items-center gap-2 shrink-0">
+          {/* RIGHT: Separate Files Shortcut + AI Shortcut + Minimal Circular Glass Theme Toggle */}
+          <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <motion.button
+              type="button"
+              whileTap={prefs.visualExperience.animationsEnabled ? { scale: 0.9 } : undefined}
+              whileHover={prefs.visualExperience.animationsEnabled ? { scale: 1.05 } : undefined}
+              transition={
+                prefs.visualExperience.animationsEnabled
+                  ? { type: 'spring', stiffness: 420, damping: 24 }
+                  : { duration: 0 }
+              }
+              onClick={() => setIsFilesScreenOpen(true)}
+              aria-label="Open Vyc Files Manager"
+              title="Vyc Files Manager"
+              className="vyc-spatial-toggle w-10 h-10 sm:w-11 sm:h-11 rounded-full inline-flex items-center justify-center shrink-0 border border-black/15 dark:border-white/22 text-black dark:text-white bg-white/75 dark:bg-white/[0.08] backdrop-blur-2xl shadow-[inset_0_1px_1px_rgba(255,255,255,0.45),0_4px_14px_rgba(0,0,0,0.12)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vyc-accent)]"
+            >
+              <FolderOpen className="w-[17px] h-[17px]" strokeWidth={2} />
+            </motion.button>
+
             <motion.button
               type="button"
               whileTap={prefs.visualExperience.animationsEnabled ? { scale: 0.9 } : undefined}
@@ -1327,6 +1366,11 @@ export default function App() {
         onClose={() => setIsAiScreenOpen(false)}
         onOpenProfileMenu={() => handleOpenProfileMenu(false)}
         onOpenTool={openToolById}
+        onOpenFiles={() => setIsFilesScreenOpen(true)}
+        onOpenCategory={handleSelectCategory}
+        onOpenSettings={() => pushRoute({ kind: 'profile', subView: 'main' })}
+        onGoBack={() => goBack(false)}
+        onGoHome={() => handleSelectTab('home')}
         onThemeChange={(update) => {
           setPrefs((prev) => ({
             ...prev,
@@ -1344,6 +1388,29 @@ export default function App() {
             })
           );
         }}
+      />
+
+      <FullScreenFilesView
+        open={isFilesScreenOpen}
+        animationsEnabled={prefs.visualExperience.animationsEnabled}
+        onClose={() => setIsFilesScreenOpen(false)}
+        onLogHistory={(summary) => {
+          setHistory(
+            storageService.addHistory({
+              toolId: 'phone-file-manager',
+              toolName: 'Vyc Files',
+              category: 'file',
+              summary,
+            })
+          );
+        }}
+      />
+
+      <IntroductionExperience
+        open={showIntro}
+        animationsEnabled={prefs.visualExperience.animationsEnabled}
+        onComplete={() => setShowIntro(false)}
+        onOpenAuth={() => setIsAuthOpen(true)}
       />
 
       <FeedbackModal

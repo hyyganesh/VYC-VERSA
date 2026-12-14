@@ -1,23 +1,23 @@
 export const APP_VERSION = '3.0.1';
 
-export const APP_DIRECT_APK_URL = './Vyc-Versa-latest.apk';
-export const APP_APK_FILENAME = 'Vyc-Versa-latest.apk';
+export const APP_DIRECT_APK_URL = './Vyc-Versa-3.0.1.apk';
+export const APP_APK_FILENAME = 'Vyc-Versa-3.0.1.apk';
 
 export const APP_DOWNLOAD_URL =
-  'https://github.com/hyyganesh/VYC-VERSA/releases/download/v3.0.1/Vyc-Versa-latest.apk';
+  'https://github.com/hyyganesh/VYC-VERSA/releases/download/v3.0.1/Vyc-Versa-3.0.1.apk';
 
-export const APP_CHECKSUM_URL = './Vyc-Versa-latest.apk.sha256';
+export const APP_CHECKSUM_URL = './Vyc-Versa-3.0.1.apk.sha256';
 
 export const APP_RELEASES_URL =
   'https://github.com/hyyganesh/VYC-VERSA/releases/tag/v3.0.1';
 
 export const APP_APK_SHA256 =
-  '9dbb74a42219a6bc6003ca70ba9b7e6c641f30f068628647118266056cd4b2c5';
+  '3d71a8cc579457c8cd02ef7f044cd135f1732db0ee4cda223de0008c7eeb9fc6';
 
 export const APP_CERT_SHA256 =
   '72791a228ef5f380f5cbacb2ae37eed472e4558cb97ca893fc0846efc8493b92';
 
-export const APP_APK_SIZE_LABEL = '4.49 MB';
+export const APP_APK_SIZE_LABEL = '4.50 MB';
 
 export const SPIDERMAN_VERSION = '2.2.17';
 export const SPIDERMAN_TAG = 'v2.2.17-spiderman';

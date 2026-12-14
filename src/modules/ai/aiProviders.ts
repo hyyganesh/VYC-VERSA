@@ -1,4 +1,5 @@
 import { secureStorage } from '../../platform/secureStorage';
+import { getAiChatApiUrl } from './aiService';
 import { runOfflineAiPrompt } from './offlineAiEngine';
 
 export type AiProviderId = 'vyc-hybrid' | 'openai' | 'gemini';
@@ -131,21 +132,37 @@ export async function streamProviderResponse(opts: {
       onToken(offline.reply);
       return { text: offline.reply, offlineUsed: true };
     }
-    const res = await fetch('/api/v1/ai/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt: lastUser, history: turns.slice(-8) }),
-      signal,
-    });
-    if (!res.ok) {
+    const controller = new AbortController();
+    const timerId = setTimeout(() => controller.abort(), 18000);
+    const onOuterAbort = () => controller.abort();
+    signal?.addEventListener('abort', onOuterAbort);
+    try {
+      const res = await fetch(getAiChatApiUrl(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: lastUser, history: turns.slice(-8) }),
+        signal: controller.signal,
+      });
+      if (!res.ok) {
+        const offline = await runOfflineAiPrompt(lastUser);
+        onToken(offline.reply);
+        return { text: offline.reply, offlineUsed: true };
+      }
+      const data = (await res.json()) as { reply?: string };
+      const text = data.reply || (await runOfflineAiPrompt(lastUser)).reply;
+      onToken(text);
+      return { text, offlineUsed: false };
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError' && signal?.aborted) {
+        throw err;
+      }
       const offline = await runOfflineAiPrompt(lastUser);
       onToken(offline.reply);
       return { text: offline.reply, offlineUsed: true };
+    } finally {
+      clearTimeout(timerId);
+      signal?.removeEventListener('abort', onOuterAbort);
     }
-    const data = (await res.json()) as { reply?: string };
-    const text = data.reply || (await runOfflineAiPrompt(lastUser)).reply;
-    onToken(text);
-    return { text, offlineUsed: false };
   }
 
   if (!isOnline) {

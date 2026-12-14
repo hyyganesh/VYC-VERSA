@@ -14,6 +14,7 @@ import {
   Paperclip,
   Plus,
   Radio,
+  RotateCcw,
   Send,
   Settings,
   ShieldCheck,
@@ -28,12 +29,12 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
-import { ColorThemeId, UserProfile } from '../../types/tool';
+import { ColorThemeId, ToolCategoryId, UserProfile } from '../../types/tool';
 import { useSubBackHandler } from '../../services/navigationStack';
 import { notify } from '../../services/notifications';
 import { copyToClipboard, downloadText } from '../../services/storage';
 import { AiOrb, AiOrbState } from './AiOrb';
-import { detectNaturalAiAction, executeAiAction, ParsedAiAction } from './aiActionExecutor';
+import { AiActionExecutionResult, detectNaturalAiAction, executeAiAction, ParsedAiAction } from './aiActionExecutor';
 import { analyzePdfDocument, PdfAnalysisReport } from './aiPdfAnalyzer';
 import {
   AI_PROVIDER_MODELS,
@@ -61,6 +62,11 @@ interface FullScreenAiViewProps {
   onClose: () => void;
   onOpenProfileMenu: () => void;
   onOpenTool: (toolId: string) => void;
+  onOpenFiles?: () => void;
+  onOpenCategory?: (categoryId: ToolCategoryId) => void;
+  onOpenSettings?: () => void;
+  onGoBack?: () => void;
+  onGoHome?: () => void;
   onThemeChange: (update: { theme?: 'dark' | 'light'; colorTheme?: ColorThemeId }) => void;
   onLogHistory: (summary: string) => void;
 }
@@ -89,6 +95,11 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
   onClose,
   onOpenProfileMenu,
   onOpenTool,
+  onOpenFiles,
+  onOpenCategory,
+  onOpenSettings,
+  onGoBack,
+  onGoHome,
   onThemeChange,
   onLogHistory,
 }) => {
@@ -233,20 +244,56 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
     [providerSettings.responseLanguage, providerSettings.speechSpeed]
   );
 
-  const handleRunParsedAction = async (msgId: string, act: ParsedAiAction) => {
-    const result = await executeAiAction(act);
-    setActionStatusMap((prev) => ({ ...prev, [msgId]: result.message }));
-    if (result.ok) {
-      if (result.themeUpdate) onThemeChange(result.themeUpdate);
-      if (result.targetLang) setTrTargetLang(result.targetLang);
-      if (result.aiTab) setAiTab(result.aiTab);
-      if (result.openToolId) {
+  const applyActionExecutionEffects = useCallback(
+    (res: AiActionExecutionResult) => {
+      if (!res.ok) return;
+      if (res.themeUpdate) onThemeChange(res.themeUpdate);
+      if (res.targetLang) setTrTargetLang(res.targetLang);
+      if (res.aiTab) setAiTab(res.aiTab);
+      if (res.openFiles) {
         TextToSpeechService.stop();
         SpeechRecognitionService.stopListening();
         setLiveLoopActive(false);
         onClose();
-        onOpenTool(result.openToolId);
+        onOpenFiles?.();
+        return;
       }
+      if (res.openCategoryId) {
+        onClose();
+        onOpenCategory?.(res.openCategoryId);
+        return;
+      }
+      if (res.openSettings) {
+        onClose();
+        onOpenSettings?.();
+        return;
+      }
+      if (res.goHome) {
+        onClose();
+        onGoHome?.();
+        return;
+      }
+      if (res.goBack) {
+        onClose();
+        onGoBack?.();
+        return;
+      }
+      if (res.openToolId) {
+        TextToSpeechService.stop();
+        SpeechRecognitionService.stopListening();
+        setLiveLoopActive(false);
+        onClose();
+        onOpenTool(res.openToolId);
+      }
+    },
+    [onClose, onGoBack, onGoHome, onOpenCategory, onOpenFiles, onOpenSettings, onOpenTool, onThemeChange]
+  );
+
+  const handleRunParsedAction = async (msgId: string, act: ParsedAiAction) => {
+    const result = await executeAiAction(act);
+    setActionStatusMap((prev) => ({ ...prev, [msgId]: result.message }));
+    if (result.ok) {
+      applyActionExecutionEffects(result);
       onLogHistory(`AI Action: ${act.label}`);
     } else {
       notify({ type: 'error', title: 'Action Failed', message: result.message, source: 'Vyc AI' });
@@ -298,13 +345,7 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
           setLiveTranscripts((prev) => [...prev, { role: 'assistant', text: botMsg.content }]);
           speakResponse(botMsg.content, false);
         }
-        if (res.ok && res.targetLang) setTrTargetLang(res.targetLang);
-        if (res.ok && res.aiTab) setAiTab(res.aiTab);
-        if (res.ok && res.openToolId) {
-          setLiveLoopActive(false);
-          onClose();
-          onOpenTool(res.openToolId);
-        }
+        applyActionExecutionEffects(res);
         return;
       }
 
@@ -768,6 +809,17 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
                               </button>
                               <button type="button" onClick={() => speakResponse(m.content)} className="inline-flex items-center gap-1 hover:text-white">
                                 <Volume2 className="w-3 h-3" /> Listen
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const idx = messages.findIndex((x) => x.id === m.id);
+                                  const prevUser = [...messages.slice(0, idx)].reverse().find((x) => x.role === 'user');
+                                  if (prevUser) void handleSend(prevUser.content);
+                                }}
+                                className="inline-flex items-center gap-1 hover:text-white"
+                              >
+                                <RotateCcw className="w-3 h-3" /> Retry
                               </button>
                             </div>
                           )}

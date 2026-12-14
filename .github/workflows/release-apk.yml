@@ -45,7 +45,13 @@ jobs:
             TITLE="Vyc Versa Iron Man Edition ($TAG_NAME)"
             PRERELEASE_FLAG="--prerelease"
           else
-            APK_PATH="apk/Vyc-Versa-latest.apk"
+            VER="${TAG_NAME#v}"
+            VERSIONED_APK="apk/Vyc-Versa-${VER}.apk"
+            if [ -f "$VERSIONED_APK" ]; then
+              APK_PATH="$VERSIONED_APK"
+            else
+              APK_PATH="apk/Vyc-Versa-latest.apk"
+            fi
             TITLE="Vyc Versa $TAG_NAME"
             PRERELEASE_FLAG=""
           fi
@@ -70,9 +76,9 @@ jobs:
             "> Mobile install note: Direct APKs installed outside Google Play show Android's standard browser permission / Play Protect verification prompt. Tap **Install anyway** (or **Scan app**) after confirming the release URL and SHA-256 above." \
             > release-notes.md
           if gh release view "$TAG_NAME" >/dev/null 2>&1; then
-            gh release upload "$TAG_NAME" "$APK_PATH" "$APK_PATH.sha256" --clobber
+            gh release upload "$TAG_NAME" "$APK_PATH" "$APK_PATH.sha256" apk/Vyc-Versa-latest.apk --clobber
           else
-            gh release create "$TAG_NAME" "$APK_PATH" "$APK_PATH.sha256" \
+            gh release create "$TAG_NAME" "$APK_PATH" "$APK_PATH.sha256" apk/Vyc-Versa-latest.apk \
               --title "$TITLE" \
               --notes-file release-notes.md \
               $PRERELEASE_FLAG
