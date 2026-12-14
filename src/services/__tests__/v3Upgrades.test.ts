@@ -5,7 +5,9 @@ import { isValidNotificationSound } from '../soundEffects';
 import { TOOLS_REGISTRY } from '../../registry/toolsRegistry';
 import { analyzeTextOffline } from '../../modules/ai/aiTextAnalyzer';
 import { detectLanguageOffline, translateText } from '../../modules/ai/aiTranslator';
-import { detectNaturalAiAction, executeAiAction } from '../../modules/ai/aiActionExecutor';
+import { AI_ACTION_REGISTRY, detectNaturalAiAction, executeAiAction, validateAiAction } from '../../modules/ai/aiActionExecutor';
+import { AI_PROVIDER_MODELS, AIProviderManager } from '../../modules/ai/aiProviders';
+import { APP_BUILD_CODE, APP_VERSION } from '../appInfo';
 
 async function runV3UpgradeTests() {
   // 1. Themes: Ocean Mist, Dusty Rose, Amber Spatial
@@ -83,6 +85,24 @@ async function runV3UpgradeTests() {
 
   const timerAct = detectNaturalAiAction('start a 10 min timer');
   assert.ok(timerAct && timerAct.kind === 'start_timer' && timerAct.payload.timerMinutes === 10 && timerAct.requiresConfirmation);
+
+  // 7. Vyc Versa 3.0.1 AI Registry, File Integration & Provider Manager
+  assert.equal(APP_VERSION, '3.0.1');
+  assert.equal(APP_BUILD_CODE, 24);
+  assert.ok(AI_ACTION_REGISTRY.length >= 6);
+  assert.ok(AI_PROVIDER_MODELS.openai.length >= 2 && AI_PROVIDER_MODELS.gemini.length >= 2);
+  const keyEmptyCheck = await AIProviderManager.validateApiKey('openai', '   ');
+  assert.equal(keyEmptyCheck.ok, false);
+
+  const findPdf = detectNaturalAiAction('find my latest pdf');
+  assert.ok(findPdf && findPdf.kind === 'open_files_filter' && findPdf.payload.fileCategory === 'pdf');
+  const dupAct = detectNaturalAiAction('find duplicate files');
+  assert.ok(dupAct && dupAct.payload.toolId === 'duplicate-file-finder');
+  const telAct = detectNaturalAiAction('translate this document into Telugu');
+  assert.ok(telAct && telAct.kind === 'switch_ai_tab' && telAct.payload.targetLang === 'te');
+  const orgAct = detectNaturalAiAction('organize my selected documents');
+  assert.ok(orgAct && orgAct.requiresConfirmation === true);
+  assert.equal(validateAiAction({ id: 'x', kind: 'open_tool', label: 'bad', description: '', requiresConfirmation: false, payload: {} }).valid, false);
 
   console.log('v3Upgrades.test.ts: ALL PASSED');
 }

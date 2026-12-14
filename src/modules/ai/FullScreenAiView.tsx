@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeft,
@@ -6,11 +6,17 @@ import {
   Check,
   Copy,
   FileText,
+  History,
+  KeyRound,
   Languages,
   Mic,
+  MicOff,
   Paperclip,
   Plus,
+  Radio,
   Send,
+  Settings,
+  ShieldCheck,
   Sparkles,
   Square,
   Trash2,
@@ -29,6 +35,13 @@ import { copyToClipboard, downloadText } from '../../services/storage';
 import { AiOrb, AiOrbState } from './AiOrb';
 import { detectNaturalAiAction, executeAiAction, ParsedAiAction } from './aiActionExecutor';
 import { analyzePdfDocument, PdfAnalysisReport } from './aiPdfAnalyzer';
+import {
+  AI_PROVIDER_MODELS,
+  AiProviderId,
+  AIProviderManager,
+  AiProviderSettings,
+  streamProviderResponse,
+} from './aiProviders';
 import { aiService } from './aiService';
 import { analyzeTextOffline, TextAnalysisResult } from './aiTextAnalyzer';
 import {
@@ -37,7 +50,8 @@ import {
   translateText,
   TranslationHistoryItem,
 } from './aiTranslator';
-import { AiActionProposal, AiConversationRecord, AiMessageRecord, AiProviderMode } from './aiTypes';
+import { AiActionProposal, AiConversationRecord, AiMessageRecord } from './aiTypes';
+import { SpeechRecognitionService, TextToSpeechService } from './realtimeVoiceService';
 
 interface FullScreenAiViewProps {
   open: boolean;
@@ -51,18 +65,20 @@ interface FullScreenAiViewProps {
   onLogHistory: (summary: string) => void;
 }
 
+type AiScreenTab = 'chat' | 'live' | 'text' | 'translate' | 'pdf' | 'history' | 'settings';
+
 interface AttachedItem {
   name: string;
   kind: 'image' | 'pdf' | 'text';
   summary: string;
-  previewUrl?: string;
 }
 
 const QUICK_COMMANDS = [
   'Open calculator',
-  'Convert PDF to images',
+  'Find my PDF files',
+  'Show my downloaded images',
   'Start a 5 min timer',
-  'Open file manager',
+  'Open Vyc Files',
 ];
 
 export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
@@ -76,16 +92,29 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
   onThemeChange,
   onLogHistory,
 }) => {
-  const [aiTab, setAiTab] = useState<'chat' | 'text' | 'translate' | 'pdf'>('chat');
-  const [mode, setMode] = useState<AiProviderMode>('hybrid');
+  const [aiTab, setAiTab] = useState<AiScreenTab>('chat');
+  const [providerSettings, setProviderSettings] = useState<AiProviderSettings>({
+    provider: 'vyc-hybrid',
+    model: 'vyc-hybrid-auto',
+    responseLanguage: 'en-US',
+    speechSpeed: 1.0,
+    voiceName: '',
+  });
+  const [openAiKeyInput, setOpenAiKeyInput] = useState('');
+  const [geminiKeyInput, setGeminiKeyInput] = useState('');
+  const [hasOpenAiKey, setHasOpenAiKey] = useState(false);
+  const [hasGeminiKey, setHasGeminiKey] = useState(false);
+  const [keyStatusMsg, setKeyStatusMsg] = useState('');
+  const [validatingKey, setValidatingKey] = useState(false);
+
   const [conversations, setConversations] = useState<AiConversationRecord[]>([]);
   const [activeConvId, setActiveConvId] = useState('');
   const [messages, setMessages] = useState<AiMessageRecord[]>([]);
   const [prompt, setPrompt] = useState('');
-  const [isSending, setIsSending] = useState(false);
-  const [isListening, setIsListening] = useState(false);
-  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [orbPhase, setOrbPhase] = useState<AiOrbState>('idle');
   const [autoSpeak, setAutoSpeak] = useState(false);
+  const [liveLoopActive, setLiveLoopActive] = useState(false);
+  const [liveTranscripts, setLiveTranscripts] = useState<Array<{ role: 'user' | 'assistant'; text: string }>>([]);
   const [confirmClearChat, setConfirmClearChat] = useState(false);
   const [attachment, setAttachment] = useState<AttachedItem | null>(null);
   const [pendingActionMap, setPendingActionMap] = useState<Record<string, ParsedAiAction>>({});
@@ -113,9 +142,18 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
 
   const abortRef = useRef<AbortController | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
+  const liveLoopRef = useRef(false);
+  liveLoopRef.current = liveLoopActive;
 
   useSubBackHandler('fullscreen-vyc-ai', open, () => {
     if (!open) return false;
+    if (aiTab !== 'chat') {
+      setAiTab('chat');
+      return true;
+    }
+    TextToSpeechService.stop();
+    SpeechRecognitionService.stopListening();
+    setLiveLoopActive(false);
     onClose();
     return true;
   });
@@ -124,13 +162,17 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
     if (!open) return;
     let mounted = true;
     void (async () => {
-      const [m, convs, hist] = await Promise.all([
-        aiService.getProviderMode(),
+      const [cfg, oKey, gKey, convs, hist] = await Promise.all([
+        AIProviderManager.getSettings(),
+        AIProviderManager.getApiKey('openai'),
+        AIProviderManager.getApiKey('gemini'),
         aiService.listConversations(),
         listTranslationHistory(),
       ]);
       if (!mounted) return;
-      setMode(m);
+      setProviderSettings(cfg);
+      setHasOpenAiKey(Boolean(oKey));
+      setHasGeminiKey(Boolean(gKey));
       setConversations(convs);
       setTrHistory(hist);
       if (convs.length > 0) {
@@ -151,91 +193,236 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
   }, [open]);
 
   useEffect(() => {
-    if (open) endRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, open]);
-
-  const orbState: AiOrbState = isListening
-    ? 'listening'
-    : isSending || trBusy
-      ? 'processing'
-      : isSpeaking
-        ? 'responding'
-        : 'idle';
-
-  const speakText = (text: string) => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-      notify({ type: 'info', title: 'Voice Output Unavailable', message: 'Text-to-speech is not supported on this browser.', source: 'Vyc AI' });
-      return;
+    if (open && aiTab === 'chat') {
+      endRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
-    try {
-      window.speechSynthesis.cancel();
-      const utt = new SpeechSynthesisUtterance(text);
-      utt.onstart = () => setIsSpeaking(true);
-      utt.onend = () => setIsSpeaking(false);
-      utt.onerror = () => setIsSpeaking(false);
-      window.speechSynthesis.speak(utt);
-    } catch {
-      setIsSpeaking(false);
+  }, [messages, open, aiTab]);
+
+  const interruptAi = useCallback(() => {
+    TextToSpeechService.stop();
+    abortRef.current?.abort();
+    abortRef.current = null;
+    SpeechRecognitionService.stopListening();
+    setOrbPhase('interrupted');
+    setTimeout(() => {
+      setOrbPhase((cur) => (cur === 'interrupted' ? 'idle' : cur));
+    }, 650);
+  }, []);
+
+  const speakResponse = useCallback(
+    (text: string, continueLive = false) => {
+      const started = TextToSpeechService.speak(text, {
+        lang: providerSettings.responseLanguage,
+        rate: providerSettings.speechSpeed,
+        onStart: () => setOrbPhase('speaking'),
+        onEnd: () => {
+          setOrbPhase('idle');
+          if (continueLive && liveLoopRef.current) {
+            setTimeout(() => {
+              if (liveLoopRef.current) startLiveMicTurn();
+            }, 250);
+          }
+        },
+        onError: () => setOrbPhase('idle'),
+      });
+      if (!started) {
+        setOrbPhase('idle');
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [providerSettings.responseLanguage, providerSettings.speechSpeed]
+  );
+
+  const handleRunParsedAction = async (msgId: string, act: ParsedAiAction) => {
+    const result = await executeAiAction(act);
+    setActionStatusMap((prev) => ({ ...prev, [msgId]: result.message }));
+    if (result.ok) {
+      if (result.themeUpdate) onThemeChange(result.themeUpdate);
+      if (result.targetLang) setTrTargetLang(result.targetLang);
+      if (result.aiTab) setAiTab(result.aiTab);
+      if (result.openToolId) {
+        TextToSpeechService.stop();
+        SpeechRecognitionService.stopListening();
+        setLiveLoopActive(false);
+        onClose();
+        onOpenTool(result.openToolId);
+      }
+      onLogHistory(`AI Action: ${act.label}`);
+    } else {
+      notify({ type: 'error', title: 'Action Failed', message: result.message, source: 'Vyc AI' });
     }
   };
 
-  const handleVoiceInput = () => {
-    const SpeechRec =
-      (window as unknown as { SpeechRecognition?: new () => unknown; webkitSpeechRecognition?: new () => unknown })
-        .SpeechRecognition ||
-      (window as unknown as { webkitSpeechRecognition?: new () => unknown }).webkitSpeechRecognition;
+  const handleSend = async (customText?: string, fromVoiceLive = false) => {
+    const rawText = (customText ?? prompt).trim();
+    if ((!rawText && !attachment) || orbPhase === 'processing') return;
+    if (!customText) setPrompt('');
 
-    if (!SpeechRec) {
-      notify({
-        type: 'info',
-        title: 'Voice Input Unavailable',
-        message: 'Speech recognition is not supported on this device/browser. Type your request below.',
-        source: 'Vyc AI',
+    const combinedText = attachment
+      ? `${rawText || `Analyze attached ${attachment.kind}: ${attachment.name}`}\n\n${attachment.summary}`
+      : rawText;
+    const displayPrompt = attachment ? `${rawText || 'Analyze attachment'} (${attachment.name})` : rawText;
+    setAttachment(null);
+
+    if (fromVoiceLive) {
+      setLiveTranscripts((prev) => [...prev, { role: 'user', text: displayPrompt }]);
+    }
+
+    let convId = activeConvId;
+    if (!convId) {
+      const conv = await aiService.createConversation(displayPrompt.slice(0, 36) || 'Vyc AI Chat');
+      setConversations((c) => [conv, ...c]);
+      convId = conv.id;
+      setActiveConvId(convId);
+    }
+
+    // 1. Check centralized AI Action Registry first
+    const detected = detectNaturalAiAction(rawText);
+    if (detected) {
+      const userMsg = await aiService.appendMessage({
+        conversationId: convId,
+        role: 'user',
+        content: displayPrompt,
+        offlineUsed: true,
       });
+      if (!detected.requiresConfirmation) {
+        const res = await executeAiAction(detected);
+        const botMsg = await aiService.appendMessage({
+          conversationId: convId,
+          role: 'assistant',
+          content: res.ok ? res.message : `Could not complete action: ${res.message}`,
+          offlineUsed: true,
+        });
+        setMessages((prev) => [...prev, userMsg, botMsg]);
+        if (fromVoiceLive) {
+          setLiveTranscripts((prev) => [...prev, { role: 'assistant', text: botMsg.content }]);
+          speakResponse(botMsg.content, false);
+        }
+        if (res.ok && res.targetLang) setTrTargetLang(res.targetLang);
+        if (res.ok && res.aiTab) setAiTab(res.aiTab);
+        if (res.ok && res.openToolId) {
+          setLiveLoopActive(false);
+          onClose();
+          onOpenTool(res.openToolId);
+        }
+        return;
+      }
+
+      const confirmMsg = await aiService.appendMessage({
+        conversationId: convId,
+        role: 'assistant',
+        content: `Confirm action: ${detected.label} — ${detected.description}`,
+        offlineUsed: true,
+      });
+      setPendingActionMap((prev) => ({ ...prev, [confirmMsg.id]: detected }));
+      setMessages((prev) => [...prev, userMsg, confirmMsg]);
+      if (fromVoiceLive) {
+        setLiveTranscripts((prev) => [...prev, { role: 'assistant', text: confirmMsg.content }]);
+        speakResponse(confirmMsg.content, false);
+      }
       return;
     }
 
+    // 2. Provider Streaming Completion
+    const userMsg = await aiService.appendMessage({
+      conversationId: convId,
+      role: 'user',
+      content: displayPrompt,
+      offlineUsed: providerSettings.provider === 'vyc-hybrid' && !isOnline,
+    });
+    const streamMsgId = `stream-${Date.now()}`;
+    const placeholderAssistant: AiMessageRecord = {
+      id: streamMsgId,
+      conversationId: convId,
+      role: 'assistant',
+      content: '...',
+      action: null,
+      offlineUsed: false,
+      createdAt: Date.now(),
+    };
+    setMessages((prev) => [...prev, userMsg, placeholderAssistant]);
+    setOrbPhase('processing');
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     try {
-      const rec = new SpeechRec() as {
-        lang: string;
-        interimResults: boolean;
-        onresult: (ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
-        onerror: (ev?: { error?: string }) => void;
-        onend: () => void;
-        start: () => void;
-      };
-      rec.lang = 'en-US';
-      rec.interimResults = false;
-      rec.onresult = (ev) => {
-        const transcript = Array.from(ev.results)
-          .map((r) => r[0]?.transcript || '')
-          .join(' ')
-          .trim();
-        if (transcript) {
-          setPrompt((p) => `${p ? `${p} ` : ''}${transcript}`);
-        }
-      };
-      rec.onerror = (ev) => {
-        setIsListening(false);
-        const reason = ev?.error === 'not-allowed'
-          ? 'Microphone permission denied.'
-          : ev?.error === 'no-speech'
-            ? 'No speech detected. Please try again.'
-            : 'Voice input could not complete.';
-        notify({ type: 'error', title: 'Voice Input', message: reason, source: 'Vyc AI' });
-      };
-      rec.onend = () => setIsListening(false);
-      setIsListening(true);
-      rec.start();
-    } catch (err) {
-      setIsListening(false);
-      notify({
-        type: 'error',
-        title: 'Voice Input Failed',
-        message: err instanceof Error ? err.message : 'Unable to access microphone.',
-        source: 'Vyc AI',
+      const historyTurns = [...messages.slice(-10), userMsg].map((m) => ({
+        role: m.role,
+        content: m.content,
+      }));
+      const result = await streamProviderResponse({
+        turns: historyTurns,
+        settings: providerSettings,
+        isOnline,
+        signal: controller.signal,
+        onToken: (partial) => {
+          setMessages((prev) =>
+            prev.map((m) => (m.id === streamMsgId ? { ...m, content: partial } : m))
+          );
+        },
       });
+
+      const savedAssistant = await aiService.appendMessage({
+        conversationId: convId,
+        role: 'assistant',
+        content: result.text,
+        offlineUsed: result.offlineUsed,
+      });
+      setMessages((prev) => prev.map((m) => (m.id === streamMsgId ? savedAssistant : m)));
+      onLogHistory(`Vyc AI (${providerSettings.provider}): ${displayPrompt.slice(0, 32)}`);
+
+      if (fromVoiceLive) {
+        setLiveTranscripts((prev) => [...prev, { role: 'assistant', text: result.text }]);
+        speakResponse(result.text, true);
+      } else if (autoSpeak) {
+        speakResponse(result.text, false);
+      } else {
+        setOrbPhase('idle');
+      }
+    } catch (err) {
+      const aborted = err instanceof Error && err.name === 'AbortError';
+      const errText = aborted
+        ? 'Interrupted.'
+        : err instanceof Error
+          ? err.message
+          : 'AI request failed.';
+      setOrbPhase(aborted ? 'interrupted' : 'error');
+      setMessages((prev) =>
+        prev.map((m) => (m.id === streamMsgId ? { ...m, content: errText } : m))
+      );
+      if (fromVoiceLive) {
+        setLiveTranscripts((prev) => [...prev, { role: 'assistant', text: errText }]);
+      }
+    } finally {
+      abortRef.current = null;
     }
+  };
+
+  const startLiveMicTurn = () => {
+    if (orbPhase === 'speaking') {
+      interruptAi();
+    }
+    SpeechRecognitionService.startListening({
+      lang: providerSettings.responseLanguage,
+      onStart: () => setOrbPhase('listening'),
+      onResult: (transcript) => {
+        if (aiTab === 'live') {
+          void handleSend(transcript, true);
+        } else {
+          setPrompt((p) => `${p ? `${p} ` : ''}${transcript}`);
+          setOrbPhase('idle');
+        }
+      },
+      onError: (reason) => {
+        setOrbPhase('error');
+        setLiveLoopActive(false);
+        notify({ type: 'error', title: 'Voice Input', message: reason, source: 'Vyc AI Live' });
+      },
+      onEnd: () => {
+        setOrbPhase((cur) => (cur === 'listening' ? 'idle' : cur));
+      },
+    });
   };
 
   const handleAttachmentPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -254,7 +441,6 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
         setAttachment({
           name: file.name,
           kind: 'image',
-          previewUrl,
           summary: `[Attached Image: ${file.name}, ${dims}, ${(file.size / 1024).toFixed(1)} KB]`,
         });
       } else if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
@@ -284,137 +470,29 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
     }
   };
 
-  const handleRunParsedAction = async (msgId: string, act: ParsedAiAction) => {
-    const result = await executeAiAction(act);
-    setActionStatusMap((prev) => ({ ...prev, [msgId]: result.message }));
-    if (result.ok) {
-      if (result.themeUpdate) onThemeChange(result.themeUpdate);
-      if (result.aiTab) setAiTab(result.aiTab);
-      if (result.openToolId) {
-        onClose();
-        onOpenTool(result.openToolId);
-      }
-      onLogHistory(`AI Action: ${act.label}`);
-    } else {
-      notify({ type: 'error', title: 'Action Failed', message: result.message, source: 'Vyc AI' });
-    }
-  };
-
-  const handleSend = async (customText?: string) => {
-    const rawText = (customText ?? prompt).trim();
-    if ((!rawText && !attachment) || isSending) return;
-    if (!customText) setPrompt('');
-
-    const combinedText = attachment
-      ? `${rawText || `Analyze attached ${attachment.kind}: ${attachment.name}`}\n\n${attachment.summary}`
-      : rawText;
-    const displayPrompt = attachment ? `${rawText || 'Analyze attachment'} (${attachment.name})` : rawText;
-    setAttachment(null);
-
-    let convId = activeConvId;
-    if (!convId) {
-      const conv = await aiService.createConversation(displayPrompt.slice(0, 36) || 'Vyc AI Chat');
-      setConversations((c) => [conv, ...c]);
-      convId = conv.id;
-      setActiveConvId(convId);
-    }
-
-    // Check internal AI Action System first
-    const detected = detectNaturalAiAction(rawText);
-    if (detected) {
-      const userMsg: AiMessageRecord = {
-        id: `usr-${Date.now()}`,
-        conversationId: convId,
-        role: 'user',
-        content: displayPrompt,
-        action: null,
-        offlineUsed: true,
-        createdAt: Date.now(),
-      };
-      const botMsgId = `bot-${Date.now() + 1}`;
-      if (!detected.requiresConfirmation) {
-        const res = await executeAiAction(detected);
-        const botMsg: AiMessageRecord = {
-          id: botMsgId,
-          conversationId: convId,
-          role: 'assistant',
-          content: res.ok ? res.message : `Could not complete action: ${res.message}`,
-          action: null,
-          offlineUsed: true,
-          createdAt: Date.now(),
-        };
-        setMessages((prev) => [...prev, userMsg, botMsg]);
-        if (res.ok && res.aiTab) setAiTab(res.aiTab);
-        if (res.ok && res.openToolId) {
-          onClose();
-          onOpenTool(res.openToolId);
-        }
-        return;
-      }
-
-      const confirmMsg: AiMessageRecord = {
-        id: botMsgId,
-        conversationId: convId,
-        role: 'assistant',
-        content: `Confirm action: ${detected.label} — ${detected.description}`,
-        action: null,
-        offlineUsed: true,
-        createdAt: Date.now(),
-      };
-      setPendingActionMap((prev) => ({ ...prev, [botMsgId]: detected }));
-      setMessages((prev) => [...prev, userMsg, confirmMsg]);
+  const handleSaveAndValidateKey = async (target: 'openai' | 'gemini', rawKey: string) => {
+    setValidatingKey(true);
+    setKeyStatusMsg(`Validating ${target === 'openai' ? 'OpenAI' : 'Gemini'} API key...`);
+    const check = await AIProviderManager.validateApiKey(target, rawKey);
+    setValidatingKey(false);
+    if (!check.ok) {
+      setKeyStatusMsg(check.error || 'Validation failed.');
       return;
     }
-
-    setIsSending(true);
-    const controller = new AbortController();
-    abortRef.current = controller;
-
-    try {
-      const res = await aiService.sendPrompt({
-        conversationId: convId,
-        prompt: combinedText,
-        mode,
-        isOnline,
-        signal: controller.signal,
-      });
-      setMessages((prev) => [...prev, res.userMessage, res.assistantMessage]);
-      if (autoSpeak) speakText(res.assistantMessage.content);
-      onLogHistory(`Vyc AI: ${displayPrompt.slice(0, 36)}`);
-    } catch (err) {
-      const msg = err instanceof Error && err.name === 'AbortError'
-        ? 'Request cancelled.'
-        : err instanceof Error
-          ? err.message
-          : 'Unable to complete AI request.';
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `err-${Date.now()}`,
-          conversationId: convId,
-          role: 'assistant',
-          content: msg,
-          action: null,
-          offlineUsed: true,
-          createdAt: Date.now(),
-        },
-      ]);
-    } finally {
-      abortRef.current = null;
-      setIsSending(false);
+    await AIProviderManager.setApiKey(target, rawKey);
+    if (target === 'openai') {
+      setHasOpenAiKey(true);
+      setOpenAiKeyInput('');
+    } else {
+      setHasGeminiKey(true);
+      setGeminiKeyInput('');
     }
-  };
-
-  const handleConfirmLegacyAction = async (msgId: string, proposal: AiActionProposal) => {
-    const res = await aiService.executeProposedAction(msgId, proposal);
-    setActionStatusMap((prev) => ({ ...prev, [proposal.id]: res.statusText }));
-    setMessages((prev) =>
-      prev.map((m) => (m.id === msgId && m.action ? { ...m, action: { ...m.action, status: 'confirmed' } } : m))
-    );
-    if (res.openToolId) {
-      onClose();
-      onOpenTool(res.openToolId);
-    }
+    const updated = await AIProviderManager.saveSettings({
+      provider: target,
+      model: AI_PROVIDER_MODELS[target][0].id,
+    });
+    setProviderSettings(updated);
+    setKeyStatusMsg(`${target === 'openai' ? 'OpenAI' : 'Gemini'} key validated and saved securely.`);
   };
 
   const handleClearChat = async () => {
@@ -430,6 +508,7 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
   const handleTranslate = async () => {
     setTrBusy(true);
     setTrError('');
+    setOrbPhase('processing');
     const res = await translateText({
       text: trInput,
       sourceLang: trSourceLang,
@@ -437,6 +516,7 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
       isOnline,
     });
     setTrBusy(false);
+    setOrbPhase('idle');
     if (res.ok && res.translatedText) {
       setTrOutput(res.translatedText);
       setTrHistory(await listTranslationHistory());
@@ -466,9 +546,24 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
     }
   };
 
+  const handleConfirmLegacyAction = async (msgId: string, proposal: AiActionProposal) => {
+    const res = await aiService.executeProposedAction(msgId, proposal);
+    setActionStatusMap((prev) => ({ ...prev, [proposal.id]: res.statusText }));
+    setMessages((prev) =>
+      prev.map((m) => (m.id === msgId && m.action ? { ...m, action: { ...m.action, status: 'confirmed' } } : m))
+    );
+    if (res.openToolId) {
+      onClose();
+      onOpenTool(res.openToolId);
+    }
+  };
+
   if (!open) return null;
 
   const displayName = userProfile.username?.trim() || 'there';
+  const activeKeyMissing =
+    (providerSettings.provider === 'openai' && !hasOpenAiKey) ||
+    (providerSettings.provider === 'gemini' && !hasGeminiKey);
 
   return (
     <AnimatePresence>
@@ -488,36 +583,44 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
         aria-label="Vyc AI Assistant"
       >
         {/* Top Futuristic Toolbar */}
-        <header className="pt-[calc(env(safe-area-inset-top)+10px)] px-4 pb-3 flex items-center justify-between gap-2 border-b border-white/10 backdrop-blur-xl bg-black/25">
-          <div className="flex items-center gap-2">
+        <header className="pt-[calc(env(safe-area-inset-top)+10px)] px-3 sm:px-4 pb-3 flex items-center justify-between gap-2 border-b border-white/10 backdrop-blur-xl bg-black/25">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={onClose}
+              onClick={() => {
+                TextToSpeechService.stop();
+                SpeechRecognitionService.stopListening();
+                setLiveLoopActive(false);
+                onClose();
+              }}
               aria-label="Back to Vyc Versa"
-              className="w-10 h-10 rounded-full flex items-center justify-center bg-white/10 border border-white/15 hover:bg-white/15 transition-colors"
+              className="w-9 h-9 rounded-full flex items-center justify-center bg-white/10 border border-white/15 hover:bg-white/15"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
-            <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.06] border border-white/10 text-[11px]">
+            <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.06] border border-white/10 text-[11px]">
               {isOnline ? <Wifi className="w-3 h-3 text-cyan-400" /> : <WifiOff className="w-3 h-3 text-amber-400" />}
-              <span>{isOnline ? 'Online' : 'Offline Mode'}</span>
+              <span>{providerSettings.provider}</span>
             </div>
           </div>
 
-          <div className="flex items-center gap-1 p-1 rounded-full bg-white/[0.07] border border-white/12">
+          <div className="flex items-center gap-1 p-1 rounded-full bg-white/[0.07] border border-white/12 overflow-x-auto vyc-no-scrollbar">
             {(
               [
                 ['chat', 'Chat'],
-                ['text', 'Text AI'],
+                ['live', 'AI Live'],
+                ['text', 'Text'],
                 ['translate', 'Translate'],
-                ['pdf', 'PDF AI'],
+                ['pdf', 'PDF'],
+                ['history', 'History'],
+                ['settings', 'Settings'],
               ] as const
             ).map(([id, label]) => (
               <button
                 key={id}
                 type="button"
                 onClick={() => setAiTab(id)}
-                className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
+                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap transition-colors ${
                   aiTab === id ? 'bg-sky-500 text-white shadow-sm' : 'text-white/70 hover:text-white'
                 }`}
               >
@@ -526,16 +629,15 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
             ))}
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => {
                 setAutoSpeak((v) => !v);
-                if (autoSpeak && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+                if (autoSpeak) TextToSpeechService.stop();
               }}
               aria-label={autoSpeak ? 'Mute AI voice output' : 'Enable AI voice output'}
-              title={autoSpeak ? 'Voice Output On' : 'Voice Output Off'}
-              className={`w-9 h-9 rounded-full flex items-center justify-center border transition-colors ${
+              className={`w-9 h-9 rounded-full flex items-center justify-center border ${
                 autoSpeak ? 'bg-sky-500/25 border-sky-400/50 text-cyan-300' : 'bg-white/10 border-white/15 text-white/75'
               }`}
             >
@@ -546,8 +648,7 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
                 type="button"
                 onClick={() => setConfirmClearChat((v) => !v)}
                 aria-label="Clear chat"
-                title="Clear chat"
-                className="w-9 h-9 rounded-full flex items-center justify-center bg-white/10 border border-white/15 text-white/75 hover:text-white"
+                className="w-9 h-9 rounded-full flex items-center justify-center bg-white/10 border border-white/15 text-white/75"
               >
                 <Trash2 className="w-4 h-4" />
               </button>
@@ -567,23 +668,30 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
           </div>
         </header>
 
-        {/* Clear Chat Confirmation Banner */}
+        {/* Honest API Setup Banner if OpenAI/Gemini selected with no key */}
+        {activeKeyMissing && aiTab !== 'settings' && (
+          <div className="mx-4 mt-3 p-3 rounded-2xl bg-amber-500/15 border border-amber-400/35 flex items-center justify-between gap-2 text-xs">
+            <span>
+              <strong>{providerSettings.provider === 'openai' ? 'OpenAI' : 'Gemini'}</strong> selected with no API key configured.
+            </span>
+            <button
+              type="button"
+              onClick={() => setAiTab('settings')}
+              className="px-3 py-1 rounded-xl bg-amber-500 text-black font-semibold shrink-0"
+            >
+              Open AI Settings
+            </button>
+          </div>
+        )}
+
         {confirmClearChat && (
           <div className="mx-4 mt-3 p-3 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-between gap-2 text-xs">
-            <span>Start a fresh conversation? Current history stays saved in History.</span>
+            <span>Start a fresh conversation?</span>
             <div className="flex gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => void handleClearChat()}
-                className="px-3 py-1.5 rounded-xl bg-sky-500 text-white font-semibold"
-              >
+              <button type="button" onClick={() => void handleClearChat()} className="px-3 py-1.5 rounded-xl bg-sky-500 text-white font-semibold">
                 New Chat
               </button>
-              <button
-                type="button"
-                onClick={() => setConfirmClearChat(false)}
-                className="px-3 py-1.5 rounded-xl bg-white/10 text-white/80"
-              >
+              <button type="button" onClick={() => setConfirmClearChat(false)} className="px-3 py-1.5 rounded-xl bg-white/10 text-white/80">
                 Cancel
               </button>
             </div>
@@ -595,54 +703,49 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
           {aiTab === 'chat' && (
             <>
               {messages.length === 0 ? (
-                <div className="min-h-[55vh] flex flex-col items-center justify-center text-center space-y-5 py-6">
-                  <AiOrb state={orbState} animationsEnabled={animationsEnabled} size="lg" />
+                <div className="min-h-[52vh] flex flex-col items-center justify-center text-center space-y-5 py-4">
+                  <AiOrb state={orbPhase} animationsEnabled={animationsEnabled} size="lg" />
                   <div className="space-y-1.5">
-                    <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-                      Hello, {displayName}
-                    </h1>
-                    <p className="text-sm sm:text-base text-sky-200/75">
-                      How can I help you today?
-                    </p>
+                    <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Hello, {displayName}</h1>
+                    <p className="text-sm sm:text-base text-sky-200/75">How can I help you today?</p>
                   </div>
-                  <div className="flex flex-wrap justify-center gap-2 max-w-md pt-2">
+                  <div className="flex flex-wrap justify-center gap-2 max-w-md pt-1">
                     {QUICK_COMMANDS.map((cmd) => (
                       <button
                         key={cmd}
                         type="button"
                         onClick={() => void handleSend(cmd)}
-                        className="px-3.5 py-2 rounded-full text-xs font-medium bg-white/[0.08] border border-cyan-400/25 hover:bg-sky-500/20 hover:border-cyan-300/45 transition-colors"
+                        className="px-3.5 py-2 rounded-full text-xs font-medium bg-white/[0.08] border border-cyan-400/25 hover:bg-sky-500/20 transition-colors"
                       >
                         {cmd}
                       </button>
                     ))}
+                    <button
+                      type="button"
+                      onClick={() => setAiTab('live')}
+                      className="px-3.5 py-2 rounded-full text-xs font-semibold bg-sky-500/25 border border-cyan-300/45 text-cyan-200 inline-flex items-center gap-1.5"
+                    >
+                      <Radio className="w-3.5 h-3.5" /> Start Vyc AI Live
+                    </button>
                   </div>
                 </div>
               ) : (
                 <div className="space-y-4 pb-2">
                   <div className="flex items-center justify-between gap-3 px-2">
                     <div className="flex items-center gap-3">
-                      <AiOrb state={orbState} animationsEnabled={animationsEnabled} size="sm" />
+                      <AiOrb state={orbPhase} animationsEnabled={animationsEnabled} size="sm" />
                       <div>
                         <div className="text-xs font-semibold text-cyan-300">Vyc AI</div>
-                        <div className="text-[11px] text-white/60 capitalize">{orbState}</div>
+                        <div className="text-[11px] text-white/60 capitalize">{orbPhase}</div>
                       </div>
                     </div>
-                    <select
-                      aria-label="Conversation history"
-                      value={activeConvId}
-                      onChange={async (e) => {
-                        setActiveConvId(e.target.value);
-                        setMessages(await aiService.listMessages(e.target.value));
-                      }}
-                      className="rounded-xl px-2.5 py-1.5 text-xs bg-white/10 border border-white/15 outline-none max-w-[180px]"
+                    <button
+                      type="button"
+                      onClick={() => setAiTab('live')}
+                      className="px-3 py-1.5 rounded-full bg-sky-500/20 border border-cyan-400/35 text-xs font-semibold text-cyan-200 inline-flex items-center gap-1.5"
                     >
-                      {conversations.map((c) => (
-                        <option key={c.id} value={c.id} className="bg-slate-900 text-white">
-                          {c.title}
-                        </option>
-                      ))}
-                    </select>
+                      <Radio className="w-3.5 h-3.5" /> AI Live
+                    </button>
                   </div>
 
                   {messages.map((m) => {
@@ -660,18 +763,10 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
                           <div className="whitespace-pre-wrap leading-relaxed">{m.content}</div>
                           {m.role === 'assistant' && (
                             <div className="flex items-center gap-2 pt-1 text-[11px] text-white/60">
-                              <button
-                                type="button"
-                                onClick={() => void copyToClipboard(m.content)}
-                                className="inline-flex items-center gap-1 hover:text-white"
-                              >
+                              <button type="button" onClick={() => void copyToClipboard(m.content)} className="inline-flex items-center gap-1 hover:text-white">
                                 <Copy className="w-3 h-3" /> Copy
                               </button>
-                              <button
-                                type="button"
-                                onClick={() => speakText(m.content)}
-                                className="inline-flex items-center gap-1 hover:text-white"
-                              >
+                              <button type="button" onClick={() => speakResponse(m.content)} className="inline-flex items-center gap-1 hover:text-white">
                                 <Volume2 className="w-3 h-3" /> Listen
                               </button>
                             </div>
@@ -679,18 +774,10 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
 
                           {pendingAct && !actStatus && (
                             <div className="flex gap-2 pt-1">
-                              <button
-                                type="button"
-                                onClick={() => void handleRunParsedAction(m.id, pendingAct)}
-                                className="px-3 py-1.5 rounded-xl bg-sky-500 text-white text-xs font-semibold flex items-center gap-1"
-                              >
+                              <button type="button" onClick={() => void handleRunParsedAction(m.id, pendingAct)} className="px-3 py-1.5 rounded-xl bg-sky-500 text-white text-xs font-semibold flex items-center gap-1">
                                 <Check className="w-3.5 h-3.5" /> Confirm
                               </button>
-                              <button
-                                type="button"
-                                onClick={() => setActionStatusMap((p) => ({ ...p, [m.id]: 'Cancelled.' }))}
-                                className="px-3 py-1.5 rounded-xl bg-white/10 text-white/80 text-xs flex items-center gap-1"
-                              >
+                              <button type="button" onClick={() => setActionStatusMap((p) => ({ ...p, [m.id]: 'Cancelled.' }))} className="px-3 py-1.5 rounded-xl bg-white/10 text-white/80 text-xs flex items-center gap-1">
                                 <X className="w-3.5 h-3.5" /> Cancel
                               </button>
                             </div>
@@ -700,18 +787,10 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
 
                           {m.action && m.action.status === 'pending' && (
                             <div className="flex gap-2 pt-1">
-                              <button
-                                type="button"
-                                onClick={() => void handleConfirmLegacyAction(m.id, m.action!)}
-                                className="px-3 py-1.5 rounded-xl bg-sky-500 text-white text-xs font-semibold"
-                              >
+                              <button type="button" onClick={() => void handleConfirmLegacyAction(m.id, m.action!)} className="px-3 py-1.5 rounded-xl bg-sky-500 text-white text-xs font-semibold">
                                 Confirm
                               </button>
-                              <button
-                                type="button"
-                                onClick={() => setActionStatusMap((p) => ({ ...p, [m.action!.id]: 'Cancelled.' }))}
-                                className="px-3 py-1.5 rounded-xl bg-white/10 text-white/80 text-xs"
-                              >
+                              <button type="button" onClick={() => setActionStatusMap((p) => ({ ...p, [m.action!.id]: 'Cancelled.' }))} className="px-3 py-1.5 rounded-xl bg-white/10 text-white/80 text-xs">
                                 Cancel
                               </button>
                             </div>
@@ -724,6 +803,275 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
                 </div>
               )}
             </>
+          )}
+
+          {aiTab === 'live' && (
+            <div className="min-h-[68vh] flex flex-col items-center justify-between py-4 space-y-6">
+              <div className="text-center space-y-1">
+                <div className="text-xs uppercase tracking-[0.22em] text-cyan-300 font-semibold">Vyc AI Live</div>
+                <div className="text-sm text-white/75 capitalize">State: {orbPhase}</div>
+              </div>
+
+              <AiOrb state={orbPhase} animationsEnabled={animationsEnabled} size="lg" />
+
+              {liveTranscripts.length > 0 && (
+                <div className="w-full max-w-lg max-h-44 overflow-y-auto space-y-2 rounded-2xl p-3 bg-white/[0.06] border border-white/10 text-xs">
+                  {liveTranscripts.slice(-6).map((item, i) => (
+                    <div key={i} className={item.role === 'user' ? 'text-cyan-200' : 'text-white/90'}>
+                      <strong>{item.role === 'user' ? 'You: ' : 'Vyc AI: '}</strong>
+                      {item.text}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="flex items-center gap-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (liveLoopActive) {
+                      setLiveLoopActive(false);
+                      interruptAi();
+                    } else {
+                      setLiveLoopActive(true);
+                      startLiveMicTurn();
+                    }
+                  }}
+                  className={`px-6 py-3.5 rounded-full font-semibold text-sm flex items-center gap-2 transition-colors ${
+                    liveLoopActive ? 'bg-rose-500 text-white' : 'bg-sky-500 text-white'
+                  }`}
+                >
+                  {liveLoopActive ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                  {liveLoopActive ? 'End Live Session' : 'Start Live Voice'}
+                </button>
+
+                {(orbPhase === 'speaking' || orbPhase === 'processing') && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      interruptAi();
+                      if (liveLoopActive) startLiveMicTurn();
+                    }}
+                    className="px-4 py-3.5 rounded-full bg-amber-500 text-black font-semibold text-xs"
+                  >
+                    Interrupt
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {aiTab === 'history' && (
+            <div className="space-y-3 rounded-3xl p-4 bg-white/[0.06] border border-white/12">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-semibold flex items-center gap-2">
+                  <History className="w-4 h-4 text-cyan-400" /> AI Conversation History
+                </h2>
+                <button type="button" onClick={() => void handleClearChat()} className="px-3 py-1.5 rounded-xl bg-sky-500 text-white text-xs font-semibold">
+                  + New Conversation
+                </button>
+              </div>
+              {conversations.length === 0 ? (
+                <div className="text-xs text-white/60 py-4">No saved conversations yet.</div>
+              ) : (
+                conversations.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={async () => {
+                      setActiveConvId(c.id);
+                      setMessages(await aiService.listMessages(c.id));
+                      setAiTab('chat');
+                    }}
+                    className={`w-full text-left p-3 rounded-2xl border transition-colors ${
+                      c.id === activeConvId ? 'bg-sky-500/20 border-cyan-400/50' : 'bg-white/[0.04] border-white/10 hover:bg-white/10'
+                    }`}
+                  >
+                    <div className="text-xs font-semibold truncate">{c.title}</div>
+                    <div className="text-[11px] text-white/55">{new Date(c.updatedAt).toLocaleString()}</div>
+                  </button>
+                ))
+              )}
+            </div>
+          )}
+
+          {aiTab === 'settings' && (
+            <div className="space-y-4 rounded-3xl p-4 bg-white/[0.06] border border-white/12">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-semibold flex items-center gap-2">
+                  <Settings className="w-4 h-4 text-cyan-400" /> AI Provider &amp; Voice Settings (BYOK)
+                </h2>
+                <span className="inline-flex items-center gap-1 text-[11px] text-cyan-300">
+                  <ShieldCheck className="w-3.5 h-3.5" /> Encrypted Storage
+                </span>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                {(['vyc-hybrid', 'openai', 'gemini'] as AiProviderId[]).map((pid) => (
+                  <button
+                    key={pid}
+                    type="button"
+                    onClick={async () => {
+                      const updated = await AIProviderManager.saveSettings({
+                        provider: pid,
+                        model: AI_PROVIDER_MODELS[pid][0].id,
+                      });
+                      setProviderSettings(updated);
+                    }}
+                    className={`py-2.5 px-2 rounded-xl text-xs font-semibold border capitalize ${
+                      providerSettings.provider === pid
+                        ? 'bg-sky-500 text-white border-transparent'
+                        : 'bg-white/5 border-white/10 text-white/80'
+                    }`}
+                  >
+                    {pid === 'vyc-hybrid' ? 'Vyc Hybrid' : pid === 'openai' ? 'OpenAI' : 'Gemini'}
+                  </button>
+                ))}
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs text-white/70">Active Model</label>
+                <select
+                  aria-label="Select AI Model"
+                  value={providerSettings.model}
+                  onChange={async (e) => {
+                    setProviderSettings(await AIProviderManager.saveSettings({ model: e.target.value }));
+                  }}
+                  className="w-full rounded-xl px-3 py-2 text-xs bg-black/50 border border-white/15"
+                >
+                  {AI_PROVIDER_MODELS[providerSettings.provider].map((m) => (
+                    <option key={m.id} value={m.id} className="bg-slate-900">
+                      {m.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* OpenAI Key */}
+              <div className="p-3 rounded-2xl bg-black/35 border border-white/10 space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold flex items-center gap-1.5">
+                    <KeyRound className="w-3.5 h-3.5 text-cyan-400" /> OpenAI API Key
+                  </span>
+                  <span className={hasOpenAiKey ? 'text-emerald-400' : 'text-white/55'}>
+                    {hasOpenAiKey ? 'Configured' : 'Not set'}
+                  </span>
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    type="password"
+                    value={openAiKeyInput}
+                    onChange={(e) => setOpenAiKeyInput(e.target.value)}
+                    placeholder="sk-..."
+                    className="flex-1 rounded-xl px-3 py-2 text-xs bg-white/5 border border-white/15 outline-none"
+                  />
+                  <button
+                    type="button"
+                    disabled={validatingKey}
+                    onClick={() => void handleSaveAndValidateKey('openai', openAiKeyInput)}
+                    className="px-3 py-2 rounded-xl bg-sky-500 text-white text-xs font-semibold"
+                  >
+                    Validate
+                  </button>
+                  {hasOpenAiKey && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await AIProviderManager.removeApiKey('openai');
+                        setHasOpenAiKey(false);
+                        setKeyStatusMsg('OpenAI key removed.');
+                      }}
+                      className="px-3 py-2 rounded-xl bg-rose-500/20 text-rose-300 text-xs"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Gemini Key */}
+              <div className="p-3 rounded-2xl bg-black/35 border border-white/10 space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold flex items-center gap-1.5">
+                    <KeyRound className="w-3.5 h-3.5 text-cyan-400" /> Google Gemini API Key
+                  </span>
+                  <span className={hasGeminiKey ? 'text-emerald-400' : 'text-white/55'}>
+                    {hasGeminiKey ? 'Configured' : 'Not set'}
+                  </span>
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    type="password"
+                    value={geminiKeyInput}
+                    onChange={(e) => setGeminiKeyInput(e.target.value)}
+                    placeholder="AIza..."
+                    className="flex-1 rounded-xl px-3 py-2 text-xs bg-white/5 border border-white/15 outline-none"
+                  />
+                  <button
+                    type="button"
+                    disabled={validatingKey}
+                    onClick={() => void handleSaveAndValidateKey('gemini', geminiKeyInput)}
+                    className="px-3 py-2 rounded-xl bg-sky-500 text-white text-xs font-semibold"
+                  >
+                    Validate
+                  </button>
+                  {hasGeminiKey && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await AIProviderManager.removeApiKey('gemini');
+                        setHasGeminiKey(false);
+                        setKeyStatusMsg('Gemini key removed.');
+                      }}
+                      className="px-3 py-2 rounded-xl bg-rose-500/20 text-rose-300 text-xs"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Voice & Language Preferences */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div className="space-y-1">
+                  <label className="text-white/70">Voice / Response Language</label>
+                  <select
+                    aria-label="Response language"
+                    value={providerSettings.responseLanguage}
+                    onChange={async (e) => {
+                      setProviderSettings(await AIProviderManager.saveSettings({ responseLanguage: e.target.value }));
+                    }}
+                    className="w-full rounded-xl px-3 py-2 bg-black/50 border border-white/15"
+                  >
+                    <option value="en-US" className="bg-slate-900">English (US)</option>
+                    <option value="hi-IN" className="bg-slate-900">Hindi (India)</option>
+                    <option value="te-IN" className="bg-slate-900">Telugu (India)</option>
+                    <option value="es-ES" className="bg-slate-900">Spanish</option>
+                    <option value="fr-FR" className="bg-slate-900">French</option>
+                    <option value="de-DE" className="bg-slate-900">German</option>
+                    <option value="ja-JP" className="bg-slate-900">Japanese</option>
+                  </select>
+                </div>
+                <div className="space-y-1">
+                  <label className="text-white/70">Speech Speed ({providerSettings.speechSpeed.toFixed(1)}x)</label>
+                  <input
+                    type="range"
+                    min={0.7}
+                    max={1.5}
+                    step={0.1}
+                    value={providerSettings.speechSpeed}
+                    onChange={async (e) => {
+                      setProviderSettings(await AIProviderManager.saveSettings({ speechSpeed: Number(e.target.value) }));
+                    }}
+                    className="w-full"
+                  />
+                </div>
+              </div>
+
+              {keyStatusMsg && (
+                <div className="p-2.5 rounded-xl bg-white/10 text-xs text-cyan-200">{keyStatusMsg}</div>
+              )}
+            </div>
           )}
 
           {aiTab === 'text' && (
@@ -851,11 +1199,7 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
               {trOutput && (
                 <div className="rounded-2xl p-3 bg-black/40 border border-white/10 text-xs space-y-2">
                   <div className="whitespace-pre-wrap">{trOutput}</div>
-                  <button
-                    type="button"
-                    onClick={() => void copyToClipboard(trOutput)}
-                    className="inline-flex items-center gap-1 text-cyan-300"
-                  >
+                  <button type="button" onClick={() => void copyToClipboard(trOutput)} className="inline-flex items-center gap-1 text-cyan-300">
                     <Copy className="w-3 h-3" /> Copy Translation
                   </button>
                 </div>
@@ -904,11 +1248,7 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
                     </button>
                   </div>
                   {pdfAnswer && <div className="text-cyan-200">{pdfAnswer}</div>}
-                  <button
-                    type="button"
-                    onClick={() => downloadText(pdfReport.summary, `${pdfReport.fileName}-summary.txt`)}
-                    className="inline-flex items-center gap-1 text-cyan-300"
-                  >
+                  <button type="button" onClick={() => downloadText(pdfReport.summary, `${pdfReport.fileName}-summary.txt`)} className="inline-flex items-center gap-1 text-cyan-300">
                     <Plus className="w-3 h-3" /> Export Summary
                   </button>
                 </div>
@@ -929,17 +1269,9 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
               </div>
             )}
             <div className="flex items-center gap-2 p-2 rounded-full bg-white/[0.09] border border-white/20 backdrop-blur-2xl shadow-[0_8px_32px_rgba(0,0,0,0.45)]">
-              <label
-                className="w-10 h-10 rounded-full flex items-center justify-center bg-white/10 hover:bg-white/15 cursor-pointer shrink-0"
-                title="Attach image, PDF, or text file"
-              >
+              <label className="w-10 h-10 rounded-full flex items-center justify-center bg-white/10 hover:bg-white/15 cursor-pointer shrink-0" title="Attach image, PDF, or text file">
                 <Paperclip className="w-4 h-4" />
-                <input
-                  type="file"
-                  accept="image/*,application/pdf,.pdf,.txt,.md,.json,.csv"
-                  className="hidden"
-                  onChange={handleAttachmentPick}
-                />
+                <input type="file" accept="image/*,application/pdf,.pdf,.txt,.md,.json,.csv" className="hidden" onChange={handleAttachmentPick} />
               </label>
 
               <input
@@ -958,22 +1290,17 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
 
               <button
                 type="button"
-                onClick={handleVoiceInput}
-                aria-label={isListening ? 'Listening' : 'Voice input'}
+                onClick={startLiveMicTurn}
+                aria-label="Voice input"
                 className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-colors ${
-                  isListening ? 'bg-cyan-400 text-slate-950 animate-pulse' : 'bg-white/10 hover:bg-white/15'
+                  orbPhase === 'listening' ? 'bg-cyan-400 text-slate-950 animate-pulse' : 'bg-white/10 hover:bg-white/15'
                 }`}
               >
                 <Mic className="w-4 h-4" />
               </button>
 
-              {isSending ? (
-                <button
-                  type="button"
-                  onClick={() => abortRef.current?.abort()}
-                  aria-label="Stop"
-                  className="w-10 h-10 rounded-full flex items-center justify-center bg-rose-500 text-white shrink-0"
-                >
+              {orbPhase === 'processing' ? (
+                <button type="button" onClick={interruptAi} aria-label="Stop" className="w-10 h-10 rounded-full flex items-center justify-center bg-rose-500 text-white shrink-0">
                   <Square className="w-4 h-4" />
                 </button>
               ) : (

@@ -6,6 +6,7 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
+import android.os.StatFs;
 import android.provider.DocumentsContract;
 import android.provider.MediaStore;
 import android.util.Base64;
@@ -365,6 +366,202 @@ public class VycFileManagerPlugin extends Plugin {
             }
         }
         call.resolve(new JSObject().put("entries", entries).put("publicDir", Environment.DIRECTORY_DOWNLOADS));
+    }
+
+    @PluginMethod
+    public void getStorageStats(PluginCall call) {
+        try {
+            File dataDir = Environment.getDataDirectory();
+            StatFs stat = new StatFs(dataDir.getPath());
+            long totalBytes = stat.getTotalBytes();
+            long freeBytes = stat.getAvailableBytes();
+            long usedBytes = Math.max(0L, totalBytes - freeBytes);
+            JSObject ret = new JSObject();
+            ret.put("totalBytes", totalBytes);
+            ret.put("freeBytes", freeBytes);
+            ret.put("usedBytes", usedBytes);
+            ret.put("appRootPath", getAppRootDir().getAbsolutePath());
+            call.resolve(ret);
+        } catch (Exception ex) {
+            call.reject("Unable to read device storage metrics: " + ex.getMessage(), ex);
+        }
+    }
+
+    @PluginMethod
+    public void listMediaCategory(PluginCall call) {
+        String category = call.getString("category", "recent");
+        JSArray entries = new JSArray();
+        Uri collection;
+        String selection = null;
+        String[] selectionArgs = null;
+
+        if ("images".equals(category)) {
+            collection = MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+        } else if ("videos".equals(category)) {
+            collection = MediaStore.Video.Media.EXTERNAL_CONTENT_URI;
+        } else if ("audio".equals(category)) {
+            collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI;
+        } else if ("downloads".equals(category) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            collection = MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+        } else {
+            collection = MediaStore.Files.getContentUri("external");
+            if ("documents".equals(category)) {
+                selection = MediaStore.Files.FileColumns.MIME_TYPE + " IN (?,?,?,?,?)";
+                selectionArgs = new String[] {
+                    "application/pdf",
+                    "text/plain",
+                    "application/json",
+                    "text/csv",
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                };
+            } else if ("archives".equals(category)) {
+                selection = MediaStore.Files.FileColumns.MIME_TYPE + " IN (?,?)";
+                selectionArgs = new String[] { "application/zip", "application/x-zip-compressed" };
+            }
+        }
+
+        String[] cols = new String[] {
+            MediaStore.MediaColumns._ID,
+            MediaStore.MediaColumns.DISPLAY_NAME,
+            MediaStore.MediaColumns.MIME_TYPE,
+            MediaStore.MediaColumns.SIZE,
+            MediaStore.MediaColumns.DATE_MODIFIED,
+        };
+        try (Cursor c = getContext().getContentResolver().query(
+            collection,
+            cols,
+            selection,
+            selectionArgs,
+            MediaStore.MediaColumns.DATE_MODIFIED + " DESC"
+        )) {
+            if (c != null) {
+                int count = 0;
+                while (c.moveToNext() && count < 80) {
+                    count++;
+                    long id = c.getLong(0);
+                    String name = c.getString(1);
+                    if (name == null) continue;
+                    JSObject obj = new JSObject();
+                    obj.put("uri", Uri.withAppendedPath(collection, String.valueOf(id)).toString());
+                    obj.put("name", name);
+                    obj.put("mimeType", c.getString(2));
+                    obj.put("size", c.getLong(3));
+                    obj.put("modifiedAt", c.getLong(4) * 1000L);
+                    obj.put("isDirectory", false);
+                    entries.put(obj);
+                }
+            }
+        } catch (Throwable ignored) {
+            // Respect scoped storage boundaries cleanly
+        }
+        call.resolve(new JSObject().put("entries", entries).put("category", category));
+    }
+
+    @PluginMethod
+    public void copyAppEntry(PluginCall call) {
+        String sourcePath = call.getString("sourcePath", "");
+        String targetFolder = call.getString("targetFolder", "");
+        if (sourcePath.isEmpty()) {
+            call.reject("Source path required.");
+            return;
+        }
+        try {
+            File src = resolveSafeAppTarget(sourcePath);
+            if (!src.exists() || src.isDirectory()) {
+                call.reject("Source file not found.");
+                return;
+            }
+            String rel = targetFolder.isEmpty() ? ("copy-" + src.getName()) : (targetFolder + "/" + src.getName());
+            File dst = resolveSafeAppTarget(rel);
+            try (FileInputStream in = new FileInputStream(src); FileOutputStream out = new FileOutputStream(dst)) {
+                byte[] buf = new byte[32768];
+                int r;
+                while ((r = in.read(buf)) != -1) out.write(buf, 0, r);
+            }
+            call.resolve(new JSObject().put("ok", true).put("path", rel));
+        } catch (Exception ex) {
+            call.reject("Copy failed: " + ex.getMessage(), ex);
+        }
+    }
+
+    @PluginMethod
+    public void moveAppEntry(PluginCall call) {
+        String sourcePath = call.getString("sourcePath", "");
+        String targetFolder = call.getString("targetFolder", "");
+        if (sourcePath.isEmpty()) {
+            call.reject("Source path required.");
+            return;
+        }
+        try {
+            File src = resolveSafeAppTarget(sourcePath);
+            if (!src.exists()) {
+                call.reject("Source not found.");
+                return;
+            }
+            String rel = targetFolder.isEmpty() ? src.getName() : (targetFolder + "/" + src.getName());
+            File dst = resolveSafeAppTarget(rel);
+            boolean ok = src.renameTo(dst);
+            call.resolve(new JSObject().put("ok", ok).put("path", rel));
+        } catch (Exception ex) {
+            call.reject("Move failed: " + ex.getMessage(), ex);
+        }
+    }
+
+    @PluginMethod
+    public void shareAppFile(PluginCall call) {
+        String relPath = call.getString("path", "");
+        String mimeType = call.getString("mimeType", "*/*");
+        try {
+            File target = resolveSafeAppTarget(relPath);
+            if (!target.exists() || target.isDirectory()) {
+                call.reject("File not found.");
+                return;
+            }
+            Uri contentUri = FileProvider.getUriForFile(
+                getContext(),
+                getContext().getPackageName() + ".fileprovider",
+                target
+            );
+            Intent share = new Intent(Intent.ACTION_SEND);
+            share.setType(mimeType);
+            share.putExtra(Intent.EXTRA_STREAM, contentUri);
+            share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            Intent chooser = Intent.createChooser(share, "Share " + target.getName());
+            chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(chooser);
+            call.resolve(new JSObject().put("ok", true));
+        } catch (Exception ex) {
+            call.reject("Share failed: " + ex.getMessage(), ex);
+        }
+    }
+
+    @PluginMethod
+    public void readAppFileBase64(PluginCall call) {
+        String relPath = call.getString("path", "");
+        try {
+            File target = resolveSafeAppTarget(relPath);
+            if (!target.exists() || target.isDirectory()) {
+                call.reject("File not found.");
+                return;
+            }
+            if (target.length() > 12 * 1024 * 1024) {
+                call.reject("File exceeds 12 MB preview limit.");
+                return;
+            }
+            byte[] data = new byte[(int) target.length()];
+            try (FileInputStream in = new FileInputStream(target)) {
+                int offset = 0;
+                while (offset < data.length) {
+                    int n = in.read(data, offset, data.length - offset);
+                    if (n < 0) break;
+                    offset += n;
+                }
+            }
+            String b64 = Base64.encodeToString(data, Base64.NO_WRAP);
+            call.resolve(new JSObject().put("base64", b64).put("size", target.length()));
+        } catch (Exception ex) {
+            call.reject("Unable to read file: " + ex.getMessage(), ex);
+        }
     }
 
     private static boolean deleteRecursive(File target) {
