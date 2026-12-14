@@ -125,16 +125,16 @@ const DOCK_TABS: Array<{
 
 const MORPH_SPRING = {
   type: 'spring' as const,
-  stiffness: 980,
-  damping: 36,
-  mass: 0.28,
+  stiffness: 1600,
+  damping: 44,
+  mass: 0.18,
 };
 
 const BOUNCE_SPRING = {
   type: 'spring' as const,
-  stiffness: 920,
-  damping: 26,
-  mass: 0.28,
+  stiffness: 1400,
+  damping: 32,
+  mass: 0.18,
 };
 
 const SEARCH_SPRING = {
@@ -250,11 +250,6 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
   const triggerFlashAndToggle = () => {
     if (isSearchExpanded) {
       setIsSearchExpanded(false);
-    }
-    if (animationsEnabled) {
-      setIsFlashing(true);
-      if (flashTimerRef.current !== null) window.clearTimeout(flashTimerRef.current);
-      flashTimerRef.current = window.setTimeout(() => setIsFlashing(false), 210);
     }
     onToggleDrawer(!isDrawerOpen);
   };
@@ -681,29 +676,9 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
 
               {/* Bottom Row Beside Dock: Existing PLUS (+) Button (58px) */}
               <div className="relative shrink-0">
-                {animationsEnabled && (
-                  <motion.span
-                    aria-hidden="true"
-                    animate={
-                      isDrawerOpen
-                        ? { opacity: 0.6, scale: 1.06 }
-                        : { opacity: [0.24, 0.56, 0.24], scale: [0.94, 1.1, 0.94] }
-                    }
-                    transition={
-                      isDrawerOpen
-                        ? { duration: 0.2 }
-                        : { duration: 3.2, repeat: Infinity, ease: 'easeInOut' }
-                    }
-                    className="vyc-plus-halo pointer-events-none absolute -inset-2 rounded-full blur-md"
-                  />
-                )}
-
                 <motion.button
                   type="button"
-                  data-flashing={animationsEnabled && isFlashing}
-                  whileHover={animationsEnabled ? { scale: 1.08 } : undefined}
-                  whileTap={animationsEnabled ? { scale: 0.84 } : undefined}
-                  animate={animationsEnabled ? { scale: isFlashing ? 1.08 : 1 } : { scale: 1 }}
+                  whileTap={animationsEnabled ? { scale: 0.86 } : undefined}
                   transition={bounceTransition}
                   onClick={triggerFlashAndToggle}
                   aria-label={isDrawerOpen ? 'Close quick launch menu' : 'Open quick launch menu'}
@@ -712,13 +687,13 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
                     borderColor: 'var(--vyc-glass-border)',
                     boxShadow: 'var(--vyc-toggle-shadow)',
                   }}
-                  className="vyc-spatial-toggle relative shrink-0 w-[58px] h-[58px] rounded-full flex items-center justify-center text-black dark:text-white border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
+                  className="vyc-spatial-toggle touch-manipulation relative shrink-0 w-[58px] h-[58px] rounded-full flex items-center justify-center text-black dark:text-white border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
                 >
                   <motion.span
                     animate={
                       animationsEnabled
-                        ? { rotate: isDrawerOpen ? 90 : 0, scale: isFlashing ? 1.12 : 1 }
-                        : { rotate: 0, scale: 1 }
+                        ? { rotate: isDrawerOpen ? 90 : 0 }
+                        : { rotate: 0 }
                     }
                     transition={bounceTransition}
                     className="relative z-10 flex items-center justify-center"

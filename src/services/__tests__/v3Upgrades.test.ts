@@ -6,7 +6,8 @@ import { TOOLS_REGISTRY } from '../../registry/toolsRegistry';
 import { analyzeTextOffline } from '../../modules/ai/aiTextAnalyzer';
 import { detectLanguageOffline, translateText } from '../../modules/ai/aiTranslator';
 import { AI_ACTION_REGISTRY, detectNaturalAiAction, executeAiAction, resolveRegisteredTool, validateAiAction } from '../../modules/ai/aiActionExecutor';
-import { AI_PROVIDER_MODELS, AIProviderManager } from '../../modules/ai/aiProviders';
+import { AI_PROVIDER_MODELS, AIProviderManager, detectProviderFromApiKey } from '../../modules/ai/aiProviders';
+import { SentenceSpeechStreamer } from '../../modules/ai/realtimeVoiceService';
 import { APP_BUILD_CODE, APP_VERSION } from '../appInfo';
 
 async function runV3UpgradeTests() {
@@ -130,6 +131,19 @@ async function runV3UpgradeTests() {
   assert.ok(noteAct && noteAct.kind === 'create_note' && noteAct.requiresConfirmation);
   const txtAct = detectNaturalAiAction('create a text file notes');
   assert.ok(txtAct && txtAct.kind === 'create_text_file' && txtAct.payload.fileName === 'notes.txt' && txtAct.requiresConfirmation);
+
+  // 9. Universal BYOK Provider Detection & Realtime Voice Streaming
+  assert.equal(detectProviderFromApiKey('AIzaSyTestKey123456'), 'gemini');
+  assert.equal(detectProviderFromApiKey('gsk_testGroqKey123456'), 'groq');
+  assert.equal(detectProviderFromApiKey('sk-or-v1-testOpenRouter'), 'openrouter');
+  assert.equal(detectProviderFromApiKey('sk-ant-api03-testAnthropic'), 'anthropic');
+  assert.equal(detectProviderFromApiKey('sk-proj-testOpenAiKey'), 'openai');
+  assert.equal(detectProviderFromApiKey('custom-endpoint-key-123'), 'custom-openai');
+  assert.ok(AI_PROVIDER_MODELS.groq.length > 0);
+  const speechStreamer = new SentenceSpeechStreamer({ lang: 'en-US', rate: 1.0 });
+  assert.equal(typeof speechStreamer.pushPartialText, 'function');
+  assert.equal(typeof speechStreamer.finish, 'function');
+  assert.equal(typeof speechStreamer.cancel, 'function');
 
   console.log('v3Upgrades.test.ts: ALL PASSED');
 }

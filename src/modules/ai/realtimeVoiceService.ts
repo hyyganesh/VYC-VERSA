@@ -188,3 +188,213 @@ export const TextToSpeechService = {
     }
   },
 };
+
+/**
+ * Low-latency sentence-by-sentence TTS streamer for ANY AI provider (Gemini, Groq,
+ * OpenRouter, Anthropic, Custom OpenAI, Vyc Hybrid) during real-time talking sessions.
+ */
+export class SentenceSpeechStreamer {
+  private spokenLen = 0;
+  private queue: string[] = [];
+  private speaking = false;
+  private cancelled = false;
+  private finishedStream = false;
+  private opts: {
+    lang?: string;
+    rate?: number;
+    onSpeakingStart?: () => void;
+    onAllDone?: () => void;
+  };
+
+  constructor(opts: {
+    lang?: string;
+    rate?: number;
+    onSpeakingStart?: () => void;
+    onAllDone?: () => void;
+  }) {
+    this.opts = opts;
+  }
+
+  pushPartialText(fullText: string): void {
+    if (this.cancelled) return;
+    const unseen = fullText.slice(this.spokenLen);
+    const match = unseen.match(/^([\s\S]*?[.!?\n])(?:\s+|$)/);
+    if (match && match[1].trim().length >= 2) {
+      const sentence = match[1].trim();
+      this.spokenLen += match[0].length;
+      this.queue.push(sentence);
+      this.drain();
+    }
+  }
+
+  finish(fullText: string): void {
+    if (this.cancelled) return;
+    this.finishedStream = true;
+    const rem = fullText.slice(this.spokenLen).trim();
+    if (rem) {
+      this.spokenLen = fullText.length;
+      this.queue.push(rem);
+    }
+    if (!this.speaking && this.queue.length === 0) {
+      this.opts.onAllDone?.();
+    } else {
+      this.drain();
+    }
+  }
+
+  cancel(): void {
+    this.cancelled = true;
+    this.queue = [];
+    this.speaking = false;
+    TextToSpeechService.stop();
+  }
+
+  private drain(): void {
+    if (this.cancelled || this.speaking || this.queue.length === 0) return;
+    if (!TextToSpeechService.isSupported()) {
+      this.queue = [];
+      if (this.finishedStream) this.opts.onAllDone?.();
+      return;
+    }
+    const nextSentence = this.queue.shift()!;
+    this.speaking = true;
+    this.opts.onSpeakingStart?.();
+    const utt = new SpeechSynthesisUtterance(nextSentence);
+    if (this.opts.lang) utt.lang = this.opts.lang;
+    if (this.opts.rate) utt.rate = Math.max(0.6, Math.min(2.0, this.opts.rate));
+    utt.onend = () => {
+      this.speaking = false;
+      if (this.queue.length > 0 && !this.cancelled) {
+        this.drain();
+      } else if (this.finishedStream && !this.cancelled) {
+        this.opts.onAllDone?.();
+      }
+    };
+    utt.onerror = () => {
+      this.speaking = false;
+      if (this.queue.length > 0 && !this.cancelled) {
+        this.drain();
+      } else if (this.finishedStream && !this.cancelled) {
+        this.opts.onAllDone?.();
+      }
+    };
+    window.speechSynthesis.speak(utt);
+  }
+}
+
+/**
+ * Full-duplex WebRTC Realtime Voice Session for OpenAI Realtime API.
+ */
+export class OpenAIRealtimeWebRTCSession {
+  private pc: RTCPeerConnection | null = null;
+  private dc: RTCDataChannel | null = null;
+  private stream: MediaStream | null = null;
+  private audioEl: HTMLAudioElement | null = null;
+
+  async connect(opts: {
+    apiKey: string;
+    instructions?: string;
+    onTranscript?: (role: 'user' | 'assistant', text: string) => void;
+    onState?: (state: 'listening' | 'speaking' | 'error') => void;
+    onError?: (msg: string) => void;
+  }): Promise<void> {
+    SpeechRecognitionService.requestNativeAudioPermission();
+    if (typeof RTCPeerConnection === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      throw new Error('WebRTC audio is not supported on this browser/WebView.');
+    }
+
+    const pc = new RTCPeerConnection();
+    this.pc = pc;
+
+    const audioEl = document.createElement('audio');
+    audioEl.autoplay = true;
+    this.audioEl = audioEl;
+    pc.ontrack = (e) => {
+      audioEl.srcObject = e.streams[0];
+    };
+
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    this.stream = stream;
+    stream.getTracks().forEach((t) => pc.addTrack(t, stream));
+
+    const dc = pc.createDataChannel('oai-events');
+    this.dc = dc;
+    let assistantBuf = '';
+    dc.onmessage = (ev) => {
+      try {
+        const msg = JSON.parse(String(ev.data)) as {
+          type?: string;
+          delta?: string;
+          transcript?: string;
+        };
+        if (msg.type === 'input_audio_buffer.speech_started') {
+          opts.onState?.('listening');
+        } else if (msg.type === 'response.audio_transcript.delta' && msg.delta) {
+          assistantBuf += msg.delta;
+          opts.onState?.('speaking');
+        } else if (msg.type === 'response.audio_transcript.done') {
+          if (assistantBuf.trim()) {
+            opts.onTranscript?.('assistant', assistantBuf.trim());
+          }
+          assistantBuf = '';
+          opts.onState?.('listening');
+        } else if (msg.type === 'conversation.item.input_audio_transcription.completed' && msg.transcript) {
+          opts.onTranscript?.('user', msg.transcript.trim());
+        }
+      } catch {
+        // ignore non-JSON events
+      }
+    };
+
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+
+    const sdpRes = await fetch(
+      'https://api.openai.com/v1/realtime?model=gpt-4o-realtime-preview-2024-12-17',
+      {
+        method: 'POST',
+        body: offer.sdp,
+        headers: {
+          Authorization: `Bearer ${opts.apiKey}`,
+          'Content-Type': 'application/sdp',
+        },
+      }
+    );
+
+    if (!sdpRes.ok) {
+      this.disconnect();
+      throw new Error(`OpenAI Realtime rejected connection (HTTP ${sdpRes.status}).`);
+    }
+
+    const answerSdp = await sdpRes.text();
+    await pc.setRemoteDescription({ type: 'answer', sdp: answerSdp });
+    opts.onState?.('listening');
+  }
+
+  interrupt(): void {
+    if (this.dc && this.dc.readyState === 'open') {
+      try {
+        this.dc.send(JSON.stringify({ type: 'response.cancel' }));
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  disconnect(): void {
+    try {
+      this.dc?.close();
+      this.pc?.close();
+      this.stream?.getTracks().forEach((t) => t.stop());
+      if (this.audioEl) {
+        this.audioEl.srcObject = null;
+      }
+    } catch {
+      // ignore
+    }
+    this.dc = null;
+    this.pc = null;
+    this.stream = null;
+    this.audioEl = null;
+  }
+}

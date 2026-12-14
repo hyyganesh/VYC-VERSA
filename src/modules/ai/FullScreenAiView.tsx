@@ -42,6 +42,8 @@ import {
   AiProviderId,
   AIProviderManager,
   AiProviderSettings,
+  ByokProviderId,
+  detectProviderFromApiKey,
   streamProviderResponse,
 } from './aiProviders';
 import { aiService } from './aiService';
@@ -53,7 +55,12 @@ import {
   TranslationHistoryItem,
 } from './aiTranslator';
 import { AiActionProposal, AiConversationRecord, AiMessageRecord } from './aiTypes';
-import { SpeechRecognitionService, TextToSpeechService } from './realtimeVoiceService';
+import {
+  OpenAIRealtimeWebRTCSession,
+  SentenceSpeechStreamer,
+  SpeechRecognitionService,
+  TextToSpeechService,
+} from './realtimeVoiceService';
 
 interface FullScreenAiViewProps {
   open: boolean;
@@ -114,10 +121,15 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
   });
   const [openAiKeyInput, setOpenAiKeyInput] = useState('');
   const [geminiKeyInput, setGeminiKeyInput] = useState('');
+  const [anyKeyInput, setAnyKeyInput] = useState('');
+  const [anyKeyProvider, setAnyKeyProvider] = useState<ByokProviderId>('groq');
   const [hasOpenAiKey, setHasOpenAiKey] = useState(false);
   const [hasGeminiKey, setHasGeminiKey] = useState(false);
+  const [hasAnyOtherKey, setHasAnyOtherKey] = useState(false);
   const [keyStatusMsg, setKeyStatusMsg] = useState('');
   const [validatingKey, setValidatingKey] = useState(false);
+  const webrtcRef = useRef<OpenAIRealtimeWebRTCSession | null>(null);
+  const sentenceStreamerRef = useRef<SentenceSpeechStreamer | null>(null);
 
   const [conversations, setConversations] = useState<AiConversationRecord[]>([]);
   const [activeConvId, setActiveConvId] = useState('');
@@ -390,6 +402,26 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
     const controller = new AbortController();
     abortRef.current = controller;
 
+    // Start low-latency sentence-by-sentence voice streaming for ANY provider when in AI Live or Auto-Speak!
+    sentenceStreamerRef.current?.cancel();
+    const shouldStreamVoice = fromVoiceLive || autoSpeak;
+    const streamer = shouldStreamVoice
+      ? new SentenceSpeechStreamer({
+          lang: providerSettings.responseLanguage,
+          rate: providerSettings.speechSpeed,
+          onSpeakingStart: () => setOrbPhase('speaking'),
+          onAllDone: () => {
+            setOrbPhase('idle');
+            if (fromVoiceLive && liveLoopRef.current) {
+              setTimeout(() => {
+                if (liveLoopRef.current) void startLiveMicTurn();
+              }, 240);
+            }
+          },
+        })
+      : null;
+    sentenceStreamerRef.current = streamer;
+
     try {
       const historyTurns = [...messages.slice(-10), userMsg].map((m) => ({
         role: m.role,
@@ -404,6 +436,7 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
           setMessages((prev) =>
             prev.map((m) => (m.id === streamMsgId ? { ...m, content: partial } : m))
           );
+          streamer?.pushPartialText(partial);
         },
       });
 
@@ -418,9 +451,9 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
 
       if (fromVoiceLive) {
         setLiveTranscripts((prev) => [...prev, { role: 'assistant', text: result.text }]);
-        speakResponse(result.text, true);
-      } else if (autoSpeak) {
-        speakResponse(result.text, false);
+      }
+      if (streamer) {
+        streamer.finish(result.text);
       } else {
         setOrbPhase('idle');
       }
@@ -547,10 +580,10 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
     }
   };
 
-  const handleSaveAndValidateKey = async (target: 'openai' | 'gemini', rawKey: string) => {
+  const handleSaveAndValidateKey = async (target: ByokProviderId, rawKey: string, customUrl?: string) => {
     setValidatingKey(true);
-    setKeyStatusMsg(`Validating ${target === 'openai' ? 'OpenAI' : 'Gemini'} API key...`);
-    const check = await AIProviderManager.validateApiKey(target, rawKey);
+    setKeyStatusMsg(`Validating ${target} API key...`);
+    const check = await AIProviderManager.validateApiKey(target, rawKey, customUrl);
     setValidatingKey(false);
     if (!check.ok) {
       setKeyStatusMsg(check.error || 'Validation failed.');
@@ -560,16 +593,20 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
     if (target === 'openai') {
       setHasOpenAiKey(true);
       setOpenAiKeyInput('');
-    } else {
+    } else if (target === 'gemini') {
       setHasGeminiKey(true);
       setGeminiKeyInput('');
+    } else {
+      setHasAnyOtherKey(true);
+      setAnyKeyInput('');
     }
     const updated = await AIProviderManager.saveSettings({
       provider: target,
       model: AI_PROVIDER_MODELS[target][0].id,
+      ...(customUrl ? { customBaseUrl: customUrl } : {}),
     });
     setProviderSettings(updated);
-    setKeyStatusMsg(`${target === 'openai' ? 'OpenAI' : 'Gemini'} key validated and saved securely.`);
+    setKeyStatusMsg(`${target} key validated and connected! Ready for real-time AI talking.`);
   };
 
   const handleClearChat = async () => {
@@ -976,13 +1013,35 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
               <div className="flex items-center gap-4">
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={async () => {
                     if (liveLoopActive) {
                       setLiveLoopActive(false);
+                      webrtcRef.current?.disconnect();
+                      webrtcRef.current = null;
+                      sentenceStreamerRef.current?.cancel();
                       interruptAi();
                     } else {
                       setLiveLoopActive(true);
-                      startLiveMicTurn();
+                      if (providerSettings.provider === 'openai' && isOnline) {
+                        const oKey = await AIProviderManager.getApiKey('openai');
+                        if (oKey) {
+                          try {
+                            const rtc = new OpenAIRealtimeWebRTCSession();
+                            webrtcRef.current = rtc;
+                            await rtc.connect({
+                              apiKey: oKey,
+                              onState: (s) => setOrbPhase(s),
+                              onTranscript: (role, text) =>
+                                setLiveTranscripts((prev) => [...prev, { role, text }]),
+                            });
+                            return;
+                          } catch {
+                            webrtcRef.current = null;
+                            // Fallback cleanly to sentence-streaming voice loop
+                          }
+                        }
+                      }
+                      void startLiveMicTurn();
                     }
                   }}
                   className={`px-6 py-3.5 rounded-full font-semibold text-sm flex items-center gap-2 transition-colors ${
@@ -997,8 +1056,10 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
                   <button
                     type="button"
                     onClick={() => {
+                      webrtcRef.current?.interrupt();
+                      sentenceStreamerRef.current?.cancel();
                       interruptAi();
-                      if (liveLoopActive) startLiveMicTurn();
+                      if (liveLoopActive && !webrtcRef.current) void startLiveMicTurn();
                     }}
                     className="px-4 py-3.5 rounded-full bg-amber-500 text-black font-semibold text-xs"
                   >
@@ -1054,8 +1115,8 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
                 </span>
               </div>
 
-              <div className="grid grid-cols-3 gap-2">
-                {(['vyc-hybrid', 'openai', 'gemini'] as AiProviderId[]).map((pid) => (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {(['vyc-hybrid', 'openai', 'gemini', 'groq', 'openrouter', 'anthropic', 'custom-openai'] as AiProviderId[]).map((pid) => (
                   <button
                     key={pid}
                     type="button"
@@ -1066,15 +1127,72 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
                       });
                       setProviderSettings(updated);
                     }}
-                    className={`py-2.5 px-2 rounded-xl text-xs font-semibold border capitalize ${
+                    className={`py-2 px-2 rounded-xl text-[11px] font-semibold border capitalize ${
                       providerSettings.provider === pid
                         ? 'bg-sky-500 text-white border-transparent'
                         : 'bg-white/5 border-white/10 text-white/80'
                     }`}
                   >
-                    {pid === 'vyc-hybrid' ? 'Vyc Hybrid' : pid === 'openai' ? 'OpenAI' : 'Gemini'}
+                    {pid === 'vyc-hybrid' ? 'Vyc Hybrid' : pid === 'custom-openai' ? 'Custom API' : pid}
                   </button>
                 ))}
+              </div>
+
+              {/* Universal Quick Connect Any API Key */}
+              <div className="p-3 rounded-2xl bg-sky-500/10 border border-cyan-400/25 space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-cyan-300">Quick Connect Any API Key</span>
+                  <span className="text-[11px] opacity-75">
+                    {hasAnyOtherKey ? 'Connected' : 'Auto-detects provider'}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <input
+                    type="password"
+                    value={anyKeyInput}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setAnyKeyInput(val);
+                      if (val.trim().length >= 4) {
+                        setAnyKeyProvider(detectProviderFromApiKey(val));
+                      }
+                    }}
+                    placeholder="Paste any API key (gsk_, sk-or-, sk-ant-, AIza, sk-...)"
+                    className="flex-1 min-w-[180px] rounded-xl px-3 py-2 text-xs bg-black/40 border border-white/15 outline-none"
+                  />
+                  <select
+                    aria-label="Provider type"
+                    value={anyKeyProvider}
+                    onChange={(e) => setAnyKeyProvider(e.target.value as ByokProviderId)}
+                    className="rounded-xl px-2.5 py-2 text-xs bg-black/50 border border-white/15"
+                  >
+                    <option value="groq" className="bg-slate-900">Groq</option>
+                    <option value="openrouter" className="bg-slate-900">OpenRouter</option>
+                    <option value="anthropic" className="bg-slate-900">Anthropic</option>
+                    <option value="openai" className="bg-slate-900">OpenAI</option>
+                    <option value="gemini" className="bg-slate-900">Gemini</option>
+                    <option value="custom-openai" className="bg-slate-900">Custom URL</option>
+                  </select>
+                  <button
+                    type="button"
+                    disabled={validatingKey}
+                    onClick={() => void handleSaveAndValidateKey(anyKeyProvider, anyKeyInput, providerSettings.customBaseUrl)}
+                    className="px-3 py-2 rounded-xl bg-sky-500 text-white text-xs font-semibold"
+                  >
+                    Connect
+                  </button>
+                </div>
+                {anyKeyProvider === 'custom-openai' && (
+                  <input
+                    type="url"
+                    value={providerSettings.customBaseUrl || ''}
+                    onChange={async (e) => {
+                      setProviderSettings(await AIProviderManager.saveSettings({ customBaseUrl: e.target.value }));
+                    }}
+                    placeholder="Custom OpenAI-compatible Base URL (e.g. https://api.deepseek.com/v1)"
+                    className="w-full rounded-xl px-3 py-2 text-xs bg-black/40 border border-white/15 outline-none"
+                  />
+                )}
               </div>
 
               <div className="space-y-1.5">
