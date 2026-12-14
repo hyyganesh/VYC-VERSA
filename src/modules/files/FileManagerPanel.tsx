@@ -25,6 +25,7 @@ import {
   Share2,
   Smartphone,
   Square,
+  Star,
   Trash2,
   Upload,
   X,
@@ -48,7 +49,7 @@ interface FileManagerPanelProps {
 type ManagerTab = 'app' | 'phone';
 type SortBy = 'name' | 'date' | 'size';
 type ViewMode = 'list' | 'grid';
-type TypeFilter = 'all' | 'recent' | 'images' | 'videos' | 'audio' | 'documents' | 'pdf' | 'downloads' | 'archives' | 'folders';
+type TypeFilter = 'all' | 'favorites' | 'recent' | 'images' | 'videos' | 'audio' | 'documents' | 'pdf' | 'downloads' | 'archives' | 'folders';
 
 function toast(title: string, type: NotificationType = 'info'): void {
   notify({ type, title, source: 'Vyc Files' });
@@ -130,6 +131,14 @@ export const FileManagerPanel: React.FC<FileManagerPanelProps> = ({ onLogHistory
 
   // Selection & Batch Ops
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [favoriteFileIds, setFavoriteFileIds] = useState<Set<string>>(() => {
+    try {
+      const raw = localStorage.getItem('vyc_favorite_files_v1');
+      return raw ? new Set(JSON.parse(raw) as string[]) : new Set();
+    } catch {
+      return new Set();
+    }
+  });
   const [batchTargetFolder, setBatchTargetFolder] = useState<string>('Imported');
   const [confirmDelete, setConfirmDelete] = useState<FileEntryItem[] | null>(null);
 
@@ -226,6 +235,7 @@ export const FileManagerPanel: React.FC<FileManagerPanelProps> = ({ onLogHistory
         } else {
           const catMap: Record<TypeFilter, MediaCategoryType> = {
             all: 'recent',
+            favorites: 'recent',
             recent: 'recent',
             images: 'images',
             videos: 'videos',
@@ -258,18 +268,53 @@ export const FileManagerPanel: React.FC<FileManagerPanelProps> = ({ onLogHistory
     }
   }, [tab, appFolder, loadAppFiles, loadPhoneFiles]);
 
+  // Real-time synchronization when returning from external file edits
+  useEffect(() => {
+    const syncOnResume = () => {
+      if (document.visibilityState === 'visible') {
+        void fileManagerPlatform.getStorageStats().then((s) => setStorageStats(s));
+        if (tab === 'app') void loadAppFiles(appFolder);
+        else void loadPhoneFiles();
+      }
+    };
+    window.addEventListener('focus', syncOnResume);
+    document.addEventListener('visibilitychange', syncOnResume);
+    return () => {
+      window.removeEventListener('focus', syncOnResume);
+      document.removeEventListener('visibilitychange', syncOnResume);
+    };
+  }, [tab, appFolder, loadAppFiles, loadPhoneFiles]);
+
+  const toggleFavoriteFile = (id: string) => {
+    setFavoriteFileIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      try {
+        localStorage.setItem('vyc_favorite_files_v1', JSON.stringify(Array.from(next)));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
   const visibleEntries = useMemo(() => {
     const raw = tab === 'app' ? appEntries : phoneEntries;
     const q = search.trim().toLowerCase();
     return raw
-      .filter((e) => (!q || e.name.toLowerCase().includes(q)) && matchesFilter(e, typeFilter))
+      .filter((e) => {
+        if (q && !e.name.toLowerCase().includes(q)) return false;
+        if (typeFilter === 'favorites') return favoriteFileIds.has(e.id);
+        return matchesFilter(e, typeFilter);
+      })
       .sort((a, b) => {
         if (a.isDirectory !== b.isDirectory) return a.isDirectory ? -1 : 1;
         if (sortBy === 'date') return (b.modifiedAt || 0) - (a.modifiedAt || 0);
         if (sortBy === 'size') return (b.size || 0) - (a.size || 0);
         return a.name.localeCompare(b.name);
       });
-  }, [tab, appEntries, phoneEntries, search, typeFilter, sortBy]);
+  }, [tab, appEntries, phoneEntries, search, typeFilter, sortBy, favoriteFileIds]);
 
   const toggleSelect = (id: string) => {
     setSelectedIds((prev) => {
@@ -595,7 +640,7 @@ export const FileManagerPanel: React.FC<FileManagerPanelProps> = ({ onLogHistory
         </div>
 
         <div className="flex flex-wrap gap-1.5">
-          {(['all', 'recent', 'images', 'videos', 'audio', 'documents', 'pdf', 'downloads', 'archives', 'folders'] as TypeFilter[]).map((f) => (
+          {(['all', 'favorites', 'recent', 'images', 'videos', 'audio', 'documents', 'pdf', 'downloads', 'archives', 'folders'] as TypeFilter[]).map((f) => (
             <button
               key={f}
               type="button"
@@ -851,6 +896,14 @@ export const FileManagerPanel: React.FC<FileManagerPanelProps> = ({ onLogHistory
                 </div>
 
                 <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    title="Favorite"
+                    onClick={() => toggleFavoriteFile(entry.id)}
+                    className={`p-1.5 rounded-lg hover:bg-white/10 ${favoriteFileIds.has(entry.id) ? 'text-amber-400' : 'opacity-50 hover:opacity-100'}`}
+                  >
+                    <Star className="w-4 h-4" fill={favoriteFileIds.has(entry.id) ? 'currentColor' : 'none'} />
+                  </button>
                   {!entry.isDirectory && (
                     <button type="button" title="Preview" onClick={() => void handleOpenPreview(entry)} className="p-1.5 rounded-lg hover:bg-white/10 opacity-75 hover:opacity-100">
                       <Eye className="w-4 h-4" />

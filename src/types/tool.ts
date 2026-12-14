@@ -13,7 +13,7 @@ export type ToolCategoryId =
   | 'education'
   | 'everyday';
 
-export type NavTab = 'home' | 'explore' | 'favorites' | 'history' | 'profile';
+export type NavTab = 'home' | 'explore' | 'files' | 'favorites' | 'history' | 'profile';
 
 export interface ToolCategoryMeta {
   id: ToolCategoryId;

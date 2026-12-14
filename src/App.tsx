@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { AnimatePresence, motion } from 'motion/react';
-import { FolderOpen, Sparkles, User, WifiOff } from 'lucide-react';
+import { Sparkles, User, WifiOff } from 'lucide-react';
 import { ExitConfirmModal } from './components/ExitConfirmModal';
 import { FeedbackModal } from './components/FeedbackModal';
 import { FloatingDock } from './components/FloatingDock';
@@ -682,6 +682,11 @@ export default function App() {
 
       const top = navStackRef.current[navStackRef.current.length - 1];
 
+      if (tab === 'files') {
+        setIsFilesScreenOpen(true);
+        return;
+      }
+
       if (tab === 'profile') {
         if (top?.kind === 'profile' && top.subView === 'main') {
           if (source === 'tap') {
@@ -1056,25 +1061,8 @@ export default function App() {
             <span className="relative z-10">VYCVERSA</span>
           </button>
 
-          {/* RIGHT: Separate Files Shortcut + AI Shortcut + Minimal Circular Glass Theme Toggle */}
-          <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <motion.button
-              type="button"
-              whileTap={prefs.visualExperience.animationsEnabled ? { scale: 0.9 } : undefined}
-              whileHover={prefs.visualExperience.animationsEnabled ? { scale: 1.05 } : undefined}
-              transition={
-                prefs.visualExperience.animationsEnabled
-                  ? { type: 'spring', stiffness: 420, damping: 24 }
-                  : { duration: 0 }
-              }
-              onClick={() => setIsFilesScreenOpen(true)}
-              aria-label="Open Vyc Files Manager"
-              title="Vyc Files Manager"
-              className="vyc-spatial-toggle w-10 h-10 sm:w-11 sm:h-11 rounded-full inline-flex items-center justify-center shrink-0 border border-black/15 dark:border-white/22 text-black dark:text-white bg-white/75 dark:bg-white/[0.08] backdrop-blur-2xl shadow-[inset_0_1px_1px_rgba(255,255,255,0.45),0_4px_14px_rgba(0,0,0,0.12)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vyc-accent)]"
-            >
-              <FolderOpen className="w-[17px] h-[17px]" strokeWidth={2} />
-            </motion.button>
-
+          {/* RIGHT: Separate AI Shortcut + Minimal Circular Glass Theme Toggle */}
+          <div className="pointer-events-auto flex items-center gap-2 shrink-0">
             <motion.button
               type="button"
               whileTap={prefs.visualExperience.animationsEnabled ? { scale: 0.9 } : undefined}

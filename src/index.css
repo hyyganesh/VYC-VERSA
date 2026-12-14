@@ -998,3 +998,25 @@
 :root[data-color-theme="amber-spatial"] .vyc-plus-halo {
   background: radial-gradient(circle, var(--vyc-accent-glow) 0%, transparent 70%);
 }
+
+/* Warm Soft Peach Default Light Mode & Deep Navy Dark Mode Surfaces */
+html:not(.dark) body,
+html:not(.dark) .vyc-app-shell {
+  background-color: #fbf0e9;
+  background-image: radial-gradient(circle at 18% 12%, rgba(239, 207, 193, 0.55) 0%, transparent 45%),
+    radial-gradient(circle at 84% 20%, rgba(255, 226, 210, 0.5) 0%, transparent 48%),
+    linear-gradient(180deg, #fdf6f1 0%, #f9ece3 100%);
+  color: #1c1618;
+}
+
+html:not(.dark) .vyc-glass-card {
+  background-color: rgba(255, 250, 246, 0.72);
+  border-color: rgba(168, 122, 124, 0.16);
+}
+
+html.dark:root[data-color-theme="spider-man"] body,
+html.dark:root[data-color-theme="spider-man"] .vyc-app-shell {
+  background-color: #070d19;
+  background-image: radial-gradient(circle at 20% 10%, rgba(20, 112, 247, 0.16) 0%, transparent 46%),
+    linear-gradient(180deg, #070d19 0%, #0b1426 100%);
+}

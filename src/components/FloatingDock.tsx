@@ -4,10 +4,12 @@ import {
   ArrowLeftRight,
   Bookmark,
   Calculator,
+  CheckSquare,
   Clock,
   Code2,
   FileText,
   FolderArchive,
+  FolderOpen,
   Globe,
   Home,
   Image,
@@ -17,8 +19,10 @@ import {
   Search,
   Shield,
   Sparkles,
+  StickyNote,
   Timer,
   Type,
+  Upload,
   X,
 } from 'lucide-react';
 import { CATEGORY_MAP } from '../registry/toolsRegistry';
@@ -62,16 +66,20 @@ const InternetGlobeIcon: React.FC<{ className?: string; strokeWidth?: number }> 
 const QUICK_LAUNCH_TILES: QuickShortcut[] = [
   { id: 'ql-calc', label: 'Calc', icon: Calculator, action: { type: 'tool', toolId: 'standard-calculator' } },
   { id: 'ql-convert', label: 'Convert', icon: ArrowLeftRight, action: { type: 'category', categoryId: 'converters' } },
+  { id: 'ql-upload', label: 'Upload', icon: Upload, action: { type: 'tool', toolId: 'phone-file-manager' } },
+  { id: 'ql-note', label: 'Note', icon: StickyNote, action: { type: 'tool', toolId: 'notes' } },
+  { id: 'ql-timer', label: 'Timer', icon: Timer, action: { type: 'tool', toolId: 'countdown-timer' } },
+  { id: 'ql-task', label: 'Task', icon: CheckSquare, action: { type: 'tool', toolId: 'todo-list' } },
+  { id: 'ql-ai', label: 'Open AI', icon: Sparkles, action: { type: 'tool', toolId: 'vyc-ai-assistant' } },
   { id: 'ql-qr', label: 'QR Code', icon: QrCode, action: { type: 'tool', toolId: 'qr-code-generator' } },
   { id: 'ql-image', label: 'Images', icon: Image, action: { type: 'category', categoryId: 'image' } },
   { id: 'ql-pdf', label: 'PDF', icon: FileText, action: { type: 'tool', toolId: 'images-to-pdf' } },
   { id: 'ql-text', label: 'Text', icon: Type, action: { type: 'category', categoryId: 'text' } },
   { id: 'ql-files', label: 'ZIP', icon: FolderArchive, action: { type: 'tool', toolId: 'zip-creator' } },
-  { id: 'ql-timer', label: 'Timer', icon: Timer, action: { type: 'tool', toolId: 'stopwatch' } },
   { id: 'ql-dev', label: 'JSON', icon: Code2, action: { type: 'tool', toolId: 'json-formatter' } },
   { id: 'ql-net', label: 'Network', icon: InternetGlobeIcon, action: { type: 'category', categoryId: 'network' } },
   { id: 'ql-vault', label: 'Vault', icon: Shield, action: { type: 'tool', toolId: 'local-privacy-vault' } },
-  { id: 'ql-all', label: 'All 130', icon: Layers, action: { type: 'tab', tab: 'explore' } },
+  { id: 'ql-all', label: 'Quick Tools', icon: Layers, action: { type: 'tab', tab: 'explore' } },
 ];
 
 const SEARCH_SUGGESTIONS: Array<{ label: string; query: string; toolId?: string }> = [
@@ -110,23 +118,24 @@ const DOCK_TABS: Array<{
   icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
 }> = [
   { id: 'home', label: 'Home', icon: Home },
-  { id: 'explore', label: 'Explore', icon: Layers },
-  { id: 'favorites', label: 'Favorites', icon: Bookmark },
+  { id: 'explore', label: 'Tools', icon: Layers },
+  { id: 'files', label: 'Files', icon: FolderOpen },
+  { id: 'favorites', label: 'Bookmarks', icon: Bookmark },
   { id: 'history', label: 'History', icon: Clock },
 ];
 
 const MORPH_SPRING = {
   type: 'spring' as const,
-  stiffness: 640,
-  damping: 34,
-  mass: 0.45,
+  stiffness: 860,
+  damping: 38,
+  mass: 0.34,
 };
 
 const BOUNCE_SPRING = {
   type: 'spring' as const,
-  stiffness: 680,
-  damping: 26,
-  mass: 0.42,
+  stiffness: 820,
+  damping: 28,
+  mass: 0.34,
 };
 
 const SEARCH_SPRING = {

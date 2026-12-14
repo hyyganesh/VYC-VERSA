@@ -17,6 +17,7 @@ import {
   RotateCcw,
   Send,
   Settings,
+  Share2,
   ShieldCheck,
   Sparkles,
   Square,
@@ -32,7 +33,7 @@ import {
 import { ColorThemeId, ToolCategoryId, UserProfile } from '../../types/tool';
 import { useSubBackHandler } from '../../services/navigationStack';
 import { notify } from '../../services/notifications';
-import { copyToClipboard, downloadText } from '../../services/storage';
+import { copyToClipboard, downloadText, shareContent } from '../../services/storage';
 import { AiOrb, AiOrbState } from './AiOrb';
 import { AiActionExecutionResult, detectNaturalAiAction, executeAiAction, ParsedAiAction } from './aiActionExecutor';
 import { analyzePdfDocument, PdfAnalysisReport } from './aiPdfAnalyzer';
@@ -123,6 +124,7 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
   const [messages, setMessages] = useState<AiMessageRecord[]>([]);
   const [prompt, setPrompt] = useState('');
   const [orbPhase, setOrbPhase] = useState<AiOrbState>('idle');
+  const [liveErrorMsg, setLiveErrorMsg] = useState<string | null>(null);
   const [autoSpeak, setAutoSpeak] = useState(false);
   const [liveLoopActive, setLiveLoopActive] = useState(false);
   const [liveTranscripts, setLiveTranscripts] = useState<Array<{ role: 'user' | 'assistant'; text: string }>>([]);
@@ -441,6 +443,7 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
   };
 
   const startLiveMicTurn = () => {
+    setLiveErrorMsg(null);
     if (orbPhase === 'speaking') {
       interruptAi();
     }
@@ -456,9 +459,14 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
         }
       },
       onError: (reason) => {
-        setOrbPhase('error');
         setLiveLoopActive(false);
-        notify({ type: 'error', title: 'Voice Input', message: reason, source: 'Vyc AI Live' });
+        if (reason.toLowerCase().includes('no speech')) {
+          setOrbPhase('idle');
+          setLiveErrorMsg('No speech detected — tap Start Live Voice and speak.');
+        } else {
+          setOrbPhase('error');
+          setLiveErrorMsg(reason);
+        }
       },
       onEnd: () => {
         setOrbPhase((cur) => (cur === 'listening' ? 'idle' : cur));
@@ -866,6 +874,36 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
 
               <AiOrb state={orbPhase} animationsEnabled={animationsEnabled} size="lg" />
 
+              {liveErrorMsg && (
+                <div className="w-full max-w-md rounded-2xl p-3 bg-rose-500/15 border border-rose-400/35 text-xs text-rose-200 space-y-2 text-center">
+                  <div>{liveErrorMsg}</div>
+                  <div className="flex justify-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLiveErrorMsg(null);
+                        setLiveLoopActive(true);
+                        startLiveMicTurn();
+                      }}
+                      className="px-3 py-1.5 rounded-xl bg-sky-500 text-white font-semibold"
+                    >
+                      Retry Voice
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLiveErrorMsg(null);
+                        setOrbPhase('idle');
+                        setAiTab('chat');
+                      }}
+                      className="px-3 py-1.5 rounded-xl bg-white/10 text-white"
+                    >
+                      Use Text Chat
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {liveTranscripts.length > 0 && (
                 <div className="w-full max-w-lg max-h-44 overflow-y-auto space-y-2 rounded-2xl p-3 bg-white/[0.06] border border-white/10 text-xs">
                   {liveTranscripts.slice(-6).map((item, i) => (
@@ -1239,21 +1277,52 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
                 placeholder="Enter text to translate..."
                 className="w-full rounded-2xl p-3 text-sm bg-black/40 border border-white/15 outline-none"
               />
-              <button
-                type="button"
-                disabled={trBusy}
-                onClick={() => void handleTranslate()}
-                className="px-4 py-2 rounded-xl bg-sky-500 text-white text-xs font-semibold"
-              >
-                {trBusy ? 'Translating...' : 'Translate'}
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={trBusy}
+                  onClick={() => void handleTranslate()}
+                  className="px-4 py-2 rounded-xl bg-sky-500 text-white text-xs font-semibold"
+                >
+                  {trBusy ? 'Translating...' : 'Translate'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    SpeechRecognitionService.startListening({
+                      lang: trSourceLang === 'auto' ? 'en-US' : trSourceLang,
+                      onResult: (txt) => setTrInput((p) => `${p ? `${p} ` : ''}${txt}`),
+                      onError: (msg) => setTrError(msg),
+                    });
+                  }}
+                  className="px-3 py-2 rounded-xl bg-white/10 text-xs inline-flex items-center gap-1"
+                >
+                  <Mic className="w-3.5 h-3.5" /> Dictate
+                </button>
+              </div>
               {trError && <div className="text-xs text-rose-400">{trError}</div>}
               {trOutput && (
                 <div className="rounded-2xl p-3 bg-black/40 border border-white/10 text-xs space-y-2">
                   <div className="whitespace-pre-wrap">{trOutput}</div>
-                  <button type="button" onClick={() => void copyToClipboard(trOutput)} className="inline-flex items-center gap-1 text-cyan-300">
-                    <Copy className="w-3 h-3" /> Copy Translation
-                  </button>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button type="button" onClick={() => void copyToClipboard(trOutput)} className="inline-flex items-center gap-1 text-cyan-300">
+                      <Copy className="w-3 h-3" /> Copy
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => TextToSpeechService.speak(trOutput, { lang: trTargetLang, rate: providerSettings.speechSpeed })}
+                      className="inline-flex items-center gap-1 text-cyan-300"
+                    >
+                      <Volume2 className="w-3 h-3" /> Pronounce
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void shareContent('Vyc AI Translation', trOutput)}
+                      className="inline-flex items-center gap-1 text-cyan-300"
+                    >
+                      <Share2 className="w-3 h-3" /> Share
+                    </button>
+                  </div>
                 </div>
               )}
               {trHistory.length > 0 && (

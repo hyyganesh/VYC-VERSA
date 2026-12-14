@@ -72,12 +72,12 @@ export const AiOrb: React.FC<AiOrbProps> = ({
       ? 'radial-gradient(circle, rgba(244,63,94,0.48) 0%, rgba(190,18,60,0.22) 52%, transparent 74%)'
       : normalizedState === 'reconnecting' || normalizedState === 'interrupted'
         ? 'radial-gradient(circle, rgba(251,191,36,0.44) 0%, rgba(56,189,248,0.24) 52%, transparent 74%)'
-        : 'radial-gradient(circle, rgba(56,189,248,0.48) 0%, rgba(37,99,235,0.24) 52%, transparent 74%)';
+        : 'radial-gradient(circle, rgba(236,72,153,0.34) 0%, rgba(56,189,248,0.42) 44%, rgba(37,99,235,0.22) 64%, transparent 78%)';
 
   const sphereGradient =
     normalizedState === 'error'
       ? 'radial-gradient(circle at 32% 28%, #FFE4E6 0%, #FB7185 26%, #E11D48 62%, #1E0711 100%)'
-      : 'radial-gradient(circle at 32% 28%, #E0F2FE 0%, #38BDF8 24%, #2563EB 60%, #09142B 100%)';
+      : 'radial-gradient(circle at 30% 26%, #FCE7F3 0%, #F472B6 24%, #38BDF8 56%, #1D4ED8 82%, #09142B 100%)';
 
   return (
     <div

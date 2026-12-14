@@ -31,6 +31,7 @@ function runThemeTests() {
 
   // Default theme is Spider-Man Version and Modern Sans font (with Dot Matrix + Cursive selectable)
   const initial = storageService.getPreferences();
+  assert.equal(initial.theme, 'light');
   assert.equal(initial.colorTheme, 'spider-man');
   assert.equal(initial.fontFamily, 'modern');
   assert.equal(COLOR_THEME_LIST.length, 9);
