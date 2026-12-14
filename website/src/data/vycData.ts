@@ -12,7 +12,7 @@ export const APP_RELEASES_URL =
   'https://github.com/hyyganesh/VYC-VERSA/releases/tag/v3.0.0';
 
 export const APP_APK_SHA256 =
-  'df88aa031852cfc9f917a306070685e2d22347ef32291bb381d19d4f624a5b66';
+  '13cba6fd6d6f6360f9a6adb81d0e8467ac9e451dc99310cd9e9e224678d6ad08';
 
 export const APP_CERT_SHA256 =
   '72791a228ef5f380f5cbacb2ae37eed472e4558cb97ca893fc0846efc8493b92';

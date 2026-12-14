@@ -5,6 +5,7 @@ import { isValidNotificationSound } from '../soundEffects';
 import { TOOLS_REGISTRY } from '../../registry/toolsRegistry';
 import { analyzeTextOffline } from '../../modules/ai/aiTextAnalyzer';
 import { detectLanguageOffline, translateText } from '../../modules/ai/aiTranslator';
+import { detectNaturalAiAction, executeAiAction } from '../../modules/ai/aiActionExecutor';
 
 async function runV3UpgradeTests() {
   // 1. Themes: Ocean Mist, Dusty Rose, Amber Spatial
@@ -63,6 +64,25 @@ async function runV3UpgradeTests() {
     ),
     false
   );
+
+  // 6. AI Natural-Language Action System
+  const calcAct = detectNaturalAiAction('open calculator');
+  assert.ok(calcAct && calcAct.kind === 'open_tool' && calcAct.payload.toolId === 'standard-calculator' && !calcAct.requiresConfirmation);
+  const calcRes = await executeAiAction(calcAct);
+  assert.equal(calcRes.ok, true);
+  assert.equal(calcRes.openToolId, 'standard-calculator');
+
+  const pdfAct = detectNaturalAiAction('convert this pdf into images');
+  assert.ok(pdfAct && pdfAct.payload.toolId === 'pdf-to-images');
+
+  const remAct = detectNaturalAiAction('create a reminder buy milk');
+  assert.ok(remAct && remAct.kind === 'create_reminder' && remAct.requiresConfirmation === true);
+
+  const themeAct = detectNaturalAiAction('change application theme to dark');
+  assert.ok(themeAct && themeAct.kind === 'change_theme' && themeAct.payload.themeMode === 'dark' && themeAct.requiresConfirmation);
+
+  const timerAct = detectNaturalAiAction('start a 10 min timer');
+  assert.ok(timerAct && timerAct.kind === 'start_timer' && timerAct.payload.timerMinutes === 10 && timerAct.requiresConfirmation);
 
   console.log('v3Upgrades.test.ts: ALL PASSED');
 }

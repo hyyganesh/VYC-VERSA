@@ -474,33 +474,6 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
             )}
           </AnimatePresence>
 
-          {/* Dedicated Standalone Vyc AI Pill (separate from Tools & Primary Nav Dock) */}
-          <AnimatePresence initial={false}>
-            {!isSearchExpanded && !isDrawerOpen && !activeToolId && (
-              <motion.button
-                key="dedicated-vyc-ai-button"
-                type="button"
-                initial={animationsEnabled ? { opacity: 0, scale: 0.86 } : { opacity: 1 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={animationsEnabled ? { opacity: 0, scale: 0.86 } : { opacity: 0 }}
-                whileHover={animationsEnabled ? { scale: 1.05 } : undefined}
-                whileTap={animationsEnabled ? { scale: 0.92 } : undefined}
-                transition={bounceTransition}
-                onClick={() => onOpenTool('vyc-ai-assistant')}
-                aria-label="Open Vyc AI Assistant"
-                title="Vyc AI Assistant"
-                style={{
-                  borderColor: 'var(--vyc-glass-border)',
-                  boxShadow: 'var(--vyc-toggle-shadow)',
-                }}
-                className="vyc-spatial-toggle self-start mb-2.5 h-[44px] px-4 rounded-full inline-flex items-center gap-2 text-xs font-semibold text-black dark:text-white border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
-              >
-                <Sparkles className="w-4 h-4" strokeWidth={2.1} />
-                <span>Vyc AI</span>
-              </motion.button>
-            )}
-          </AnimatePresence>
-
           {/* BOTTOM ROW + ROW ABOVE:
               [ ONE COMPLETE NAVIGATION DOCK / EXPANDED SEARCH PILL ]  [ MINI SEARCH (58px) directly above PLUS (58px) ] */}
           <div className="relative w-full flex items-end justify-between gap-3">

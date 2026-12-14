@@ -445,17 +445,21 @@ export function downloadBlob(blob: Blob, filename: string): void {
     }
 
     const win = window as unknown as {
-      VycDownloadBridge?: { saveFile: (b64: string, name: string, mime: string) => string };
+      VycDownloadBridge?: {
+        saveFile: (b64: string, name: string, mime: string) => string;
+        saveImageToPictures?: (b64: string, name: string, mime: string) => string;
+      };
     };
 
     if (Capacitor.isNativePlatform() && win.VycDownloadBridge) {
+      const mime = blob.type || 'application/octet-stream';
+      const isRasterImage =
+        mime.startsWith('image/') && !mime.includes('svg') && Boolean(win.VycDownloadBridge.saveImageToPictures);
       void blobToBase64(blob)
         .then((b64) => {
-          const res = win.VycDownloadBridge!.saveFile(
-            b64,
-            filename,
-            blob.type || 'application/octet-stream'
-          );
+          const res = isRasterImage
+            ? win.VycDownloadBridge!.saveImageToPictures!(b64, filename, mime)
+            : win.VycDownloadBridge!.saveFile(b64, filename, mime);
           if (res.startsWith('OK:')) {
             const payload = res.slice(3);
             const sepIdx = payload.indexOf('|');
