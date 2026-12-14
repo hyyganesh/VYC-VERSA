@@ -1,7 +1,9 @@
 package com.vycversa.app;
 
+import android.Manifest;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -11,6 +13,8 @@ import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 import com.getcapacitor.BridgeActivity;
 import java.io.File;
@@ -81,6 +85,20 @@ public class MainActivity extends BridgeActivity {
     }
 
     private class VycAppBridge {
+        @JavascriptInterface
+        public boolean requestAudioPermission() {
+            if (ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.RECORD_AUDIO)
+                    == PackageManager.PERMISSION_GRANTED) {
+                return true;
+            }
+            runOnUiThread(() -> ActivityCompat.requestPermissions(
+                MainActivity.this,
+                new String[] { Manifest.permission.RECORD_AUDIO },
+                9402
+            ));
+            return false;
+        }
+
         @JavascriptInterface
         public void exitApp() {
             runOnUiThread(() -> {

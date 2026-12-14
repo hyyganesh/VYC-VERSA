@@ -166,7 +166,7 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({
     <AnimatePresence>
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-start justify-start p-3 sm:p-5 pt-[calc(env(safe-area-inset-top)+70px)]"
+          className="fixed inset-0 z-[65] flex items-start justify-start p-3 sm:p-5 pt-[calc(env(safe-area-inset-top)+70px)]"
           role="dialog"
           aria-modal="true"
           aria-label="Profile Menu"

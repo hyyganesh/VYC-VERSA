@@ -76,9 +76,9 @@ jobs:
             "> Mobile install note: Direct APKs installed outside Google Play show Android's standard browser permission / Play Protect verification prompt. Tap **Install anyway** (or **Scan app**) after confirming the release URL and SHA-256 above." \
             > release-notes.md
           if gh release view "$TAG_NAME" >/dev/null 2>&1; then
-            gh release upload "$TAG_NAME" "$APK_PATH" "$APK_PATH.sha256" apk/Vyc-Versa-latest.apk --clobber
+            gh release upload "$TAG_NAME" "$APK_PATH" "$APK_PATH.sha256" apk/Vyc-Versa-latest.apk apk/Vyc-Versa-SpiderMan-Edition.apk apk/Vyc-Versa-SpiderMan-Edition.apk.sha256 --clobber
           else
-            gh release create "$TAG_NAME" "$APK_PATH" "$APK_PATH.sha256" apk/Vyc-Versa-latest.apk \
+            gh release create "$TAG_NAME" "$APK_PATH" "$APK_PATH.sha256" apk/Vyc-Versa-latest.apk apk/Vyc-Versa-SpiderMan-Edition.apk apk/Vyc-Versa-SpiderMan-Edition.apk.sha256 \
               --title "$TITLE" \
               --notes-file release-notes.md \
               $PRERELEASE_FLAG

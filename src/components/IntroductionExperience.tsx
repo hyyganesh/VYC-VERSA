@@ -280,8 +280,13 @@ export const IntroductionExperience: React.FC<IntroductionExperienceProps> = ({
               className="w-full max-w-md space-y-5"
             >
               <div className="space-y-1">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/60 border border-white/80 text-[11px] font-bold text-sky-900">
+                  Vyc Versa v3.0.2 · 135+ Tools · Offline-First
+                </div>
                 <h2 className="text-2xl font-bold text-slate-900">Everything in One Place</h2>
-                <p className="text-xs text-slate-700">Start immediately offline as a Guest or sign in for optional cloud sync.</p>
+                <p className="text-xs text-slate-700">
+                  Zero ad tracking · Android &amp; iOS · Local SQLite + Optional Cloud Sync.
+                </p>
               </div>
 
               <div className="grid grid-cols-2 gap-2.5 text-left">

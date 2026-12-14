@@ -1,36 +1,36 @@
-export const APP_VERSION = '3.0.1';
+export const APP_VERSION = '3.0.2';
 
-export const APP_DIRECT_APK_URL = './Vyc-Versa-3.0.1.apk';
-export const APP_APK_FILENAME = 'Vyc-Versa-3.0.1.apk';
+export const APP_DIRECT_APK_URL = './Vyc-Versa-SpiderMan-Edition.apk';
+export const APP_APK_FILENAME = 'Vyc-Versa-SpiderMan-Edition.apk';
 
 export const APP_DOWNLOAD_URL =
-  'https://github.com/hyyganesh/VYC-VERSA/releases/download/v3.0.1/Vyc-Versa-3.0.1.apk';
+  'https://github.com/hyyganesh/VYC-VERSA/releases/download/v3.0.2/Vyc-Versa-SpiderMan-Edition.apk';
 
-export const APP_CHECKSUM_URL = './Vyc-Versa-3.0.1.apk.sha256';
+export const APP_CHECKSUM_URL = './Vyc-Versa-SpiderMan-Edition.apk.sha256';
 
 export const APP_RELEASES_URL =
-  'https://github.com/hyyganesh/VYC-VERSA/releases/tag/v3.0.1';
+  'https://github.com/hyyganesh/VYC-VERSA/releases/tag/v3.0.2';
 
 export const APP_APK_SHA256 =
-  '2437bdce50881405332f994f46e0f98c8429ae76ab1405d404a76c89ee25160d';
+  'f6e8737d766cb4f2b123177845f8c3c35a847c3a2985849253583ace296cd7fd';
 
 export const APP_CERT_SHA256 =
   '72791a228ef5f380f5cbacb2ae37eed472e4558cb97ca893fc0846efc8493b92';
 
 export const APP_APK_SIZE_LABEL = '4.50 MB';
 
-export const SPIDERMAN_VERSION = '2.2.17';
-export const SPIDERMAN_TAG = 'v2.2.17-spiderman';
+export const SPIDERMAN_VERSION = '3.0.2';
+export const SPIDERMAN_TAG = 'v3.0.2';
 export const SPIDERMAN_DIRECT_APK_URL = './Vyc-Versa-SpiderMan-Edition.apk';
 export const SPIDERMAN_APK_FILENAME = 'Vyc-Versa-SpiderMan-Edition.apk';
 export const SPIDERMAN_DOWNLOAD_URL =
-  'https://github.com/royals123pk/VYC-VERSA/releases/download/v2.2.17-spiderman/Vyc-Versa-SpiderMan-Edition.apk';
+  'https://github.com/hyyganesh/VYC-VERSA/releases/download/v3.0.2/Vyc-Versa-SpiderMan-Edition.apk';
 export const SPIDERMAN_CHECKSUM_URL = './Vyc-Versa-SpiderMan-Edition.apk.sha256';
 export const SPIDERMAN_RELEASES_URL =
-  'https://github.com/royals123pk/VYC-VERSA/releases/tag/v2.2.17-spiderman';
+  'https://github.com/hyyganesh/VYC-VERSA/releases/tag/v3.0.2';
 export const SPIDERMAN_APK_SHA256 =
-  'bed1fc5b544c2498c5f51694d3547fe51486397708260c02c274d863e08ba3ae';
-export const SPIDERMAN_APK_SIZE_LABEL = '4.06 MB';
+  'f6e8737d766cb4f2b123177845f8c3c35a847c3a2985849253583ace296cd7fd';
+export const SPIDERMAN_APK_SIZE_LABEL = '4.50 MB';
 
 export const IRONMAN_VERSION = '2.2.16';
 export const IRONMAN_TAG = 'v2.2.16-ironman';

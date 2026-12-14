@@ -125,6 +125,7 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
   const [prompt, setPrompt] = useState('');
   const [orbPhase, setOrbPhase] = useState<AiOrbState>('idle');
   const [liveErrorMsg, setLiveErrorMsg] = useState<string | null>(null);
+  const [showAiProfileMenu, setShowAiProfileMenu] = useState(false);
   const [autoSpeak, setAutoSpeak] = useState(false);
   const [liveLoopActive, setLiveLoopActive] = useState(false);
   const [liveTranscripts, setLiveTranscripts] = useState<Array<{ role: 'user' | 'assistant'; text: string }>>([]);
@@ -442,11 +443,38 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
     }
   };
 
-  const startLiveMicTurn = () => {
+  const startLiveMicTurn = async () => {
     setLiveErrorMsg(null);
     if (orbPhase === 'speaking') {
       interruptAi();
     }
+    if (!SpeechRecognitionService.isSupported()) {
+      const oKey = await AIProviderManager.getApiKey('openai');
+      if (oKey) {
+        try {
+          setOrbPhase('listening');
+          const text = await SpeechRecognitionService.recordAndTranscribeOpenAi(oKey, providerSettings.responseLanguage);
+          if (text) {
+            if (aiTab === 'live') void handleSend(text, true);
+            else {
+              setPrompt((p) => `${p ? `${p} ` : ''}${text}`);
+              setOrbPhase('idle');
+            }
+          } else {
+            setOrbPhase('idle');
+            setLiveErrorMsg('No speech detected. Tap to speak again.');
+          }
+        } catch (err) {
+          setOrbPhase('error');
+          setLiveErrorMsg(err instanceof Error ? err.message : 'Voice transcription failed.');
+        }
+        return;
+      }
+      setOrbPhase('idle');
+      setLiveErrorMsg('Native speech recognition is unavailable on this WebView. Add an OpenAI API key in AI Settings for Whisper voice input, or use text chat.');
+      return;
+    }
+
     SpeechRecognitionService.startListening({
       lang: providerSettings.responseLanguage,
       onStart: () => setOrbPhase('listening'),
@@ -702,18 +730,48 @@ export const FullScreenAiView: React.FC<FullScreenAiViewProps> = ({
                 <Trash2 className="w-4 h-4" />
               </button>
             )}
-            <button
-              type="button"
-              onClick={onOpenProfileMenu}
-              aria-label="Account profile"
-              className="w-9 h-9 rounded-full overflow-hidden flex items-center justify-center bg-white/10 border border-white/20"
-            >
-              {userProfile.avatarDataUrl ? (
-                <img src={userProfile.avatarDataUrl} alt="Profile" className="w-full h-full object-cover" />
-              ) : (
-                <User className="w-4 h-4" />
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setShowAiProfileMenu((v) => !v)}
+                aria-label="Account profile and AI settings"
+                aria-expanded={showAiProfileMenu}
+                className="w-9 h-9 rounded-full overflow-hidden flex items-center justify-center bg-white/10 border border-white/20"
+              >
+                {userProfile.avatarDataUrl ? (
+                  <img src={userProfile.avatarDataUrl} alt="Profile" className="w-full h-full object-cover" />
+                ) : (
+                  <User className="w-4 h-4" />
+                )}
+              </button>
+              {showAiProfileMenu && (
+                <div className="absolute right-0 mt-2 w-44 rounded-2xl p-1.5 bg-[#0B1426]/95 border border-white/15 backdrop-blur-2xl shadow-2xl z-50 space-y-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowAiProfileMenu(false);
+                      onClose();
+                      onOpenProfileMenu();
+                    }}
+                    className="w-full px-3 py-2 rounded-xl text-left text-xs font-medium flex items-center gap-2 hover:bg-white/10"
+                  >
+                    <User className="w-3.5 h-3.5 text-cyan-300" />
+                    <span>Profile</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowAiProfileMenu(false);
+                      setAiTab('settings');
+                    }}
+                    className="w-full px-3 py-2 rounded-xl text-left text-xs font-medium flex items-center gap-2 hover:bg-white/10"
+                  >
+                    <Settings className="w-3.5 h-3.5 text-cyan-300" />
+                    <span>AI Settings</span>
+                  </button>
+                </div>
               )}
-            </button>
+            </div>
           </div>
         </header>
 

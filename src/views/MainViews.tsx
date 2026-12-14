@@ -8,6 +8,7 @@ import {
   Clock,
   Download,
   FileText,
+  HardDrive,
   Heart,
   Image,
   MessageSquare,
@@ -262,6 +263,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
           >
             <Plus className="w-4 h-4" strokeWidth={2.3} />
             <span>Upload File</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openById('phone-file-manager')}
+            className="vyc-bounce vyc-glass-card inline-flex items-center gap-2 min-h-[44px] px-4 rounded-2xl bg-[var(--vyc-accent)]/12 border border-[var(--vyc-accent)]/35 text-black dark:text-white text-sm font-semibold whitespace-nowrap shrink-0 hover:border-[var(--vyc-accent)]"
+          >
+            <HardDrive className="w-4 h-4 text-[var(--vyc-accent)]" strokeWidth={2} />
+            <span>Vyc Files</span>
           </button>
 
           <button

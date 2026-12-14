@@ -29,10 +29,10 @@ function installMockLocalStorage() {
 function runThemeTests() {
   const store = installMockLocalStorage();
 
-  // Default theme is Spider-Man Version and Modern Sans font (with Dot Matrix + Cursive selectable)
+  // Default theme is Light Midnight Electric (midnight-blue) and Modern Sans font
   const initial = storageService.getPreferences();
   assert.equal(initial.theme, 'light');
-  assert.equal(initial.colorTheme, 'spider-man');
+  assert.equal(initial.colorTheme, 'midnight-blue');
   assert.equal(initial.fontFamily, 'modern');
   assert.equal(COLOR_THEME_LIST.length, 9);
 
@@ -71,9 +71,9 @@ function runThemeTests() {
   assert.equal(isValidColorTheme('aurora-blue'), true);
   assert.equal(isValidColorTheme('neon-pink'), false);
 
-  // Invalid persisted value falls back safely to spider-man
+  // Invalid persisted value falls back safely to midnight-blue
   store.set('vyc_versa_prefs', JSON.stringify({ theme: 'dark', colorTheme: 'invalid' }));
-  assert.equal(storageService.getPreferences().colorTheme, 'spider-man');
+  assert.equal(storageService.getPreferences().colorTheme, 'midnight-blue');
 
   // Custom user wallpaper storage & cleanup
   assert.equal(storageService.getCustomWallpaper(), null);

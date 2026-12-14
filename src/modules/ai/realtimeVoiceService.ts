@@ -21,6 +21,15 @@ interface SpeechRecInstance {
 let activeRecognition: SpeechRecInstance | null = null;
 
 export const SpeechRecognitionService = {
+  requestNativeAudioPermission(): boolean {
+    if (typeof window === 'undefined') return false;
+    const w = window as unknown as { VycAppBridge?: { requestAudioPermission?: () => boolean } };
+    if (w.VycAppBridge?.requestAudioPermission) {
+      return w.VycAppBridge.requestAudioPermission();
+    }
+    return true;
+  },
+
   isSupported(): boolean {
     if (typeof window === 'undefined') return false;
     const w = window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
@@ -42,6 +51,7 @@ export const SpeechRecognitionService = {
       return false;
     }
 
+    this.requestNativeAudioPermission();
     this.stopListening();
 
     try {
@@ -94,6 +104,46 @@ export const SpeechRecognitionService = {
       // ignore
     }
     activeRecognition = null;
+  },
+
+  async recordAndTranscribeOpenAi(apiKey: string, lang?: string): Promise<string> {
+    this.requestNativeAudioPermission();
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      throw new Error('Audio recording is not supported on this device.');
+    }
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const chunks: BlobPart[] = [];
+    const recorder = new MediaRecorder(stream);
+    const audioBlob = await new Promise<Blob>((resolve, reject) => {
+      recorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) chunks.push(e.data);
+      };
+      recorder.onerror = () => reject(new Error('Audio recording failed.'));
+      recorder.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        resolve(new Blob(chunks, { type: recorder.mimeType || 'audio/webm' }));
+      };
+      recorder.start();
+      setTimeout(() => {
+        if (recorder.state === 'recording') recorder.stop();
+      }, 4500);
+    });
+
+    const form = new FormData();
+    form.append('file', audioBlob, 'voice.webm');
+    form.append('model', 'whisper-1');
+    if (lang) form.append('language', lang.split('-')[0]);
+
+    const res = await fetch('https://api.openai.com/v1/audio/transcriptions', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiKey}` },
+      body: form,
+    });
+    if (!res.ok) {
+      throw new Error(`OpenAI Whisper failed (HTTP ${res.status}).`);
+    }
+    const json = (await res.json()) as { text?: string };
+    return (json.text || '').trim();
   },
 };
 

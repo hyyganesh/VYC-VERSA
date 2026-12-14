@@ -119,23 +119,22 @@ const DOCK_TABS: Array<{
 }> = [
   { id: 'home', label: 'Home', icon: Home },
   { id: 'explore', label: 'Tools', icon: Layers },
-  { id: 'files', label: 'Files', icon: FolderOpen },
   { id: 'favorites', label: 'Bookmarks', icon: Bookmark },
   { id: 'history', label: 'History', icon: Clock },
 ];
 
 const MORPH_SPRING = {
   type: 'spring' as const,
-  stiffness: 860,
-  damping: 38,
-  mass: 0.34,
+  stiffness: 980,
+  damping: 36,
+  mass: 0.28,
 };
 
 const BOUNCE_SPRING = {
   type: 'spring' as const,
-  stiffness: 820,
-  damping: 28,
-  mass: 0.34,
+  stiffness: 920,
+  damping: 26,
+  mass: 0.28,
 };
 
 const SEARCH_SPRING = {

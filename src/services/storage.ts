@@ -46,7 +46,7 @@ export const DEFAULT_VISUAL_EXPERIENCE: VisualExperienceSettings = {
 
 const DEFAULT_PREFS: UserPreferences = {
   theme: 'light',
-  colorTheme: 'spider-man',
+  colorTheme: 'midnight-blue',
   customWallpaperDim: 38,
   fontFamily: 'modern',
   dotMatrixEnabled: false,
@@ -131,8 +131,8 @@ export const storageService = {
     try {
       const hasSpiderMig = localStorage.getItem(KEYS.SPIDER_MAN_MIGRATED) === '1';
       if (!hasSpiderMig) {
-        if (!saved.colorTheme || saved.colorTheme === 'midnight-blue' || saved.colorTheme === 'iron-man') {
-          colorTheme = 'spider-man';
+        if (!saved.colorTheme) {
+          colorTheme = DEFAULT_PREFS.colorTheme;
         }
         localStorage.setItem(KEYS.IRON_MAN_MIGRATED, '1');
         localStorage.setItem(KEYS.SPIDER_MAN_MIGRATED, '1');
