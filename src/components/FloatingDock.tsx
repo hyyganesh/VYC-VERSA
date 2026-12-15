@@ -578,13 +578,16 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
                           aria-label={tab.label}
                           aria-current={isActive ? 'page' : undefined}
                           title={tab.label}
-                          className={`relative min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white transition-colors duration-150 ${
+                          className={`relative min-h-[46px] min-w-[44px] flex flex-col items-center justify-center gap-0.5 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white transition-colors duration-150 ${
                             isActive
-                              ? 'vyc-dock-tab-active text-black dark:text-white'
-                              : 'text-neutral-500 dark:text-neutral-400 hover:text-black dark:hover:text-white'
+                              ? 'vyc-dock-tab-active text-[var(--vyc-ink)]'
+                              : 'text-[var(--vyc-ink-muted)] hover:text-[var(--vyc-ink)]'
                           }`}
                         >
-                          <Icon className="w-[21px] h-[21px]" strokeWidth={isActive ? 2.2 : 1.75} />
+                          <Icon className="w-[18px] h-[18px]" strokeWidth={isActive ? 2.25 : 1.8} />
+                          <span className="text-[10px] font-semibold leading-none tracking-tight">
+                            {tab.label}
+                          </span>
                         </motion.button>
                       );
                     })}

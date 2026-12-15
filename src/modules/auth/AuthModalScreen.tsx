@@ -162,7 +162,7 @@ export const AuthModalScreen: React.FC<AuthModalScreenProps> = ({ open, onClose,
             initial={{ opacity: 0, y: 18, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 14, scale: 0.97 }}
-            className="vyc-glass-card w-full max-w-md max-h-[90vh] overflow-y-auto rounded-3xl p-5 sm:p-6 space-y-5 shadow-2xl"
+            className="vyc-lg-surface vyc-glass-card w-full max-w-md max-h-[90vh] overflow-y-auto rounded-3xl p-5 sm:p-6 space-y-5 text-[var(--vyc-ink)]"
           >
             {/* Header */}
             <div className="flex items-start justify-between gap-3">
@@ -181,7 +181,7 @@ export const AuthModalScreen: React.FC<AuthModalScreenProps> = ({ open, onClose,
                 type="button"
                 onClick={onClose}
                 aria-label="Close account modal"
-                className="p-2 rounded-full hover:bg-white/10 transition-colors"
+                className="vyc-lg-pill w-8 h-8 flex items-center justify-center transition-transform active:scale-90"
               >
                 <X className="w-4 h-4" />
               </button>

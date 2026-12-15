@@ -29,12 +29,12 @@ function installMockLocalStorage() {
 function runThemeTests() {
   const store = installMockLocalStorage();
 
-  // Default theme is Light Midnight Electric (midnight-blue) and Modern Sans font
+  // Default theme is Light Liquid Glass (liquid-glass) and Modern Sans font
   const initial = storageService.getPreferences();
   assert.equal(initial.theme, 'light');
-  assert.equal(initial.colorTheme, 'midnight-blue');
+  assert.equal(initial.colorTheme, 'liquid-glass');
   assert.equal(initial.fontFamily, 'modern');
-  assert.equal(COLOR_THEME_LIST.length, 9);
+  assert.equal(COLOR_THEME_LIST.length, 10);
 
   // Palette design token verification
   assert.equal(COLOR_THEMES['spider-man'].mainBg, '#04060D');
@@ -71,9 +71,9 @@ function runThemeTests() {
   assert.equal(isValidColorTheme('aurora-blue'), true);
   assert.equal(isValidColorTheme('neon-pink'), false);
 
-  // Invalid persisted value falls back safely to midnight-blue
+  // Invalid persisted value falls back safely to liquid-glass
   store.set('vyc_versa_prefs', JSON.stringify({ theme: 'dark', colorTheme: 'invalid' }));
-  assert.equal(storageService.getPreferences().colorTheme, 'midnight-blue');
+  assert.equal(storageService.getPreferences().colorTheme, 'liquid-glass');
 
   // Custom user wallpaper storage & cleanup
   assert.equal(storageService.getCustomWallpaper(), null);

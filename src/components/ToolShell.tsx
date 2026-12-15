@@ -431,13 +431,13 @@ export const ResultActionBar: React.FC<ActionBarProps> = ({
 };
 
 export const MonoInputClass =
-  'w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-neutral-100 dark:bg-neutral-900 border border-black/12 dark:border-white/14 text-black dark:text-white placeholder:text-neutral-500 text-sm focus:outline-none focus:border-black dark:focus:border-white transition-colors';
+  'vyc-lg-pill w-full min-h-[44px] px-4 py-2.5 text-[var(--vyc-ink)] placeholder:text-[var(--vyc-ink-muted)] text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400/45 transition-all';
 
 export const MonoButtonPrimary =
-  'inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl bg-black text-white dark:bg-white dark:text-black text-sm font-medium hover:opacity-85 active:scale-[0.98] disabled:opacity-35 transition-all whitespace-nowrap shrink-0';
+  'inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-full bg-gradient-to-br from-cyan-500/85 to-violet-500/85 text-white border border-white/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_10px_22px_-10px_rgba(8,145,178,0.45)] text-sm font-semibold hover:brightness-105 active:scale-[0.97] disabled:opacity-35 transition-all whitespace-nowrap shrink-0';
 
 export const MonoButtonSecondary =
-  'inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl border border-black/15 dark:border-white/15 text-black dark:text-white text-sm font-medium hover:bg-black/5 dark:hover:bg-white/10 active:scale-[0.98] disabled:opacity-35 transition-all whitespace-nowrap shrink-0';
+  'vyc-lg-pill inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 text-[var(--vyc-ink)] text-sm font-medium hover:brightness-105 active:scale-[0.97] disabled:opacity-35 transition-all whitespace-nowrap shrink-0';
 
 export const MonoSurface =
-  'vyc-glass-card rounded-2xl bg-neutral-50 dark:bg-[#0D0D0D] border border-black/10 dark:border-white/10 p-5';
+  'vyc-lg-surface vyc-glass-card rounded-3xl p-5';

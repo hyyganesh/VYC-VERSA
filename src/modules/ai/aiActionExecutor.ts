@@ -81,8 +81,8 @@ export const AI_ACTION_REGISTRY: AiActionRegistryEntry[] = [
   },
   {
     id: 'switch_ai_tab',
-    description: 'Switch Vyc AI workspace tab (chat, text, translate, pdf, live) with optional target language.',
-    inputSchema: '{ aiTab: "chat" | "live" | "text" | "translate" | "pdf"; targetLang?: string }',
+    description: 'Switch Vyc AI workspace tab (chat, text, translate, pdf) with optional target language.',
+    inputSchema: '{ aiTab: "chat" | "text" | "translate" | "pdf"; targetLang?: string }',
     requiredPermissions: ['none'],
     requiresConfirmationByDefault: false,
   },
@@ -140,7 +140,7 @@ export interface ParsedAiAction {
     themeMode?: 'dark' | 'light';
     colorTheme?: ColorThemeId;
     timerMinutes?: number;
-    aiTab?: 'chat' | 'live' | 'text' | 'translate' | 'pdf';
+    aiTab?: 'chat' | 'text' | 'translate' | 'pdf';
     targetLang?: string;
     fileCategory?: 'all' | 'recent' | 'images' | 'videos' | 'audio' | 'documents' | 'pdf' | 'downloads' | 'archives';
     fileSort?: 'name' | 'date' | 'size';
@@ -157,7 +157,7 @@ export interface AiActionExecutionResult {
   openSettings?: boolean;
   goBack?: boolean;
   goHome?: boolean;
-  aiTab?: 'chat' | 'live' | 'text' | 'translate' | 'pdf';
+  aiTab?: 'chat' | 'text' | 'translate' | 'pdf';
   targetLang?: string;
   fileNavIntent?: {
     category?: string;

@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { FolderPlus, Mic, Pin, Plus, Search, Star, Trash2, Upload } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { FolderPlus, Pin, Plus, Search, Star, Trash2, Upload } from 'lucide-react';
 import { MonoButtonPrimary, MonoButtonSecondary, MonoInputClass, MonoSurface, ResultActionBar } from '../../components/ToolShell';
 import { downloadText } from '../../services/storage';
 import { FolderRecord, productivityRepo, SmartNoteRecord } from './productivityRepo';
@@ -12,8 +12,6 @@ export const SmartNotesPanel: React.FC<{ onLogHistory: (s: string) => void }> = 
   const [search, setSearch] = useState('');
   const [tagDraft, setTagDraft] = useState('');
   const [folderDraft, setFolderDraft] = useState('');
-  const [isDictating, setIsDictating] = useState(false);
-  const recognitionRef = useRef<{ stop: () => void } | null>(null);
 
   useEffect(() => {
     void (async () => {
@@ -86,44 +84,6 @@ export const SmartNotesPanel: React.FC<{ onLogHistory: (s: string) => void }> = 
     await refreshNotes();
     setActiveId(created.id);
     onLogHistory(`Imported note "${file.name}"`);
-  };
-
-  const toggleVoiceNote = () => {
-    if (isDictating) {
-      recognitionRef.current?.stop();
-      setIsDictating(false);
-      return;
-    }
-    const SpeechRec =
-      (window as unknown as { SpeechRecognition?: new () => unknown; webkitSpeechRecognition?: new () => unknown })
-        .SpeechRecognition ||
-      (window as unknown as { webkitSpeechRecognition?: new () => unknown }).webkitSpeechRecognition;
-    if (!SpeechRec || !active) return;
-    const rec = new SpeechRec() as {
-      lang: string;
-      interimResults: boolean;
-      onresult: (ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
-      onerror: () => void;
-      onend: () => void;
-      start: () => void;
-      stop: () => void;
-    };
-    rec.lang = 'en-US';
-    rec.interimResults = false;
-    rec.onresult = (ev) => {
-      const transcript = Array.from(ev.results)
-        .map((r) => r[0]?.transcript || '')
-        .join(' ')
-        .trim();
-      if (transcript) {
-        void patchActive({ content: `${active.content}${active.content ? '\n' : ''}${transcript}` });
-      }
-    };
-    rec.onerror = () => setIsDictating(false);
-    rec.onend = () => setIsDictating(false);
-    recognitionRef.current = rec;
-    setIsDictating(true);
-    rec.start();
   };
 
   return (
@@ -258,14 +218,6 @@ export const SmartNotesPanel: React.FC<{ onLogHistory: (s: string) => void }> = 
                 className={MonoButtonSecondary}
               >
                 <Star className="w-4 h-4" fill={active.isFavorite ? 'currentColor' : 'none'} />
-              </button>
-              <button
-                type="button"
-                onClick={toggleVoiceNote}
-                aria-label="Voice dictation"
-                className={`${MonoButtonSecondary} ${isDictating ? 'bg-black text-white dark:bg-white dark:text-black' : ''}`}
-              >
-                <Mic className="w-4 h-4" />
               </button>
             </div>
 

@@ -176,15 +176,17 @@ function computeNormalizedGlassParams(settings: VisualExperienceSettings) {
 export function applyGlobalVisualTheme(
   settings: VisualExperienceSettings,
   theme: 'dark' | 'light',
-  colorTheme: ColorThemeId = 'spider-man'
+  colorTheme: ColorThemeId = 'liquid-glass'
 ): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
   const { presetMeta, fillAlpha, effectiveBlur, backdropCss } =
     computeNormalizedGlassParams(settings);
-  const palette = COLOR_THEMES[colorTheme] ?? COLOR_THEMES['spider-man'];
+  const palette = COLOR_THEMES[colorTheme] ?? COLOR_THEMES['liquid-glass'];
   const isForcedDarkPalette =
     palette.id === 'midnight-crimson' || palette.id === 'aurora-blue';
+  const isLiquidGlassLight = palette.id === 'liquid-glass' && theme === 'light';
+  const isLiquidGlassDark = palette.id === 'liquid-glass' && theme === 'dark';
   const isCustomDarkPalette =
     isForcedDarkPalette ||
     ((palette.id === 'spider-man' ||
@@ -209,7 +211,9 @@ export function applyGlobalVisualTheme(
   // Higher-legibility fill for main app dock & surfaces while tracking transparency slider
   const dockAlpha = Number(Math.max(0.14, Math.min(0.92, fillAlpha + 0.14)).toFixed(2));
   const darkBase =
-    palette.id === 'spider-man'
+    palette.id === 'liquid-glass'
+      ? `rgba(18, 28, 48, ${Math.min(0.68, Math.max(0.42, fillAlpha))})`
+      : palette.id === 'spider-man'
       ? `rgba(6, 9, 20, ${Math.min(0.84, dockAlpha)})`
       : palette.id === 'iron-man'
         ? `rgba(0, 0, 0, ${Math.min(0.84, dockAlpha)})`
@@ -231,7 +235,9 @@ export function applyGlobalVisualTheme(
                   ? `rgba(22, 22, 24, ${dockAlpha})`
                   : `rgba(16, 16, 18, ${dockAlpha})`;
   const lightBase =
-    palette.id === 'spider-man'
+    palette.id === 'liquid-glass'
+      ? `rgba(255, 255, 255, ${Math.min(0.72, Math.max(0.46, fillAlpha))})`
+      : palette.id === 'spider-man'
       ? `rgba(248, 250, 255, ${Math.min(0.86, dockAlpha)})`
       : palette.id === 'iron-man'
         ? `rgba(255, 255, 255, ${Math.min(0.86, dockAlpha)})`
@@ -249,7 +255,56 @@ export function applyGlobalVisualTheme(
               ? `rgba(247, 246, 243, ${dockAlpha})`
               : `rgba(244, 244, 244, ${dockAlpha})`;
 
-  if (isCustomDarkPalette) {
+  if (isLiquidGlassLight) {
+    root.style.setProperty('--vyc-bg', '#E6F0F5');
+    root.style.setProperty('--vyc-bg-secondary', '#EEF6F9');
+    root.style.setProperty('--vyc-bg-gradient', palette.primaryGradient);
+    root.style.setProperty('--vyc-header-bg', 'rgba(255, 255, 255, 0.58)');
+    root.style.setProperty('--vyc-header-radial', palette.headerRadial);
+    root.style.setProperty('--vyc-card-bg', 'rgba(255, 255, 255, 0.56)');
+    root.style.setProperty('--vyc-card-gradient', palette.elevatedCardGradient);
+    root.style.setProperty('--vyc-surface', 'rgba(255, 255, 255, 0.52)');
+    root.style.setProperty('--vyc-surface-elevated', 'rgba(255, 255, 255, 0.72)');
+    root.style.setProperty('--vyc-input-bg', 'rgba(255, 255, 255, 0.68)');
+    root.style.setProperty('--vyc-ink', '#0F172A');
+    root.style.setProperty('--vyc-ink-muted', '#334155');
+    root.style.setProperty('--vyc-border', 'rgba(255, 255, 255, 0.78)');
+    root.style.setProperty('--vyc-border-strong', 'rgba(255, 255, 255, 0.94)');
+    root.style.setProperty('--vyc-accent', '#0891B2');
+    root.style.setProperty('--vyc-accent-secondary', '#7C3AED');
+    root.style.setProperty('--vyc-accent-highlight', '#06B6D4');
+    root.style.setProperty('--vyc-accent-text', '#FFFFFF');
+    root.style.setProperty('--vyc-accent-glow', 'rgba(6, 182, 212, 0.28)');
+  } else if (isLiquidGlassDark) {
+    root.style.setProperty('--vyc-bg', '#080E1A');
+    root.style.setProperty('--vyc-bg-secondary', '#0F172A');
+    root.style.setProperty(
+      '--vyc-bg-gradient',
+      'radial-gradient(115% 65% at 15% 0%, rgba(34, 211, 238, 0.18) 0%, transparent 56%), radial-gradient(100% 60% at 88% 12%, rgba(167, 139, 250, 0.20) 0%, transparent 54%), radial-gradient(120% 65% at 50% 100%, rgba(52, 211, 153, 0.14) 0%, transparent 60%), linear-gradient(180deg, #070C17 0%, #0E1729 52%, #080E1A 100%)'
+    );
+    root.style.setProperty('--vyc-header-bg', 'rgba(18, 28, 48, 0.58)');
+    root.style.setProperty(
+      '--vyc-header-radial',
+      'radial-gradient(85% 130% at 50% 0%, rgba(34, 211, 238, 0.16) 0%, rgba(167, 139, 250, 0.12) 60%, transparent 100%)'
+    );
+    root.style.setProperty('--vyc-card-bg', 'rgba(18, 28, 48, 0.56)');
+    root.style.setProperty(
+      '--vyc-card-gradient',
+      'linear-gradient(145deg, rgba(255, 255, 255, 0.12) 0%, rgba(30, 48, 80, 0.58) 52%, rgba(67, 56, 202, 0.24) 100%)'
+    );
+    root.style.setProperty('--vyc-surface', 'rgba(18, 28, 48, 0.54)');
+    root.style.setProperty('--vyc-surface-elevated', 'rgba(30, 46, 74, 0.68)');
+    root.style.setProperty('--vyc-input-bg', 'rgba(15, 23, 42, 0.64)');
+    root.style.setProperty('--vyc-ink', '#F8FAFC');
+    root.style.setProperty('--vyc-ink-muted', '#CBD5E1');
+    root.style.setProperty('--vyc-border', 'rgba(255, 255, 255, 0.22)');
+    root.style.setProperty('--vyc-border-strong', 'rgba(255, 255, 255, 0.38)');
+    root.style.setProperty('--vyc-accent', '#22D3EE');
+    root.style.setProperty('--vyc-accent-secondary', '#A78BFA');
+    root.style.setProperty('--vyc-accent-highlight', '#67E8F9');
+    root.style.setProperty('--vyc-accent-text', '#080E1A');
+    root.style.setProperty('--vyc-accent-glow', 'rgba(34, 211, 238, 0.32)');
+  } else if (isCustomDarkPalette) {
     root.style.setProperty('--vyc-bg', palette.mainBg);
     root.style.setProperty('--vyc-bg-secondary', palette.secondaryBg);
     root.style.setProperty('--vyc-bg-gradient', palette.primaryGradient);
@@ -456,7 +511,11 @@ export function applyGlobalVisualTheme(
 
   root.style.setProperty(
     '--vyc-glass-border',
-    palette.id === 'spider-man'
+    palette.id === 'liquid-glass'
+      ? isDark
+        ? 'rgba(255, 255, 255, 0.24)'
+        : 'rgba(255, 255, 255, 0.82)'
+      : palette.id === 'spider-man'
       ? isDark
         ? 'rgba(225, 29, 72, 0.42)'
         : 'rgba(225, 29, 72, 0.28)'
@@ -497,7 +556,11 @@ export function applyGlobalVisualTheme(
     '--vyc-glass-tile',
     isCustomDarkPalette
       ? palette.tileBg
-      : isSpiderManLight
+      : isLiquidGlassLight
+        ? 'rgba(255, 255, 255, 0.54)'
+        : isLiquidGlassDark
+          ? 'rgba(255, 255, 255, 0.10)'
+          : isSpiderManLight
         ? 'rgba(225, 29, 72, 0.08)'
         : isIronManLight
           ? 'rgba(248, 24, 29, 0.08)'

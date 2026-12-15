@@ -46,7 +46,7 @@ export const DEFAULT_VISUAL_EXPERIENCE: VisualExperienceSettings = {
 
 const DEFAULT_PREFS: UserPreferences = {
   theme: 'light',
-  colorTheme: 'midnight-blue',
+  colorTheme: 'liquid-glass',
   customWallpaperDim: 38,
   fontFamily: 'modern',
   dotMatrixEnabled: false,

@@ -7,14 +7,12 @@ import {
   Download,
   FileText,
   Languages,
-  Mic,
   Plus,
   Send,
   Sparkles,
   Square,
   Trash2,
   Upload,
-  Volume2,
   Wifi,
   WifiOff,
   X,
@@ -58,7 +56,6 @@ export const VycAiPanel: React.FC<{
   const [messages, setMessages] = useState<AiMessageRecord[]>([]);
   const [prompt, setPrompt] = useState('');
   const [isSending, setIsSending] = useState(false);
-  const [isListening, setIsListening] = useState(false);
   const [showMemory, setShowMemory] = useState(false);
   const [memory, setMemory] = useState<AiMemoryItem[]>([]);
   const [memoryDraft, setMemoryDraft] = useState('');
@@ -169,44 +166,6 @@ export const VycAiPanel: React.FC<{
     abortRef.current?.abort();
     abortRef.current = null;
     setIsSending(false);
-  };
-
-  const handleVoiceInput = () => {
-    const SpeechRec =
-      (window as unknown as { SpeechRecognition?: new () => unknown; webkitSpeechRecognition?: new () => unknown })
-        .SpeechRecognition ||
-      (window as unknown as { webkitSpeechRecognition?: new () => unknown }).webkitSpeechRecognition;
-    if (!SpeechRec) return;
-
-    const rec = new SpeechRec() as {
-      lang: string;
-      interimResults: boolean;
-      onresult: (ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
-      onerror: () => void;
-      onend: () => void;
-      start: () => void;
-    };
-    rec.lang = 'en-US';
-    rec.interimResults = false;
-    rec.onresult = (ev) => {
-      const transcript = Array.from(ev.results)
-        .map((r) => r[0]?.transcript || '')
-        .join(' ')
-        .trim();
-      if (transcript) {
-        setPrompt((p) => `${p ? `${p} ` : ''}${transcript}`);
-      }
-    };
-    rec.onerror = () => setIsListening(false);
-    rec.onend = () => setIsListening(false);
-    setIsListening(true);
-    rec.start();
-  };
-
-  const speakText = (text: string) => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
   };
 
   const handleConfirmAction = async (msgId: string, proposal: AiActionProposal) => {
@@ -439,9 +398,6 @@ export const VycAiPanel: React.FC<{
                     {m.role === 'assistant' && (
                       <div className="mt-1.5 flex items-center justify-between gap-3 text-[10px] font-mono text-neutral-500">
                         <span>{m.offlineUsed ? 'Offline Engine' : 'Cloud Proxy'}</span>
-                        <button type="button" onClick={() => speakText(m.content)} aria-label="Read aloud">
-                          <Volume2 className="w-3 h-3" />
-                        </button>
                       </div>
                     )}
                   </div>
@@ -480,14 +436,6 @@ export const VycAiPanel: React.FC<{
             }}
             className="flex gap-2"
           >
-            <button
-              type="button"
-              onClick={handleVoiceInput}
-              aria-label="Voice input"
-              className={`${MonoButtonSecondary} ${isListening ? 'bg-black text-white dark:bg-white dark:text-black' : ''}`}
-            >
-              <Mic className="w-4 h-4" />
-            </button>
             <input
               type="text"
               value={prompt}

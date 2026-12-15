@@ -30,6 +30,38 @@ export interface ColorThemeTokens {
 }
 
 export const COLOR_THEMES: Record<ColorThemeId, ColorThemeTokens> = {
+  'liquid-glass': {
+    id: 'liquid-glass',
+    name: 'Liquid Glass',
+    subtitle: 'Spatial Translucent Glass · Cyan, Mint & Lavender',
+    description:
+      'Default refractive glassmorphism with frosted translucent layers, white specular rims, and subtle cyan, mint & lavender reflections.',
+    isDarkPalette: false,
+    mainBg: '#E6F0F5',
+    secondaryBg: '#EEF5FA',
+    primaryGradient:
+      'radial-gradient(115% 65% at 15% 0%, rgba(165, 243, 252, 0.48) 0%, transparent 56%), radial-gradient(100% 60% at 88% 12%, rgba(196, 181, 253, 0.42) 0%, transparent 54%), radial-gradient(120% 65% at 50% 100%, rgba(167, 243, 208, 0.42) 0%, transparent 60%), linear-gradient(180deg, #E2EFF6 0%, #EEF6F9 48%, #E7F0F7 100%)',
+    headerBg: 'rgba(255, 255, 255, 0.56)',
+    headerRadial:
+      'radial-gradient(85% 130% at 50% 0%, rgba(165, 243, 252, 0.30) 0%, rgba(196, 181, 253, 0.18) 60%, transparent 100%)',
+    cardBg: 'rgba(255, 255, 255, 0.58)',
+    elevatedCardGradient:
+      'linear-gradient(145deg, rgba(255, 255, 255, 0.80) 0%, rgba(232, 248, 252, 0.62) 52%, rgba(237, 233, 254, 0.60) 100%)',
+    surfaceInset: 'rgba(255, 255, 255, 0.44)',
+    accentPrimary: '#0891B2',
+    accentSecondary: '#7C3AED',
+    accentHighlight: '#06B6D4',
+    accentText: '#FFFFFF',
+    accentGlow: 'rgba(6, 182, 212, 0.28)',
+    textPrimary: '#0F172A',
+    textSecondary: '#334155',
+    border: 'rgba(255, 255, 255, 0.72)',
+    borderStrong: 'rgba(255, 255, 255, 0.92)',
+    inputBg: 'rgba(255, 255, 255, 0.68)',
+    navBg: 'rgba(255, 255, 255, 0.60)',
+    tileBg: 'rgba(255, 255, 255, 0.48)',
+    previewSwatches: ['#E6F0F5', '#A5F3FC', '#C4B5FD', '#0F172A'],
+  },
   'spider-man': {
     id: 'spider-man',
     name: 'Spider-Man Version',
@@ -300,6 +332,7 @@ export const COLOR_THEMES: Record<ColorThemeId, ColorThemeTokens> = {
 };
 
 export const COLOR_THEME_LIST: ColorThemeTokens[] = [
+  COLOR_THEMES['liquid-glass'],
   COLOR_THEMES['ocean-mist'],
   COLOR_THEMES['dusty-rose'],
   COLOR_THEMES['amber-spatial'],
@@ -313,6 +346,7 @@ export const COLOR_THEME_LIST: ColorThemeTokens[] = [
 
 export function isValidColorTheme(value: unknown): value is ColorThemeId {
   return (
+    value === 'liquid-glass' ||
     value === 'spider-man' ||
     value === 'iron-man' ||
     value === 'midnight-blue' ||

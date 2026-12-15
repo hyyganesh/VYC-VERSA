@@ -24,6 +24,7 @@ import {
   X,
 } from 'lucide-react';
 import { ToolIcon } from '../components/ToolIcon';
+import { GlassSearchField } from '../components/LiquidGlassUI';
 import { ThemeSelectorGrid } from '../components/ThemeSelectorGrid';
 import { SmartDashboardSection } from '../modules/dashboard/SmartDashboardWidgets';
 import { AccountAndBackupSection } from '../modules/sync/AccountAndBackupSection';
@@ -125,19 +126,19 @@ interface ToolCardProps {
 
 const ToolCard: React.FC<ToolCardProps> = ({ tool, isFavorite, onOpen, onToggleFavorite }) => {
   return (
-    <div className="vyc-glass-card vyc-bounce group rounded-2xl bg-neutral-50 dark:bg-[#0D0D0D] border border-black/10 dark:border-white/12 hover:border-black/32 dark:hover:border-white/32 hover:-translate-y-0.5 p-4 flex flex-col justify-between gap-3">
+    <div className="vyc-lg-surface vyc-glass-card vyc-bounce group rounded-3xl hover:-translate-y-0.5 p-4 flex flex-col justify-between gap-3">
       <div className="flex items-start justify-between gap-3">
         <button
           type="button"
           onClick={() => onOpen(tool)}
           className="flex items-start gap-3 text-left min-w-0 flex-1 focus-visible:outline-none"
         >
-          <span className="vyc-spatial-tile w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-black dark:text-white group-hover:bg-black group-hover:text-white dark:group-hover:bg-white dark:group-hover:text-black transition-colors duration-150">
+          <span className="vyc-spatial-tile w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-[var(--vyc-ink)] group-hover:scale-105 transition-transform duration-150">
             <ToolIcon name={tool.iconName} className="w-[18px] h-[18px]" />
           </span>
           <div className="min-w-0">
-            <div className="text-sm font-semibold text-black dark:text-white truncate">{tool.name}</div>
-            <div className="mt-0.5 text-xs text-neutral-500">
+            <div className="text-sm font-semibold text-[var(--vyc-ink)] truncate">{tool.name}</div>
+            <div className="mt-0.5 text-xs text-[var(--vyc-ink-muted)]">
               {CATEGORY_MAP[tool.category]?.shortName} · {tool.offline ? 'Offline' : 'Live'}
             </div>
           </div>
@@ -197,6 +198,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
 }) => {
   const [showAllCategories, setShowAllCategories] = useState(false);
 
+  const searchMatches = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return [];
+    return TOOLS_REGISTRY.filter(
+      (t) =>
+        t.name.toLowerCase().includes(q) ||
+        t.description.toLowerCase().includes(q) ||
+        t.keywords.some((k) => k.toLowerCase().includes(q))
+    ).slice(0, 8);
+  }, [searchQuery]);
+
   const recentTools = useMemo(() => {
     const ids = recentIds.length > 0 ? recentIds : DEFAULT_RECENT_IDS;
     return ids.map((id) => TOOL_MAP[id]).filter(Boolean).slice(0, 8);
@@ -249,9 +261,63 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <h1 className="text-[28px] sm:text-4xl font-bold tracking-tight text-black dark:text-white leading-tight">
             Everything you need in one place.
           </h1>
-          <p className="text-sm text-neutral-500 dark:text-neutral-400">
+          <p className="text-sm text-[var(--vyc-ink-muted)]">
             Your everyday utility workspace – 130+ tools.
           </p>
+        </div>
+
+        {/* Liquid Glass Pill Search Bar (Text-Based AI + Tool Search) */}
+        <div className="space-y-2.5">
+          <GlassSearchField
+            value={searchQuery}
+            onChange={onSearchQueryChange}
+            placeholder="Search anything..."
+            onSubmit={() => {
+              if (searchMatches[0]) onOpenTool(searchMatches[0]);
+              else if (searchQuery.trim()) openById('vyc-ai-assistant');
+            }}
+            rightSlot={
+              searchQuery.trim() ? (
+                <button
+                  type="button"
+                  onClick={() => openById('vyc-ai-assistant')}
+                  className="vyc-lg-pill px-3 py-1.5 text-[11px] font-semibold bg-gradient-to-r from-cyan-500/25 to-violet-500/25 text-[var(--vyc-ink)] shrink-0"
+                >
+                  Ask AI
+                </button>
+              ) : undefined
+            }
+          />
+          {searchQuery.trim() && (
+            <div className="vyc-lg-surface vyc-glass-card rounded-3xl p-3 space-y-2">
+              {searchMatches.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {searchMatches.map((tool) => (
+                    <button
+                      key={tool.id}
+                      type="button"
+                      onClick={() => onOpenTool(tool)}
+                      className="vyc-lg-pill px-3 py-2 flex items-center gap-2.5 text-left hover:brightness-105 transition-all"
+                    >
+                      <ToolIcon name={tool.iconName} className="w-4 h-4 shrink-0 text-[var(--vyc-accent)]" />
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-semibold text-[var(--vyc-ink)] truncate">{tool.name}</div>
+                        <div className="text-[11px] text-[var(--vyc-ink-muted)] truncate">{tool.description}</div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => openById('vyc-ai-assistant')}
+                  className="w-full py-2 text-xs font-semibold text-cyan-600 dark:text-cyan-300"
+                >
+                  No direct tool match — Ask Vyc AI about "{searchQuery.trim()}" →
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Horizontal Quick Action Chips (Reference-Matched) */}
@@ -361,16 +427,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
               key={cat.id}
               type="button"
               onClick={() => onSelectCategory(cat.id)}
-              className="vyc-glass-card vyc-bounce group rounded-[20px] bg-neutral-50 dark:bg-[#0D0D0D] border border-black/10 dark:border-white/12 hover:border-black/35 dark:hover:border-white/35 hover:-translate-y-0.5 px-3 py-5 flex flex-col items-center justify-center text-center gap-2"
+              className="vyc-lg-surface vyc-glass-card vyc-bounce group rounded-[24px] hover:-translate-y-0.5 px-3 py-5 flex flex-col items-center justify-center text-center gap-2"
             >
-              <span className="w-10 h-10 rounded-xl flex items-center justify-center text-black dark:text-white group-hover:scale-110 transition-transform duration-150">
-                <ToolIcon name={cat.iconName} className="w-6 h-6" />
+              <span className="vyc-spatial-tile w-10 h-10 rounded-xl flex items-center justify-center text-[var(--vyc-ink)] group-hover:scale-110 transition-transform duration-150">
+                <ToolIcon name={cat.iconName} className="w-5 h-5" />
               </span>
               <div className="space-y-0.5 min-w-0 w-full">
-                <div className="text-xs sm:text-sm font-semibold text-black dark:text-white truncate">
+                <div className="text-xs sm:text-sm font-semibold text-[var(--vyc-ink)] truncate">
                   {HOME_CATEGORY_LABELS[cat.id] || cat.shortName}
                 </div>
-                <div className="text-[11px] font-mono text-neutral-500 tabular-nums">
+                <div className="text-[11px] font-mono text-[var(--vyc-ink-muted)] tabular-nums">
                   {cat.count} tools
                 </div>
               </div>

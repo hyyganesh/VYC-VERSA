@@ -191,7 +191,7 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({
             aria-hidden="true"
           />
 
-          {/* Monochrome Glass Panel */}
+          {/* Liquid Glass Mini Profile Bar Panel */}
           <motion.div
             initial={
               animationsEnabled
@@ -205,7 +205,7 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({
                 : { opacity: 0 }
             }
             transition={springTransition}
-            className="relative z-10 w-full max-w-[370px] max-h-[calc(100dvh-96px)] overflow-y-auto overscroll-contain rounded-3xl border border-black/15 dark:border-white/18 bg-white/90 dark:bg-[#0B0B0D]/90 text-black dark:text-white shadow-[0_24px_60px_rgba(0,0,0,0.28)] dark:shadow-[0_24px_64px_rgba(0,0,0,0.82)] backdrop-blur-2xl"
+            className="vyc-lg-surface vyc-glass-card relative z-10 w-full max-w-[370px] max-h-[calc(100dvh-96px)] overflow-y-auto overscroll-contain rounded-3xl text-[var(--vyc-ink)]"
           >
             {/* Top Subtle Specular Rim */}
             <div
@@ -222,7 +222,7 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Close profile menu"
-                className="vyc-bounce w-8 h-8 rounded-full flex items-center justify-center border border-black/10 dark:border-white/14 bg-black/[0.04] dark:bg-white/[0.06] text-neutral-600 dark:text-neutral-300 hover:text-black dark:hover:text-white"
+                className="vyc-lg-pill vyc-bounce w-8 h-8 flex items-center justify-center text-[var(--vyc-ink-muted)] hover:text-[var(--vyc-ink)]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -230,7 +230,7 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({
 
             <div className="p-5 space-y-4">
               {/* Avatar + Username Card */}
-              <div className="rounded-2xl border border-black/10 dark:border-white/12 bg-black/[0.03] dark:bg-white/[0.04] p-4 space-y-4">
+              <div className="vyc-lg-surface vyc-glass-card rounded-2xl p-4 space-y-4">
                 <div className="flex items-center gap-3.5">
                   {/* Circular Profile Picture Frame (Natural Colors Preserved) */}
                   <button
@@ -239,7 +239,7 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({
                     aria-label={
                       profile.avatarDataUrl ? 'Change profile picture' : 'Upload profile picture'
                     }
-                    className="vyc-bounce relative w-16 h-16 rounded-full shrink-0 overflow-hidden border border-black/15 dark:border-white/25 bg-black/[0.06] dark:bg-white/[0.08] flex items-center justify-center shadow-[inset_0_1px_2px_rgba(255,255,255,0.4)] group"
+                    className="vyc-lg-pill vyc-bounce relative w-16 h-16 shrink-0 overflow-hidden flex items-center justify-center group"
                   >
                     {profile.avatarDataUrl ? (
                       <img
