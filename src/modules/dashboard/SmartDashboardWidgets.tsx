@@ -103,7 +103,7 @@ export const SmartDashboardSection: React.FC<SmartDashboardSectionProps> = ({
           key={id}
           type="button"
           onClick={() => onOpenToolById('todo-list')}
-          className="vyc-glass-card vyc-bounce text-left rounded-[20px] bg-neutral-50 dark:bg-[#0D0D0D] border border-black/10 dark:border-white/12 hover:border-black/35 dark:hover:border-white/35 p-4 space-y-2"
+          className="vyc-glass-card vyc-bounce text-left rounded-[20px] vyc-lg-surface hover:border-black/35 dark:hover:border-white/35 p-4 space-y-2"
         >
           <div className="flex items-center justify-between text-xs text-neutral-500">
             <span className="inline-flex items-center gap-1.5 font-medium">
@@ -129,7 +129,7 @@ export const SmartDashboardSection: React.FC<SmartDashboardSectionProps> = ({
           key={id}
           type="button"
           onClick={() => onOpenToolById(snapshot.activeTimerLabel?.includes('Pomodoro') ? 'pomodoro-timer' : 'countdown-timer')}
-          className="vyc-glass-card vyc-bounce text-left rounded-[20px] bg-neutral-50 dark:bg-[#0D0D0D] border border-black/10 dark:border-white/12 hover:border-black/35 dark:hover:border-white/35 p-4 space-y-2"
+          className="vyc-glass-card vyc-bounce text-left rounded-[20px] vyc-lg-surface hover:border-black/35 dark:hover:border-white/35 p-4 space-y-2"
         >
           <div className="flex items-center justify-between text-xs text-neutral-500">
             <span className="inline-flex items-center gap-1.5 font-medium">
@@ -153,7 +153,7 @@ export const SmartDashboardSection: React.FC<SmartDashboardSectionProps> = ({
           key={id}
           type="button"
           onClick={() => onOpenToolById('notes')}
-          className="vyc-glass-card vyc-bounce text-left rounded-[20px] bg-neutral-50 dark:bg-[#0D0D0D] border border-black/10 dark:border-white/12 hover:border-black/35 dark:hover:border-white/35 p-4 space-y-2"
+          className="vyc-glass-card vyc-bounce text-left rounded-[20px] vyc-lg-surface hover:border-black/35 dark:hover:border-white/35 p-4 space-y-2"
         >
           <div className="flex items-center justify-between text-xs text-neutral-500">
             <span className="inline-flex items-center gap-1.5 font-medium">
@@ -176,7 +176,7 @@ export const SmartDashboardSection: React.FC<SmartDashboardSectionProps> = ({
         key={id}
         type="button"
         onClick={() => onSelectCategory('productivity')}
-        className="vyc-glass-card vyc-bounce text-left rounded-[20px] bg-neutral-50 dark:bg-[#0D0D0D] border border-black/10 dark:border-white/12 hover:border-black/35 dark:hover:border-white/35 p-4 space-y-2"
+        className="vyc-glass-card vyc-bounce text-left rounded-[20px] vyc-lg-surface hover:border-black/35 dark:hover:border-white/35 p-4 space-y-2"
       >
         <div className="flex items-center justify-between text-xs text-neutral-500">
           <span className="inline-flex items-center gap-1.5 font-medium">

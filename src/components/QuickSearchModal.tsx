@@ -73,7 +73,7 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
             role="dialog"
             aria-modal="true"
             aria-label="Quick tool search"
-            className="vyc-glass-card w-full max-w-lg rounded-3xl bg-white dark:bg-[#0D0D0D] border border-black/15 dark:border-white/18 shadow-2xl overflow-hidden"
+            className="vyc-lg-surface vyc-glass-card w-full max-w-lg rounded-3xl overflow-hidden text-[var(--vyc-ink)]"
           >
             <div className="p-3.5 border-b border-black/10 dark:border-white/10 flex items-center gap-2.5">
               <Search className="w-4 h-4 text-neutral-500 shrink-0 ml-1" />

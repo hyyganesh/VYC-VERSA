@@ -884,14 +884,15 @@ export default function App() {
     [registerSubBackHandler, goBack, setToolStage]
   );
 
+  const isLiquidGlass = prefs.colorTheme === 'liquid-glass';
   const isIronMan = prefs.colorTheme === 'iron-man';
   const isSpiderMan = prefs.colorTheme === 'spider-man';
   const customDimOpacity = Math.max(0, Math.min(80, prefs.customWallpaperDim ?? 38)) / 100;
 
   return (
     <NavigationProvider value={navContextValue}>
-    <div className="vyc-app-shell relative h-dvh flex flex-col overflow-hidden bg-white text-black dark:bg-black dark:text-white transition-colors duration-200">
-      {/* Background Layer: User's Custom Uploaded Picture OR Built-In Iron Man Wallpaper */}
+    <div className="vyc-app-shell relative h-dvh flex flex-col overflow-hidden text-[var(--vyc-ink)] transition-colors duration-200">
+      {/* Background Layer: Custom Wallpaper, Reference Liquid Glass Wallpaper, or Iron Man Wallpaper */}
       {customWallpaperUrl ? (
         <div
           aria-hidden="true"
@@ -914,6 +915,35 @@ export default function App() {
                   : `rgba(255, 255, 255, ${Math.max(0.25, customDimOpacity * 0.85)})`,
             }}
           />
+        </div>
+      ) : isLiquidGlass ? (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none"
+        >
+          <img
+            src="/wallpapers/liquid-glass-bg.webp"
+            alt=""
+            decoding="async"
+            loading="eager"
+            draggable={false}
+            style={{
+              filter:
+                prefs.theme === 'dark'
+                  ? 'brightness(0.38) contrast(1.16) saturate(1.15)'
+                  : 'brightness(1.02) saturate(1.06)',
+            }}
+            className="h-full w-full object-cover object-center transition-[filter] duration-300"
+          />
+          {prefs.theme === 'dark' && (
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  'radial-gradient(circle at 50% 25%, rgba(14, 24, 46, 0.25) 0%, rgba(4, 8, 18, 0.62) 100%)',
+              }}
+            />
+          )}
         </div>
       ) : isIronMan ? (
         <div

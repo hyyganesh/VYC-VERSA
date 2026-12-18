@@ -343,7 +343,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <button
             type="button"
             onClick={() => onSelectCategory('file')}
-            className="vyc-bounce vyc-glass-card inline-flex items-center gap-2 min-h-[44px] px-4 rounded-2xl bg-neutral-100 dark:bg-[#0E0E0E] border border-black/12 dark:border-white/14 text-black dark:text-white text-sm font-medium whitespace-nowrap shrink-0 hover:border-black/35 dark:hover:border-white/35"
+            className="vyc-bounce vyc-glass-card inline-flex items-center gap-2 min-h-[44px] px-4 rounded-2xl vyc-lg-surface text-black dark:text-white text-sm font-medium whitespace-nowrap shrink-0 hover:border-black/35 dark:hover:border-white/35"
           >
             <ArrowLeftRight className="w-4 h-4" strokeWidth={1.9} />
             <span>File Studio</span>
@@ -352,7 +352,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <button
             type="button"
             onClick={() => openById('images-to-pdf')}
-            className="vyc-bounce vyc-glass-card inline-flex items-center gap-2 min-h-[44px] px-4 rounded-2xl bg-neutral-100 dark:bg-[#0E0E0E] border border-black/12 dark:border-white/14 text-black dark:text-white text-sm font-medium whitespace-nowrap shrink-0 hover:border-black/35 dark:hover:border-white/35"
+            className="vyc-bounce vyc-glass-card inline-flex items-center gap-2 min-h-[44px] px-4 rounded-2xl vyc-lg-surface text-black dark:text-white text-sm font-medium whitespace-nowrap shrink-0 hover:border-black/35 dark:hover:border-white/35"
           >
             <FileText className="w-4 h-4" strokeWidth={1.9} />
             <span>Photos → PDFs</span>
@@ -361,7 +361,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <button
             type="button"
             onClick={() => onSelectCategory('image')}
-            className="vyc-bounce vyc-glass-card inline-flex items-center gap-2 min-h-[44px] px-4 rounded-2xl bg-neutral-100 dark:bg-[#0E0E0E] border border-black/12 dark:border-white/14 text-black dark:text-white text-sm font-medium whitespace-nowrap shrink-0 hover:border-black/35 dark:hover:border-white/35"
+            className="vyc-bounce vyc-glass-card inline-flex items-center gap-2 min-h-[44px] px-4 rounded-2xl vyc-lg-surface text-black dark:text-white text-sm font-medium whitespace-nowrap shrink-0 hover:border-black/35 dark:hover:border-white/35"
           >
             <Image className="w-4 h-4" strokeWidth={1.9} />
             <span>Image Lab</span>
@@ -370,7 +370,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <button
             type="button"
             onClick={() => openById('vyc-ai-assistant')}
-            className="vyc-bounce vyc-glass-card inline-flex items-center gap-2 min-h-[44px] px-4 rounded-2xl bg-neutral-100 dark:bg-[#0E0E0E] border border-black/12 dark:border-white/14 text-black dark:text-white text-sm font-medium whitespace-nowrap shrink-0 hover:border-black/35 dark:hover:border-white/35"
+            className="vyc-bounce vyc-glass-card inline-flex items-center gap-2 min-h-[44px] px-4 rounded-2xl vyc-lg-surface text-black dark:text-white text-sm font-medium whitespace-nowrap shrink-0 hover:border-black/35 dark:hover:border-white/35"
           >
             <QrCode className="w-4 h-4 hidden" />
             <span>Vyc AI</span>
@@ -379,7 +379,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <button
             type="button"
             onClick={() => openById('finance-tracker')}
-            className="vyc-bounce vyc-glass-card inline-flex items-center gap-2 min-h-[44px] px-4 rounded-2xl bg-neutral-100 dark:bg-[#0E0E0E] border border-black/12 dark:border-white/14 text-black dark:text-white text-sm font-medium whitespace-nowrap shrink-0 hover:border-black/35 dark:hover:border-white/35"
+            className="vyc-bounce vyc-glass-card inline-flex items-center gap-2 min-h-[44px] px-4 rounded-2xl vyc-lg-surface text-black dark:text-white text-sm font-medium whitespace-nowrap shrink-0 hover:border-black/35 dark:hover:border-white/35"
           >
             <span>Finance</span>
           </button>
@@ -387,7 +387,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <button
             type="button"
             onClick={() => openById('qr-code-generator')}
-            className="vyc-bounce vyc-glass-card inline-flex items-center gap-2 min-h-[44px] px-4 rounded-2xl bg-neutral-100 dark:bg-[#0E0E0E] border border-black/12 dark:border-white/14 text-black dark:text-white text-sm font-medium whitespace-nowrap shrink-0 hover:border-black/35 dark:hover:border-white/35"
+            className="vyc-bounce vyc-glass-card inline-flex items-center gap-2 min-h-[44px] px-4 rounded-2xl vyc-lg-surface text-black dark:text-white text-sm font-medium whitespace-nowrap shrink-0 hover:border-black/35 dark:hover:border-white/35"
           >
             <QrCode className="w-4 h-4" strokeWidth={1.9} />
             <span>QR Studio</span>
@@ -457,7 +457,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               key={tool.id}
               type="button"
               onClick={() => onOpenTool(tool)}
-              className="vyc-glass-card vyc-bounce snap-start shrink-0 w-[166px] sm:w-[196px] rounded-[20px] bg-neutral-50 dark:bg-[#0D0D0D] border border-black/10 dark:border-white/12 hover:border-black/35 dark:hover:border-white/35 hover:-translate-y-0.5 p-4 text-left flex flex-col justify-between gap-3"
+              className="vyc-glass-card vyc-bounce snap-start shrink-0 w-[166px] sm:w-[196px] rounded-[20px] vyc-lg-surface hover:border-black/35 dark:hover:border-white/35 hover:-translate-y-0.5 p-4 text-left flex flex-col justify-between gap-3"
             >
               <span className="w-9 h-9 rounded-xl bg-black/5 dark:bg-white/10 flex items-center justify-center text-black dark:text-white">
                 <ToolIcon name={tool.iconName} className="w-[18px] h-[18px]" />
@@ -491,7 +491,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             {favoriteTools.map((tool) => (
               <div
                 key={tool.id}
-                className="vyc-glass-card vyc-bounce snap-start shrink-0 w-[166px] sm:w-[196px] rounded-[20px] bg-neutral-50 dark:bg-[#0D0D0D] border border-black/10 dark:border-white/12 hover:border-black/35 dark:hover:border-white/35 hover:-translate-y-0.5 p-4 flex flex-col justify-between gap-3"
+                className="vyc-glass-card vyc-bounce snap-start shrink-0 w-[166px] sm:w-[196px] rounded-[20px] vyc-lg-surface hover:border-black/35 dark:hover:border-white/35 hover:-translate-y-0.5 p-4 flex flex-col justify-between gap-3"
               >
                 <div className="flex items-start justify-between gap-2">
                   <button
@@ -621,7 +621,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="inline-flex p-1 rounded-xl bg-neutral-100 dark:bg-neutral-900 border border-black/10 dark:border-white/10">
+          <div className="inline-flex p-1 rounded-xl vyc-lg-pill border border-black/10 dark:border-white/10">
             <button
               type="button"
               onClick={() => setBrowseMode('category')}
@@ -646,7 +646,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
             value={availability}
             onChange={(e) => setAvailability(e.target.value as 'all' | 'offline' | 'online')}
             aria-label="Filter by availability"
-            className="min-h-[38px] px-3 rounded-xl bg-neutral-100 dark:bg-neutral-900 border border-black/10 dark:border-white/10 text-xs"
+            className="min-h-[38px] px-3 rounded-xl vyc-lg-pill border border-black/10 dark:border-white/10 text-xs"
           >
             <option value="all">All ({TOOLS_REGISTRY.length})</option>
             <option value="offline">Offline Ready</option>
@@ -671,7 +671,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
           className={`vyc-bounce px-3.5 py-2 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 ${
             selectedCategory === 'all'
               ? 'bg-black text-white dark:bg-white dark:text-black'
-              : 'bg-neutral-100 dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white'
+              : 'vyc-lg-pill text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white'
           }`}
         >
           All · 130
@@ -684,7 +684,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
             className={`vyc-bounce px-3.5 py-2 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 ${
               selectedCategory === cat.id
                 ? 'bg-black text-white dark:bg-white dark:text-black'
-                : 'bg-neutral-100 dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white'
+                : 'vyc-lg-pill text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white'
             }`}
           >
             {cat.name} · {cat.count}
@@ -1435,7 +1435,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 className={`vyc-bounce p-3.5 rounded-xl border text-left flex items-center justify-between gap-3 ${
                   active
                     ? 'bg-black text-white border-black dark:bg-white dark:text-black dark:border-white'
-                    : 'vyc-glass-card bg-white dark:bg-black/40 border-black/12 dark:border-white/14 hover:border-black/35 dark:hover:border-white/35'
+                    : 'vyc-glass-card vyc-lg-surface border-white/40 dark:border-white/14 hover:border-black/35 dark:hover:border-white/35'
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
@@ -1655,7 +1655,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 className={`vyc-bounce p-3.5 rounded-xl border text-left flex items-center justify-between gap-3 ${
                   active
                     ? 'bg-black text-white border-black dark:bg-white dark:text-black dark:border-white'
-                    : 'vyc-glass-card bg-white dark:bg-black/40 border-black/12 dark:border-white/14 hover:border-black/35 dark:hover:border-white/35'
+                    : 'vyc-glass-card vyc-lg-surface border-white/40 dark:border-white/14 hover:border-black/35 dark:hover:border-white/35'
                 }`}
               >
                 <div className="min-w-0">
