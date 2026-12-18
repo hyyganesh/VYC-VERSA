@@ -41,12 +41,12 @@ export const ExitConfirmModal: React.FC<ExitConfirmModalProps> = ({
             aria-modal="true"
             aria-labelledby="exit-dialog-title"
             aria-describedby="exit-dialog-desc"
-            className="w-full max-w-sm rounded-3xl bg-white dark:bg-[#0E0E0E] border border-black/15 dark:border-white/18 p-5 shadow-2xl space-y-4"
+            className="vyc-lg-surface vyc-glass-card w-full max-w-sm rounded-3xl p-5 space-y-4 text-[var(--vyc-ink)]"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
-                <span className="vyc-spatial-tile w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-black dark:text-white">
-                  <LogOut className="w-4 h-4" />
+                <span className="vyc-glass-icon-3d w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 text-[var(--vyc-ink)]">
+                  <LogOut className="relative z-10 w-4 h-4" />
                 </span>
                 <div>
                   <h2 id="exit-dialog-title" className="text-base font-bold text-black dark:text-white">

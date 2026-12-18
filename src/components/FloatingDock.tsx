@@ -633,8 +633,8 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
                               onClick={() => handleShortcutClick(tile)}
                               className="group flex flex-col items-center justify-start gap-2 py-0.5 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
                             >
-                              <span className="vyc-spatial-tile vyc-plus-tile w-12 h-12 sm:w-[52px] sm:h-[52px] rounded-[16px] flex items-center justify-center shrink-0 text-neutral-900 dark:text-white group-hover:bg-black/14 dark:group-hover:bg-white/18 transition-colors">
-                                <Icon className="w-[23px] h-[23px] text-neutral-900 dark:text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.45)]" strokeWidth={2} />
+                              <span className="vyc-glass-icon-3d vyc-plus-tile w-12 h-12 sm:w-[52px] sm:h-[52px] rounded-[18px] flex items-center justify-center shrink-0 text-[var(--vyc-ink)] transition-transform">
+                                <Icon className="relative z-10 w-[23px] h-[23px] text-[var(--vyc-ink)]" strokeWidth={2} />
                               </span>
                               <span className="w-full text-center text-[11px] font-medium tracking-tight text-neutral-800 dark:text-white/95 leading-tight truncate whitespace-nowrap">
                                 {tile.label}

@@ -968,7 +968,7 @@ export default function App() {
             aria-label={userProfile.username ? `${userProfile.username} profile menu` : 'Open profile menu'}
             title={userProfile.username || 'Profile & Account'}
             aria-expanded={isProfileMenuOpen}
-            className={`vyc-spatial-toggle pointer-events-auto relative overflow-hidden w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center shrink-0 text-black dark:text-white border focus-visible:outline-none focus-visible:ring-2 ${
+            className={`vyc-glass-icon-3d vyc-spatial-toggle pointer-events-auto relative overflow-hidden w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center shrink-0 text-[var(--vyc-ink)] focus-visible:outline-none focus-visible:ring-2 ${
               isSpiderMan
                 ? 'border-[#E11D48]/50 shadow-[inset_0_1px_1px_rgba(255,255,255,0.28),0_0_18px_-4px_rgba(225,29,72,0.5),0_6px_20px_rgba(0,0,0,0.65)] focus-visible:ring-[#E11D48]'
                 : isIronMan
@@ -1075,9 +1075,9 @@ export default function App() {
               onClick={() => setIsAiScreenOpen(true)}
               aria-label="Open Vyc AI Assistant"
               title="Vyc AI Assistant"
-              className="vyc-spatial-toggle w-10 h-10 sm:w-11 sm:h-11 rounded-full inline-flex items-center justify-center shrink-0 border border-sky-500/35 dark:border-cyan-400/35 text-sky-600 dark:text-cyan-300 bg-sky-500/10 dark:bg-sky-500/15 backdrop-blur-2xl shadow-[inset_0_1px_1px_rgba(255,255,255,0.45),0_4px_16px_rgba(14,165,233,0.22)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+              className="vyc-glass-icon-3d vyc-spatial-toggle w-10 h-10 sm:w-11 sm:h-11 rounded-full inline-flex items-center justify-center shrink-0 text-sky-600 dark:text-cyan-300 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
             >
-              <Sparkles className="w-[18px] h-[18px]" strokeWidth={2} />
+              <Sparkles className="relative z-10 w-[18px] h-[18px]" strokeWidth={2} />
             </motion.button>
 
             <GlassThemeToggle

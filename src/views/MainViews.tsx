@@ -133,8 +133,8 @@ const ToolCard: React.FC<ToolCardProps> = ({ tool, isFavorite, onOpen, onToggleF
           onClick={() => onOpen(tool)}
           className="flex items-start gap-3 text-left min-w-0 flex-1 focus-visible:outline-none"
         >
-          <span className="vyc-spatial-tile w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-[var(--vyc-ink)] group-hover:scale-105 transition-transform duration-150">
-            <ToolIcon name={tool.iconName} className="w-[18px] h-[18px]" />
+          <span className="vyc-glass-icon-3d w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 text-[var(--vyc-ink)] group-hover:scale-105 transition-transform duration-200">
+            <ToolIcon name={tool.iconName} className="relative z-10 w-[18px] h-[18px]" />
           </span>
           <div className="min-w-0">
             <div className="text-sm font-semibold text-[var(--vyc-ink)] truncate">{tool.name}</div>
@@ -429,8 +429,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
               onClick={() => onSelectCategory(cat.id)}
               className="vyc-lg-surface vyc-glass-card vyc-bounce group rounded-[24px] hover:-translate-y-0.5 px-3 py-5 flex flex-col items-center justify-center text-center gap-2"
             >
-              <span className="vyc-spatial-tile w-10 h-10 rounded-xl flex items-center justify-center text-[var(--vyc-ink)] group-hover:scale-110 transition-transform duration-150">
-                <ToolIcon name={cat.iconName} className="w-5 h-5" />
+              <span className="vyc-glass-icon-3d w-11 h-11 rounded-2xl flex items-center justify-center text-[var(--vyc-ink)] group-hover:scale-110 transition-transform duration-200">
+                <ToolIcon name={cat.iconName} className="relative z-10 w-5 h-5" />
               </span>
               <div className="space-y-0.5 min-w-0 w-full">
                 <div className="text-xs sm:text-sm font-semibold text-[var(--vyc-ink)] truncate">

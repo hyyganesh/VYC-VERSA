@@ -12,7 +12,7 @@ export const APP_RELEASES_URL =
   'https://github.com/hyyganesh/VYC-VERSA/releases/tag/v3.0.2';
 
 export const APP_APK_SHA256 =
-  '490a166be64e5dd71f0c4994438738474dc970201e90044b392cffef726ac40c';
+  '67c14a9ca811139ff84d4d9b176f5c33eff08552032b1327e6761793487bcc00';
 
 export const APP_CERT_SHA256 =
   '72791a228ef5f380f5cbacb2ae37eed472e4558cb97ca893fc0846efc8493b92';
@@ -29,7 +29,7 @@ export const SPIDERMAN_CHECKSUM_URL = './Vyc-Versa-SpiderMan-Edition.apk.sha256'
 export const SPIDERMAN_RELEASES_URL =
   'https://github.com/hyyganesh/VYC-VERSA/releases/tag/v3.0.2';
 export const SPIDERMAN_APK_SHA256 =
-  '490a166be64e5dd71f0c4994438738474dc970201e90044b392cffef726ac40c';
+  '67c14a9ca811139ff84d4d9b176f5c33eff08552032b1327e6761793487bcc00';
 export const SPIDERMAN_APK_SIZE_LABEL = '4.50 MB';
 
 export const IRONMAN_VERSION = '2.2.16';

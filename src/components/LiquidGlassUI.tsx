@@ -321,3 +321,21 @@ export const GlassSpinner: React.FC<{ label?: string }> = ({ label }) => (
     {label && <span>{label}</span>}
   </div>
 );
+
+export const GlassIconTile: React.FC<{
+  children: React.ReactNode;
+  size?: 'sm' | 'md' | 'lg';
+  shape?: 'rounded' | 'circle';
+  className?: string;
+}> = ({ children, size = 'md', shape = 'rounded', className = '' }) => {
+  const sizeCls =
+    size === 'sm' ? 'w-9 h-9' : size === 'lg' ? 'w-12 h-12' : 'w-10 h-10';
+  const shapeCls = shape === 'circle' ? 'rounded-full' : 'rounded-2xl';
+  return (
+    <span
+      className={`vyc-glass-icon-3d inline-flex items-center justify-center shrink-0 text-[var(--vyc-ink)] ${sizeCls} ${shapeCls} ${className}`}
+    >
+      <span className="relative z-10 flex items-center justify-center">{children}</span>
+    </span>
+  );
+};
