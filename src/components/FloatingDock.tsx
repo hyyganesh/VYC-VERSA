@@ -530,8 +530,8 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
                   key="continuous-nav-dock"
                   initial={false}
                   animate={{
-                    height: isDrawerOpen ? 318 : 58,
-                    borderRadius: isDrawerOpen ? 28 : 29,
+                    height: isDrawerOpen ? 318 : 56,
+                    borderRadius: 28,
                   }}
                   transition={morphTransition}
                   style={{
@@ -549,7 +549,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
                     className="pointer-events-none absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-white/75 dark:via-white/35 to-transparent"
                   />
 
-                  {/* Collapsed State: ONE Continuous Horizontal 4-Icon Navigation Bar */}
+                  {/* Collapsed State: KMP LiquidBottomTabs Capsule Bar (56dp height, 4dp horizontal padding, sliding Liquid Glass capsule) */}
                   <motion.nav
                     initial={false}
                     animate={
@@ -562,7 +562,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
                     }
                     aria-label="Primary navigation"
                     aria-hidden={isDrawerOpen}
-                    className="absolute inset-x-0 bottom-0 h-[58px] px-2.5 grid grid-cols-4 items-center gap-1"
+                    className="absolute inset-x-0 bottom-0 h-[56px] px-1 grid grid-cols-4 items-center gap-0.5"
                   >
                     {DOCK_TABS.map((tab) => {
                       const Icon = tab.icon;
@@ -578,14 +578,26 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
                           aria-label={tab.label}
                           aria-current={isActive ? 'page' : undefined}
                           title={tab.label}
-                          className={`relative min-h-[46px] min-w-[44px] flex flex-col items-center justify-center gap-0.5 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white transition-colors duration-150 ${
+                          className={`relative h-[48px] min-w-[44px] flex flex-col items-center justify-center gap-0.5 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white transition-colors duration-150 ${
                             isActive
-                              ? 'vyc-dock-tab-active text-[var(--vyc-ink)]'
+                              ? 'text-[var(--vyc-accent,#0891B2)]'
                               : 'text-[var(--vyc-ink-muted)] hover:text-[var(--vyc-ink)]'
                           }`}
                         >
-                          <Icon className="w-[18px] h-[18px]" strokeWidth={isActive ? 2.25 : 1.8} />
-                          <span className="text-[10px] font-semibold leading-none tracking-tight">
+                          {isActive && (
+                            <motion.span
+                              layoutId="vyc-liquid-dock-capsule"
+                              transition={
+                                animationsEnabled
+                                  ? { type: 'spring', stiffness: 420, damping: 30, mass: 0.78 }
+                                  : { duration: 0 }
+                              }
+                              aria-hidden="true"
+                              className="vyc-dock-tab-active absolute inset-0 rounded-full border border-white/70 dark:border-white/25"
+                            />
+                          )}
+                          <Icon className="relative z-10 w-[18px] h-[18px]" strokeWidth={isActive ? 2.25 : 1.8} />
+                          <span className="relative z-10 text-[10px] font-semibold leading-none tracking-tight">
                             {tab.label}
                           </span>
                         </motion.button>

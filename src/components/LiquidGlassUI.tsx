@@ -212,19 +212,57 @@ export const GlassSwitch: React.FC<{
     aria-checked={checked}
     aria-label={ariaLabel}
     onClick={() => onChange(!checked)}
-    className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full p-1 transition-all duration-200 border ${
+    className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full p-1 transition-all duration-200 border backdrop-blur-xl ${
       checked
-        ? 'bg-gradient-to-r from-violet-400/80 to-cyan-400/80 border-white/80 dark:border-white/40'
-        : 'bg-slate-400/25 dark:bg-white/15 border-white/60 dark:border-white/20'
+        ? 'bg-gradient-to-r from-cyan-500/80 to-violet-500/80 border-white/80 dark:border-white/40 shadow-[inset_0_1px_1px_rgba(255,255,255,0.65)]'
+        : 'bg-slate-400/25 dark:bg-white/15 border-white/60 dark:border-white/20 shadow-[inset_0_1px_2px_rgba(0,0,0,0.12)]'
     }`}
   >
-    <span
-      className={`h-5 w-5 rounded-full bg-white shadow-md transition-transform duration-200 ${
+    <motion.span
+      layout
+      transition={{ type: 'spring', stiffness: 480, damping: 28 }}
+      className={`h-5 w-5 rounded-full bg-white shadow-[0_2px_8px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,1)] ${
         checked ? 'translate-x-5' : 'translate-x-0'
       }`}
     />
   </button>
 );
+
+export const GlassSlider: React.FC<{
+  value: number;
+  min?: number;
+  max?: number;
+  step?: number;
+  onChange: (value: number) => void;
+  ariaLabel?: string;
+}> = ({ value, min = 0, max = 100, step = 1, onChange, ariaLabel }) => {
+  const pct = Math.max(0, Math.min(100, ((value - min) / Math.max(1, max - min)) * 100));
+  return (
+    <div className="vyc-lg-pill relative h-7 w-full flex items-center px-1.5">
+      <div className="relative w-full h-2 rounded-full bg-slate-900/10 dark:bg-white/15 overflow-hidden">
+        <div
+          className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-violet-500"
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        aria-label={ariaLabel}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+      />
+      <span
+        aria-hidden="true"
+        style={{ left: `calc(${pct}% - 10px)` }}
+        className="pointer-events-none absolute w-5 h-5 rounded-full bg-white shadow-[0_2px_10px_rgba(0,0,0,0.25),inset_0_1px_0_rgba(255,255,255,1)] border border-white/90 transition-[left] duration-75"
+      />
+    </div>
+  );
+};
 
 export const GlassTabs: React.FC<{
   tabs: { id: string; label: string; icon?: React.ReactNode }[];
