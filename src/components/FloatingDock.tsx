@@ -169,6 +169,75 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
   const flashTimerRef = useRef<number | null>(null);
   const searchRegionRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const dockNavRef = useRef<HTMLElement | null>(null);
+  const slideStartXRef = useRef<number | null>(null);
+  const didSlideRef = useRef(false);
+  const bounceTimerRef = useRef<number | null>(null);
+  const [slideProgress, setSlideProgress] = useState<number | null>(null);
+  const [bouncedTabId, setBouncedTabId] = useState<NavTab | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (bounceTimerRef.current !== null) window.clearTimeout(bounceTimerRef.current);
+    };
+  }, []);
+
+  const computeDockProgress = (clientX: number): number | null => {
+    const el = dockNavRef.current;
+    if (!el) return null;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0) return null;
+    const raw = (clientX - rect.left) / rect.width;
+    return Math.max(0.06, Math.min(0.94, raw));
+  };
+
+  const triggerTabBounce = (tabId: NavTab) => {
+    if (!animationsEnabled) return;
+    setBouncedTabId(tabId);
+    if (bounceTimerRef.current !== null) window.clearTimeout(bounceTimerRef.current);
+    bounceTimerRef.current = window.setTimeout(() => setBouncedTabId(null), 320);
+  };
+
+  const handleDockPointerDown = (e: React.PointerEvent<HTMLElement>) => {
+    if (isDrawerOpen) return;
+    slideStartXRef.current = e.clientX;
+    didSlideRef.current = false;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    const p = computeDockProgress(e.clientX);
+    if (p !== null) setSlideProgress(p);
+  };
+
+  const handleDockPointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (slideStartXRef.current === null || isDrawerOpen) return;
+    if (Math.abs(e.clientX - slideStartXRef.current) > 6) {
+      didSlideRef.current = true;
+    }
+    const p = computeDockProgress(e.clientX);
+    if (p !== null) setSlideProgress(p);
+  };
+
+  const finishDockSlide = (clientX: number | null, shouldCommit: boolean) => {
+    const wasSliding = didSlideRef.current;
+    slideStartXRef.current = null;
+    if (shouldCommit && wasSliding && clientX !== null) {
+      const p = computeDockProgress(clientX);
+      if (p !== null) {
+        const idx = Math.max(
+          0,
+          Math.min(DOCK_TABS.length - 1, Math.floor(p * DOCK_TABS.length))
+        );
+        const target = DOCK_TABS[idx];
+        if (target) {
+          triggerTabBounce(target.id);
+          onSelectTab(target.id);
+        }
+      }
+    }
+    setSlideProgress(null);
+    window.setTimeout(() => {
+      didSlideRef.current = false;
+    }, 0);
+  };
 
   const deferredQuery = useDeferredValue(searchQuery);
   const favSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
@@ -549,8 +618,9 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
                     className="pointer-events-none absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-white/75 dark:via-white/35 to-transparent"
                   />
 
-                  {/* Collapsed State: KMP LiquidBottomTabs Capsule Bar (56dp height, 4dp horizontal padding, sliding Liquid Glass capsule) */}
+                  {/* Collapsed State: Existing Dock Bar with Liquid Glass Material, Finger-Following Chromatic Bubble, Magnification & Spring Bounce */}
                   <motion.nav
+                    ref={dockNavRef}
                     initial={false}
                     animate={
                       isDrawerOpen
@@ -560,27 +630,86 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
                     transition={
                       animationsEnabled ? { duration: 0.14, ease: [0.22, 1, 0.36, 1] } : { duration: 0 }
                     }
+                    onPointerDown={handleDockPointerDown}
+                    onPointerMove={handleDockPointerMove}
+                    onPointerUp={(e) => finishDockSlide(e.clientX, true)}
+                    onPointerCancel={() => finishDockSlide(null, false)}
                     aria-label="Primary navigation"
                     aria-hidden={isDrawerOpen}
-                    className="absolute inset-x-0 bottom-0 h-[56px] px-1 grid grid-cols-4 items-center gap-0.5"
+                    style={{ touchAction: 'none' }}
+                    className="absolute inset-x-0 bottom-0 h-[56px] px-1 grid grid-cols-4 items-center gap-0.5 select-none"
                   >
-                    {DOCK_TABS.map((tab) => {
+                    {/* Finger-Following Chromatic Liquid Glass Bubble Lens */}
+                    <AnimatePresence>
+                      {slideProgress !== null && !isDrawerOpen && (
+                        <motion.span
+                          key="vyc-dock-sliding-bubble"
+                          aria-hidden="true"
+                          initial={{ opacity: 0, scale: 0.82 }}
+                          animate={{
+                            opacity: 1,
+                            scale: didSlideRef.current ? 1.12 : 1.02,
+                            left: `calc(${slideProgress * 100}% - 38px)`,
+                          }}
+                          exit={{ opacity: 0, scale: 0.85 }}
+                          transition={
+                            animationsEnabled
+                              ? {
+                                  left: { type: 'spring', stiffness: 520, damping: 32, mass: 0.55 },
+                                  opacity: { duration: 0.12 },
+                                  scale: { type: 'spring', stiffness: 460, damping: 26 },
+                                }
+                              : { duration: 0 }
+                          }
+                          className="vyc-dock-sliding-bubble pointer-events-none absolute top-1/2 -translate-y-1/2 z-20 w-[76px] h-[54px] rounded-full"
+                        />
+                      )}
+                    </AnimatePresence>
+
+                    {DOCK_TABS.map((tab, index) => {
                       const Icon = tab.icon;
                       const isActive = !activeToolId && activeTab === tab.id;
+                      const tabCenter = (index + 0.5) / DOCK_TABS.length;
+                      const proximity =
+                        slideProgress !== null
+                          ? Math.max(0, 1 - Math.abs(slideProgress - tabCenter) * DOCK_TABS.length)
+                          : 0;
+                      const isUnderFinger = slideProgress !== null && proximity > 0.35;
+                      const isBouncing = bouncedTabId === tab.id;
+                      const magScale = isBouncing
+                        ? 1.15
+                        : slideProgress !== null
+                          ? 1 + proximity * 0.18
+                          : 1;
+                      const magY = isBouncing
+                        ? -3.5
+                        : slideProgress !== null
+                          ? -proximity * 3
+                          : 0;
+
                       return (
                         <motion.button
                           key={tab.id}
                           type="button"
-                          whileHover={hoverMotion}
-                          whileTap={tapMotion}
-                          transition={bounceTransition}
-                          onClick={() => onSelectTab(tab.id)}
+                          whileHover={slideProgress === null ? hoverMotion : undefined}
+                          whileTap={slideProgress === null ? { scale: 0.9, y: 0.5 } : undefined}
+                          animate={{ scale: magScale, y: magY }}
+                          transition={
+                            animationsEnabled
+                              ? { type: 'spring', stiffness: 480, damping: 20, mass: 0.55 }
+                              : { duration: 0 }
+                          }
+                          onClick={() => {
+                            if (didSlideRef.current) return;
+                            triggerTabBounce(tab.id);
+                            onSelectTab(tab.id);
+                          }}
                           aria-label={tab.label}
                           aria-current={isActive ? 'page' : undefined}
                           title={tab.label}
                           className={`relative h-[48px] min-w-[44px] flex flex-col items-center justify-center gap-0.5 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white transition-colors duration-150 ${
-                            isActive
-                              ? 'text-[#0088FF] dark:text-[#0091FF]'
+                            isActive || isUnderFinger
+                              ? 'text-[#0088FF] dark:text-[#38BDF8]'
                               : 'text-[var(--vyc-ink-muted)] hover:text-[var(--vyc-ink)]'
                           }`}
                         >
@@ -593,10 +722,10 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
                                   : { duration: 0 }
                               }
                               aria-hidden="true"
-                              className="vyc-dock-tab-active absolute inset-0 rounded-full border border-white/70 dark:border-white/25"
+                              className="vyc-dock-active-capsule absolute inset-0 rounded-full"
                             />
                           )}
-                          <Icon className="relative z-10 w-[18px] h-[18px]" strokeWidth={isActive ? 2.25 : 1.8} />
+                          <Icon className="relative z-10 w-[18px] h-[18px]" strokeWidth={isActive || isUnderFinger ? 2.3 : 1.8} />
                           <span className="relative z-10 text-[10px] font-semibold leading-none tracking-tight">
                             {tab.label}
                           </span>
