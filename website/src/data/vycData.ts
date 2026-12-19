@@ -1,18 +1,18 @@
-export const APP_VERSION = '3.0.2';
+export const APP_VERSION = '3.0.3';
 
-export const APP_DIRECT_APK_URL = './Vyc-Versa-3.0.2.apk';
-export const APP_APK_FILENAME = 'Vyc-Versa-3.0.2.apk';
+export const APP_DIRECT_APK_URL = './Vyc-Versa-3.0.3.apk';
+export const APP_APK_FILENAME = 'Vyc-Versa-3.0.3.apk';
 
 export const APP_DOWNLOAD_URL =
-  'https://github.com/hyyganesh/VYC-VERSA/releases/download/v3.0.2/Vyc-Versa-3.0.2.apk';
+  'https://github.com/hyyganesh/VYC-VERSA/releases/download/v3.0.3/Vyc-Versa-3.0.3.apk';
 
-export const APP_CHECKSUM_URL = './Vyc-Versa-3.0.2.apk.sha256';
+export const APP_CHECKSUM_URL = './Vyc-Versa-3.0.3.apk.sha256';
 
 export const APP_RELEASES_URL =
-  'https://github.com/hyyganesh/VYC-VERSA/releases/tag/v3.0.2';
+  'https://github.com/hyyganesh/VYC-VERSA/releases/tag/v3.0.3';
 
 export const APP_APK_SHA256 =
-  '770caa08e7f2bc0fbd0d52f657446df8bd09ef064a47c01d951ad8432fead28b';
+  'cdadddc95d8e4b47686c957791877f3de36e905435a5cb31269474a06cfd4e4a';
 
 export const APP_CERT_SHA256 =
   '72791a228ef5f380f5cbacb2ae37eed472e4558cb97ca893fc0846efc8493b92';
@@ -75,9 +75,9 @@ export const ABOUT_HIGHLIGHTS: AboutHighlight[] = [
   {
     id: 'unique',
     eyebrow: 'What Makes It Unique',
-    title: 'Spatial Ergonomics & Reach',
+    title: 'WWDC25 Liquid Glass & Morphing Dock',
     description:
-      'Engineered with translucent liquid-glass controls, hierarchical swipe navigation, and a thumb-friendly vertical toolbar built for modern mobile screens.',
+      'Engineered with translucent morphing mini bars, a finger-following chromatic sliding bubble dock with spring bounce, and 3D glass icon lenses.',
     icon: 'sparkles',
   },
   {
@@ -166,10 +166,10 @@ export const APP_FEATURES: FeatureItem[] = [
   },
   {
     id: 'placeholder-upcoming',
-    title: 'Focus & Productivity Timers',
+    title: 'WWDC25 Morphing Mini Bars',
     description:
-      'Wall-clock accurate Pomodoro and Countdown timers, world clocks, daily planner, habit tracker, to-do list, and local notes.',
-    tag: 'Time & Focus',
+      'Single continuous Liquid Glass pill toolbars in Tools and Settings that physically expand on touch with spring bounce and frosted specular depth.',
+    tag: 'New in v3.0.3',
     icon: 'clock',
   },
 ];

@@ -146,34 +146,34 @@ export const SmartphoneMockup: React.FC<SmartphoneMockupProps> = ({
             <>
               <div className="flex items-center justify-between">
                 <div>
-                  <div className="text-[10px] text-cyan-300 font-mono-tech">PDF & Documents</div>
-                  <div className="text-sm font-bold text-white">PDF Merger</div>
+                  <div className="text-[10px] text-[#007AFF] font-mono-tech font-semibold">PDF & Documents</div>
+                  <div className="text-sm font-bold text-slate-900">PDF Merger</div>
                 </div>
-                <span className="px-2 py-0.5 rounded-full bg-white/10 text-[9px] font-mono-tech text-slate-300">
+                <span className="px-2 py-0.5 rounded-full bg-white/75 border border-white/95 text-[9px] font-mono-tech text-slate-700 shadow-sm">
                   100% Local
                 </span>
               </div>
 
-              <div className="rounded-2xl border border-dashed border-cyan-200/25 bg-cyan-500/[0.04] p-4 text-center space-y-1.5">
-                <FileText className="w-5 h-5 text-cyan-200 mx-auto" />
-                <div className="text-[11px] font-semibold text-white">2 Documents Queued</div>
-                <div className="text-[9px] text-slate-400">proposal.pdf · appendix.pdf</div>
+              <div className="rounded-2xl border border-dashed border-[#007AFF]/40 bg-white/60 backdrop-blur-xl p-4 text-center space-y-1.5 shadow-[inset_0_1px_1px_rgba(255,255,255,1)]">
+                <FileText className="w-5 h-5 text-[#007AFF] mx-auto" />
+                <div className="text-[11px] font-semibold text-slate-900">2 Documents Queued</div>
+                <div className="text-[9px] text-slate-500">proposal.pdf · appendix.pdf</div>
               </div>
 
-              <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-3 space-y-2">
+              <div className="rounded-2xl bg-white/72 border border-white/95 backdrop-blur-xl p-3 space-y-2 shadow-[inset_0_1px_1px_rgba(255,255,255,1),0_8px_18px_-10px_rgba(15,23,42,0.14)]">
                 <div className="flex items-center justify-between text-[10px]">
-                  <span className="text-slate-300">Output Name</span>
-                  <span className="font-mono-tech text-white">vyc-merged.pdf</span>
+                  <span className="text-slate-600">Output Name</span>
+                  <span className="font-mono-tech font-semibold text-slate-900">vyc-merged.pdf</span>
                 </div>
-                <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
-                  <div className="h-full w-4/5 rounded-full bg-gradient-to-r from-cyan-400 to-white" />
+                <div className="h-1.5 rounded-full bg-slate-200/90 overflow-hidden">
+                  <div className="h-full w-4/5 rounded-full bg-gradient-to-r from-[#007AFF] to-cyan-400" />
                 </div>
-                <div className="text-[9px] text-cyan-200/80 flex items-center gap-1">
+                <div className="text-[9px] text-[#007AFF] font-medium flex items-center gap-1">
                   <Sparkles className="w-3 h-3" /> Saved directly to Downloads/VycVersa
                 </div>
               </div>
 
-              <div className="rounded-xl bg-white text-black py-2 text-center text-[11px] font-semibold">
+              <div className="rounded-full bg-[#007AFF] text-white py-2 text-center text-[11px] font-semibold shadow-[0_6px_16px_-4px_rgba(0,122,255,0.45)]">
                 Merge & Export PDF
               </div>
             </>
@@ -182,8 +182,8 @@ export const SmartphoneMockup: React.FC<SmartphoneMockupProps> = ({
           {variant === 'notifications' && (
             <>
               <div className="flex items-center justify-between">
-                <div className="text-xs font-bold text-white">Real-Time Alerts</div>
-                <span className="text-[9px] font-mono-tech text-cyan-300">Android Channels</span>
+                <div className="text-xs font-bold text-slate-900">Real-Time Alerts</div>
+                <span className="text-[9px] font-mono-tech font-semibold text-[#007AFF]">Android Channels</span>
               </div>
 
               {[
@@ -208,35 +208,41 @@ export const SmartphoneMockup: React.FC<SmartphoneMockupProps> = ({
               ].map((n) => (
                 <div
                   key={n.title}
-                  className="rounded-2xl bg-white/[0.06] border border-cyan-200/15 p-2.5 flex items-start gap-2.5"
+                  className="rounded-2xl bg-white/75 backdrop-blur-xl border border-white/95 p-2.5 flex items-start gap-2.5 shadow-[inset_0_1px_1px_rgba(255,255,255,1),0_6px_14px_-8px_rgba(15,23,42,0.14)]"
                 >
-                  <span className="w-7 h-7 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
-                    <n.icon className="w-3.5 h-3.5 text-cyan-200" />
+                  <span className="w-7 h-7 rounded-xl bg-gradient-to-br from-white to-sky-100/90 border border-white flex items-center justify-center shrink-0 shadow-sm">
+                    <n.icon className="w-3.5 h-3.5 text-[#007AFF]" />
                   </span>
                   <div className="min-w-0">
-                    <div className="text-[9px] uppercase tracking-wider text-slate-400 font-mono-tech">
+                    <div className="text-[9px] uppercase tracking-wider text-slate-500 font-mono-tech">
                       {n.tag}
                     </div>
-                    <div className="text-[11px] font-semibold text-white truncate">{n.title}</div>
-                    <div className="text-[9px] text-slate-300 truncate">{n.body}</div>
+                    <div className="text-[11px] font-semibold text-slate-900 truncate">{n.title}</div>
+                    <div className="text-[9px] text-slate-600 truncate">{n.body}</div>
                   </div>
                 </div>
               ))}
             </>
           )}
 
-          {/* Signature Vertical Glass Toolbar on Right */}
-          <div className="absolute right-3 bottom-16 rounded-full bg-white/[0.08] backdrop-blur-xl border border-white/20 p-1.5 flex flex-col items-center gap-2.5 shadow-lg">
-            <Heart className="w-3 h-3 text-slate-200" />
-            <Pencil className="w-3 h-3 text-slate-200" />
-            <Search className="w-3 h-3 text-slate-200" />
+          {/* WWDC25 Morphing Liquid Glass Mini Bar on Right */}
+          <div className="absolute right-2.5 bottom-16 rounded-full bg-white/72 backdrop-blur-2xl border border-white/95 p-1.5 flex flex-col items-center gap-2 shadow-[inset_0_1.5px_1.5px_rgba(255,255,255,1),inset_0_-1px_2px_rgba(15,23,42,0.06),0_10px_24px_-6px_rgba(15,23,42,0.22)]">
+            <span className="w-6 h-6 rounded-full bg-white/80 border border-white flex items-center justify-center shadow-sm">
+              <Heart className="w-3 h-3 text-[#007AFF]" strokeWidth={2.2} />
+            </span>
+            <span className="w-6 h-6 rounded-full bg-white/80 border border-white flex items-center justify-center shadow-sm">
+              <Pencil className="w-3 h-3 text-[#007AFF]" strokeWidth={2.2} />
+            </span>
+            <span className="w-6 h-6 rounded-full bg-white/80 border border-white flex items-center justify-center shadow-sm">
+              <Search className="w-3 h-3 text-[#007AFF]" strokeWidth={2.2} />
+            </span>
           </div>
         </div>
 
-        {/* KMP LiquidBottomTabs Capsule Dock + Plus Button */}
+        {/* KMP LiquidBottomTabs Capsule Dock with Chromatic Bubble + Plus Button */}
         <div className="px-2.5 pb-3.5 pt-1 flex items-center gap-2 z-10">
-          <div className="flex-1 h-[46px] rounded-full bg-white/55 backdrop-blur-2xl border border-white/90 shadow-[inset_0_1.5px_1px_rgba(255,255,255,1),0_10px_24px_-10px_rgba(15,23,42,0.22)] px-1 grid grid-cols-4 items-center">
-            <div className="h-[38px] rounded-full bg-white/90 border border-white shadow-[0_2px_8px_rgba(15,23,42,0.08)] flex flex-col items-center justify-center text-[#0088FF]">
+          <div className="flex-1 h-[46px] rounded-full bg-white/58 backdrop-blur-2xl border border-white/95 shadow-[inset_0_1.5px_1px_rgba(255,255,255,1),0_10px_24px_-10px_rgba(15,23,42,0.22)] px-1 grid grid-cols-4 items-center">
+            <div className="h-[38px] rounded-full bg-gradient-to-b from-white/95 to-sky-50/90 border border-white shadow-[0_3px_10px_rgba(0,122,255,0.18),inset_0_1px_1px_rgba(255,255,255,1)] ring-1 ring-cyan-300/35 flex flex-col items-center justify-center text-[#007AFF]">
               <Home className="w-3.5 h-3.5" strokeWidth={2.25} />
               <span className="text-[7px] font-bold leading-none mt-0.5">Home</span>
             </div>
