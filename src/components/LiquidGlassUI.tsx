@@ -22,7 +22,7 @@ export const GlassCard: React.FC<GlassCardProps> = ({
   ...rest
 }) => (
   <div
-    className={`vyc-lg-surface vyc-glass-card rounded-3xl transition-all duration-200 ${
+    className={`vyc-lg-surface vyc-glass-card rounded-[28px] transition-all duration-200 ${
       interactive ? 'active:scale-[0.985] cursor-pointer hover:brightness-[1.03]' : ''
     } ${TONE_GLOW[tone]} ${className}`}
     {...rest}
@@ -32,38 +32,40 @@ export const GlassCard: React.FC<GlassCardProps> = ({
 );
 
 export interface GlassButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'lavender' | 'mint';
-  size?: 'sm' | 'md' | 'lg';
+  variant?: 'primary' | 'secondary' | 'clear' | 'tinted' | 'lavender' | 'mint';
+  size?: 'sm' | 'md' | 'lg' | 'xl';
 }
 
 export const GlassButton: React.FC<GlassButtonProps> = ({
   children,
   className = '',
-  variant = 'primary',
+  variant = 'clear',
   size = 'md',
   type = 'button',
   ...rest
 }) => {
   const sizeCls =
     size === 'sm'
-      ? 'px-3.5 py-2 text-xs'
+      ? 'h-8 px-4 text-[13px] gap-1.5'
       : size === 'lg'
-        ? 'px-6 py-3.5 text-sm'
-        : 'px-4 py-2.5 text-xs sm:text-sm';
+        ? 'h-12 px-6 text-[15px] gap-2'
+        : size === 'xl'
+          ? 'h-16 px-8 text-lg gap-2.5'
+          : 'h-10 px-5 text-sm gap-2';
 
   const variantCls =
-    variant === 'primary'
-      ? 'bg-gradient-to-br from-cyan-400/35 via-teal-300/25 to-violet-400/35 dark:from-cyan-400/30 dark:via-teal-400/20 dark:to-violet-400/30 text-slate-900 dark:text-white border border-white/80 dark:border-white/28 shadow-[inset_0_1.5px_0_rgba(255,255,255,0.9),0_10px_24px_-10px_rgba(8,145,178,0.35)]'
+    variant === 'primary' || variant === 'tinted'
+      ? 'bg-[#3291ff] text-white border border-white/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_10px_24px_-10px_rgba(50,145,255,0.5)]'
       : variant === 'lavender'
         ? 'bg-gradient-to-br from-violet-300/45 to-indigo-300/30 dark:from-violet-500/35 dark:to-indigo-500/25 text-slate-900 dark:text-white border border-white/80 dark:border-white/25 shadow-[inset_0_1.5px_0_rgba(255,255,255,0.85),0_10px_24px_-10px_rgba(124,58,237,0.3)]'
         : variant === 'mint'
           ? 'bg-gradient-to-br from-emerald-200/55 to-cyan-200/35 dark:from-emerald-500/30 dark:to-cyan-500/20 text-slate-900 dark:text-white border border-white/85 dark:border-white/25 shadow-[inset_0_1.5px_0_rgba(255,255,255,0.9),0_10px_24px_-10px_rgba(16,185,129,0.28)]'
-          : 'vyc-lg-pill text-slate-800 dark:text-white/90';
+          : 'vyc-lg-pill border border-black/10 bg-white/60 text-neutral-900 shadow-sm backdrop-blur-md dark:border-white/20 dark:bg-white/10 dark:text-white';
 
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center gap-2 rounded-full font-semibold backdrop-blur-xl transition-all duration-150 active:scale-[0.96] disabled:opacity-50 ${sizeCls} ${variantCls} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full font-semibold whitespace-nowrap select-none outline-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 transition-all duration-150 active:scale-[0.96] disabled:opacity-40 ${sizeCls} ${variantCls} ${className}`}
       {...rest}
     >
       {children}
@@ -269,7 +271,8 @@ export const GlassTabs: React.FC<{
   activeId: string;
   onSelect: (id: string) => void;
   className?: string;
-}> = ({ tabs, activeId, onSelect, className = '' }) => (
+  layoutId?: string;
+}> = ({ tabs, activeId, onSelect, className = '', layoutId = 'vyc-glass-tabs-lens' }) => (
   <div className={`vyc-lg-pill inline-flex items-center gap-1 p-1 overflow-x-auto no-scrollbar ${className}`}>
     {tabs.map((tab) => {
       const active = tab.id === activeId;
@@ -278,14 +281,24 @@ export const GlassTabs: React.FC<{
           key={tab.id}
           type="button"
           onClick={() => onSelect(tab.id)}
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
+          className={`relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${
             active
-              ? 'bg-white/85 dark:bg-white/20 text-slate-900 dark:text-white shadow-sm'
+              ? 'text-neutral-900 dark:text-white'
               : 'text-slate-600 dark:text-white/70 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
-          {tab.icon}
-          <span>{tab.label}</span>
+          {active && (
+            <motion.span
+              layoutId={layoutId}
+              transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+              aria-hidden="true"
+              className="absolute inset-0 rounded-full bg-white/90 dark:bg-white/20 border border-white/80 dark:border-white/25 shadow-sm"
+            />
+          )}
+          <span className="relative z-10 inline-flex items-center gap-1.5">
+            {tab.icon}
+            <span>{tab.label}</span>
+          </span>
         </button>
       );
     })}

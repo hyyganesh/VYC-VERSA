@@ -47,12 +47,12 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({
                 : { duration: 0 }
             }
             onClick={(e) => e.stopPropagation()}
-            className="vyc-glass-card relative w-full max-w-md rounded-3xl border border-black/15 dark:border-white/18 bg-white dark:bg-[#060C1A] p-6 text-black dark:text-white shadow-2xl space-y-4"
+            className="vyc-lg-surface vyc-glass-card relative w-full max-w-md rounded-[28px] p-6 text-[var(--vyc-ink)] space-y-4"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <span className="vyc-spatial-tile w-11 h-11 rounded-2xl flex items-center justify-center shrink-0">
-                  <Sparkles className="w-5 h-5" />
+                <span className="vyc-glass-icon-3d w-11 h-11 rounded-2xl flex items-center justify-center shrink-0">
+                  <Sparkles className="relative z-10 w-5 h-5" />
                 </span>
                 <div className="min-w-0">
                   <div className="text-[11px] font-mono uppercase tracking-wider text-neutral-500 dark:text-neutral-400">

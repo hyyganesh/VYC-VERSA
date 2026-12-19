@@ -434,10 +434,10 @@ export const MonoInputClass =
   'vyc-lg-pill w-full min-h-[44px] px-4 py-2.5 text-[var(--vyc-ink)] placeholder:text-[var(--vyc-ink-muted)] text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400/45 transition-all';
 
 export const MonoButtonPrimary =
-  'inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-full bg-gradient-to-br from-cyan-500/85 to-violet-500/85 text-white border border-white/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_10px_22px_-10px_rgba(8,145,178,0.45)] text-sm font-semibold hover:brightness-105 active:scale-[0.97] disabled:opacity-35 transition-all whitespace-nowrap shrink-0';
+  'inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-full bg-[#3291ff] text-white border border-white/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_10px_22px_-10px_rgba(50,145,255,0.48)] text-sm font-semibold hover:brightness-105 active:scale-[0.97] disabled:opacity-35 transition-all whitespace-nowrap shrink-0';
 
 export const MonoButtonSecondary =
   'vyc-lg-pill inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 text-[var(--vyc-ink)] text-sm font-medium hover:brightness-105 active:scale-[0.97] disabled:opacity-35 transition-all whitespace-nowrap shrink-0';
 
 export const MonoSurface =
-  'vyc-lg-surface vyc-glass-card rounded-3xl p-5';
+  'vyc-lg-surface vyc-glass-card rounded-[28px] p-5';

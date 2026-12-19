@@ -107,12 +107,12 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                 : { duration: 0 }
             }
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md vyc-spatial-dock rounded-3xl overflow-hidden flex flex-col max-h-[calc(100dvh-7rem)] sm:max-h-[85vh]"
+            className="w-full max-w-md vyc-lg-surface vyc-glass-card rounded-[28px] overflow-hidden flex flex-col max-h-[calc(100dvh-7rem)] sm:max-h-[85vh]"
           >
             {/* Compact Pinned Header: Submit Feedback is always visible above mobile keyboard & dock */}
             <div className="px-4 py-3 border-b border-black/10 dark:border-white/10 flex items-center justify-between gap-2 shrink-0 bg-inherit">
               <div className="flex items-center gap-2.5 min-w-0">
-                <span className="w-8 h-8 rounded-xl vyc-spatial-tile flex items-center justify-center shrink-0">
+                <span className="w-8 h-8 rounded-xl vyc-glass-icon-3d flex items-center justify-center shrink-0">
                   <MessageSquare className="w-4 h-4 text-black dark:text-white" />
                 </span>
                 <div className="min-w-0">

@@ -12,12 +12,12 @@ export const APP_RELEASES_URL =
   'https://github.com/hyyganesh/VYC-VERSA/releases/tag/v3.0.2';
 
 export const APP_APK_SHA256 =
-  '560bba8640cb7219f0215cd09a467957de52c8af7f0e7f186b49585d0f7605ef';
+  '2e2418dbc68f6fad7112b80037868192dd0ad427904b8d23b9ab97dcaff21c35';
 
 export const APP_CERT_SHA256 =
   '72791a228ef5f380f5cbacb2ae37eed472e4558cb97ca893fc0846efc8493b92';
 
-export const APP_APK_SIZE_LABEL = '4.50 MB';
+export const APP_APK_SIZE_LABEL = '4.52 MB';
 
 export const SPIDERMAN_VERSION = '3.0.2';
 export const SPIDERMAN_TAG = 'v3.0.2';
