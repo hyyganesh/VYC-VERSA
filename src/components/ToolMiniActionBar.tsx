@@ -222,7 +222,7 @@ export const ToolMiniActionBar: React.FC<ToolMiniActionBarProps> = ({
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={animated ? { opacity: 0, y: 10, scale: 0.94 } : { opacity: 0 }}
         transition={animated ? SPRING : { duration: 0 }}
-        className="fixed inset-x-0 bottom-[calc(86px+env(safe-area-inset-bottom,0px))] z-30 pointer-events-none px-4 sm:px-6"
+        className="fixed inset-x-0 bottom-[calc(88px+env(safe-area-inset-bottom,0px))] z-30 pointer-events-none pl-4 pr-[86px] sm:px-6"
         aria-label="Tool quick actions"
       >
         <div className="max-w-4xl mx-auto flex items-center justify-between gap-3">

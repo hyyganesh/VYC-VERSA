@@ -368,7 +368,7 @@ export const ToolShell: React.FC<ToolShellProps> = ({
                 ? { type: 'spring', stiffness: 460, damping: 26 }
                 : { duration: 0 }
             }
-            className="fixed right-[19px] sm:right-6 bottom-[calc(142px+env(safe-area-inset-bottom,0px))] z-30 pointer-events-none"
+            className="fixed right-[19px] sm:right-6 bottom-[calc(154px+env(safe-area-inset-bottom,0px))] z-30 pointer-events-none"
           >
             <div className="pointer-events-auto">
               <FloatingGlassToolbar

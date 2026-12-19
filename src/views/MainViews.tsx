@@ -24,7 +24,6 @@ import {
   X,
 } from 'lucide-react';
 import { ToolIcon } from '../components/ToolIcon';
-import { GlassSearchField } from '../components/LiquidGlassUI';
 import { ThemeSelectorGrid } from '../components/ThemeSelectorGrid';
 import { SmartDashboardSection } from '../modules/dashboard/SmartDashboardWidgets';
 import { AccountAndBackupSection } from '../modules/sync/AccountAndBackupSection';
@@ -184,10 +183,10 @@ interface HomeViewProps {
 export const HomeView: React.FC<HomeViewProps> = ({
   username,
   onOpenUsernameSetup,
-  searchQuery,
-  onSearchQueryChange,
-  recentSearches,
-  onClearRecentSearches,
+  searchQuery: _searchQuery,
+  onSearchQueryChange: _onSearchQueryChange,
+  recentSearches: _recentSearches,
+  onClearRecentSearches: _onClearRecentSearches,
   favoriteIds,
   recentIds,
   onOpenTool,
@@ -197,17 +196,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onGoFavorites,
 }) => {
   const [showAllCategories, setShowAllCategories] = useState(false);
-
-  const searchMatches = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return [];
-    return TOOLS_REGISTRY.filter(
-      (t) =>
-        t.name.toLowerCase().includes(q) ||
-        t.description.toLowerCase().includes(q) ||
-        t.keywords.some((k) => k.toLowerCase().includes(q))
-    ).slice(0, 8);
-  }, [searchQuery]);
 
   const recentTools = useMemo(() => {
     const ids = recentIds.length > 0 ? recentIds : DEFAULT_RECENT_IDS;
@@ -264,60 +252,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <p className="text-sm text-[var(--vyc-ink-muted)]">
             Your everyday utility workspace – 130+ tools.
           </p>
-        </div>
-
-        {/* Liquid Glass Pill Search Bar (Text-Based AI + Tool Search) */}
-        <div className="space-y-2.5">
-          <GlassSearchField
-            value={searchQuery}
-            onChange={onSearchQueryChange}
-            placeholder="Search anything..."
-            onSubmit={() => {
-              if (searchMatches[0]) onOpenTool(searchMatches[0]);
-              else if (searchQuery.trim()) openById('vyc-ai-assistant');
-            }}
-            rightSlot={
-              searchQuery.trim() ? (
-                <button
-                  type="button"
-                  onClick={() => openById('vyc-ai-assistant')}
-                  className="vyc-lg-pill px-3 py-1.5 text-[11px] font-semibold bg-gradient-to-r from-cyan-500/25 to-violet-500/25 text-[var(--vyc-ink)] shrink-0"
-                >
-                  Ask AI
-                </button>
-              ) : undefined
-            }
-          />
-          {searchQuery.trim() && (
-            <div className="vyc-lg-surface vyc-glass-card rounded-3xl p-3 space-y-2">
-              {searchMatches.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {searchMatches.map((tool) => (
-                    <button
-                      key={tool.id}
-                      type="button"
-                      onClick={() => onOpenTool(tool)}
-                      className="vyc-lg-pill px-3 py-2 flex items-center gap-2.5 text-left hover:brightness-105 transition-all"
-                    >
-                      <ToolIcon name={tool.iconName} className="w-4 h-4 shrink-0 text-[var(--vyc-accent)]" />
-                      <div className="min-w-0 flex-1">
-                        <div className="text-xs font-semibold text-[var(--vyc-ink)] truncate">{tool.name}</div>
-                        <div className="text-[11px] text-[var(--vyc-ink-muted)] truncate">{tool.description}</div>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => openById('vyc-ai-assistant')}
-                  className="w-full py-2 text-xs font-semibold text-cyan-600 dark:text-cyan-300"
-                >
-                  No direct tool match — Ask Vyc AI about "{searchQuery.trim()}" →
-                </button>
-              )}
-            </div>
-          )}
         </div>
 
         {/* Horizontal Quick Action Chips (Reference-Matched) */}

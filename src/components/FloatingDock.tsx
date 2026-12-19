@@ -202,18 +202,18 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
     if (isDrawerOpen) return;
     slideStartXRef.current = e.clientX;
     didSlideRef.current = false;
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-    const p = computeDockProgress(e.clientX);
-    if (p !== null) setSlideProgress(p);
   };
 
   const handleDockPointerMove = (e: React.PointerEvent<HTMLElement>) => {
     if (slideStartXRef.current === null || isDrawerOpen) return;
-    if (Math.abs(e.clientX - slideStartXRef.current) > 6) {
+    if (!didSlideRef.current && Math.abs(e.clientX - slideStartXRef.current) > 6) {
       didSlideRef.current = true;
+      e.currentTarget.setPointerCapture?.(e.pointerId);
     }
-    const p = computeDockProgress(e.clientX);
-    if (p !== null) setSlideProgress(p);
+    if (didSlideRef.current) {
+      const p = computeDockProgress(e.clientX);
+      if (p !== null) setSlideProgress(p);
+    }
   };
 
   const finishDockSlide = (clientX: number | null, shouldCommit: boolean) => {
@@ -550,17 +550,15 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
               [ ONE COMPLETE NAVIGATION DOCK / EXPANDED SEARCH PILL ]  [ MINI SEARCH (58px) directly above PLUS (58px) ] */}
           <div className="relative w-full flex items-end justify-between gap-3">
             {/* Left Horizontal Track: Continuous Liquid-Glass Nav Dock OR Expanded Video-Style Search Pill */}
-            <AnimatePresence mode="wait" initial={false}>
-              {isSearchExpanded ? (
-                <motion.div
-                  key="expanded-search-bar"
-                  initial={animationsEnabled ? { opacity: 0, scaleX: 0.72, y: 4 } : { opacity: 1 }}
-                  animate={{ opacity: 1, scaleX: 1, y: 0 }}
-                  exit={animationsEnabled ? { opacity: 0, scaleX: 0.72, y: 4 } : { opacity: 0 }}
-                  transition={searchTransition}
-                  style={{ transformOrigin: 'right center' }}
-                  className="vyc-spatial-dock relative flex-1 min-w-0 h-[58px] rounded-full px-4 flex items-center gap-2.5 overflow-hidden"
-                >
+            {isSearchExpanded ? (
+              <motion.div
+                key="expanded-search-bar"
+                initial={animationsEnabled ? { opacity: 0, scale: 0.96, y: 4 } : { opacity: 1 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                transition={searchTransition}
+                style={{ transformOrigin: 'right center' }}
+                className="vyc-spatial-dock relative z-30 flex-1 min-w-0 h-[58px] rounded-full px-4 flex items-center gap-2.5 overflow-hidden touch-manipulation"
+              >
                   <div
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-white/75 dark:via-white/35 to-transparent"
@@ -636,8 +634,8 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
                     onPointerCancel={() => finishDockSlide(null, false)}
                     aria-label="Primary navigation"
                     aria-hidden={isDrawerOpen}
-                    style={{ touchAction: 'none' }}
-                    className="absolute inset-x-0 bottom-0 h-[56px] px-1.5 flex items-center justify-between gap-0.5 select-none"
+                    style={{ touchAction: 'pan-y' }}
+                    className="absolute inset-x-0 bottom-0 h-[56px] px-1 grid grid-cols-4 items-center gap-0.5 select-none"
                   >
                     {/* Finger-Following Chromatic Liquid Glass Bubble Lens */}
                     <AnimatePresence>
@@ -707,12 +705,10 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
                           aria-label={tab.label}
                           aria-current={isActive ? 'page' : undefined}
                           title={tab.label}
-                          className={`relative h-[44px] min-w-[44px] flex items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vyc-accent,#0ea5e9)] transition-all duration-200 ${
-                            isActive
-                              ? 'flex-[1.55] px-3 gap-1.5 text-[var(--vyc-ink)]'
-                              : isUnderFinger
-                                ? 'flex-1 text-[var(--vyc-accent,#0ea5e9)]'
-                                : 'flex-1 text-[var(--vyc-ink-muted)] hover:text-[var(--vyc-ink)]'
+                          className={`relative h-[48px] min-w-[44px] flex flex-col items-center justify-center gap-0.5 rounded-full touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vyc-accent,#0ea5e9)] transition-colors duration-150 ${
+                            isActive || isUnderFinger
+                              ? 'text-[var(--vyc-accent,#0ea5e9)]'
+                              : 'text-[var(--vyc-ink-muted)] hover:text-[var(--vyc-ink)]'
                           }`}
                         >
                           {isActive && (
@@ -728,19 +724,12 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
                             />
                           )}
                           <Icon
-                            className="relative z-10 w-[19px] h-[19px] shrink-0"
+                            className="relative z-10 w-[18px] h-[18px] shrink-0"
                             strokeWidth={isActive || isUnderFinger ? 2.25 : 1.75}
                           />
-                          {isActive && (
-                            <motion.span
-                              initial={animationsEnabled ? { opacity: 0, width: 0 } : false}
-                              animate={{ opacity: 1, width: 'auto' }}
-                              transition={animationsEnabled ? { duration: 0.16 } : { duration: 0 }}
-                              className="relative z-10 text-[12px] font-semibold leading-none tracking-tight whitespace-nowrap overflow-hidden"
-                            >
-                              {tab.label}
-                            </motion.span>
-                          )}
+                          <span className="relative z-10 text-[10px] font-semibold leading-none tracking-tight whitespace-nowrap">
+                            {tab.label}
+                          </span>
                         </motion.button>
                       );
                     })}
@@ -800,7 +789,6 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
                   </motion.div>
                 </motion.div>
               )}
-            </AnimatePresence>
 
             {/* Right Column: MINI SEARCH (58px, directly ABOVE PLUS) & EXISTING PLUS (58px, aligned horizontally with Dock) */}
             <div className="flex flex-col items-center gap-3 shrink-0">
@@ -823,7 +811,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
                       borderColor: 'var(--vyc-glass-border)',
                       boxShadow: 'var(--vyc-toggle-shadow)',
                     }}
-                    className="vyc-spatial-toggle relative shrink-0 w-[58px] h-[58px] rounded-full flex items-center justify-center text-black dark:text-white border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
+                    className="vyc-spatial-toggle touch-manipulation cursor-pointer relative z-30 shrink-0 w-[58px] h-[58px] rounded-full flex items-center justify-center text-black dark:text-white border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vyc-accent,#0ea5e9)]"
                   >
                     <Search className="relative z-10 w-[21px] h-[21px]" strokeWidth={2.05} />
                   </motion.button>
