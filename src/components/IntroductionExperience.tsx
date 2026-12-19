@@ -281,7 +281,7 @@ export const IntroductionExperience: React.FC<IntroductionExperienceProps> = ({
             >
               <div className="space-y-1">
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/60 border border-white/80 text-[11px] font-bold text-sky-900">
-                  Vyc Versa v3.0.4 · 135+ Tools · Offline-First
+                  Vyc Versa v3.0.5 · 135+ Tools · Offline-First
                 </div>
                 <h2 className="text-2xl font-bold text-slate-900">Everything in One Place</h2>
                 <p className="text-xs text-slate-700">

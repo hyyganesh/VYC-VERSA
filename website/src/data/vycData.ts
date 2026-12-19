@@ -1,18 +1,18 @@
-export const APP_VERSION = '3.0.4';
+export const APP_VERSION = '3.0.5';
 
-export const APP_DIRECT_APK_URL = './Vyc-Versa-3.0.4.apk';
-export const APP_APK_FILENAME = 'Vyc-Versa-3.0.4.apk';
+export const APP_DIRECT_APK_URL = './Vyc-Versa-3.0.5.apk';
+export const APP_APK_FILENAME = 'Vyc-Versa-3.0.5.apk';
 
 export const APP_DOWNLOAD_URL =
-  'https://github.com/hyyganesh/VYC-VERSA/releases/download/v3.0.4/Vyc-Versa-3.0.4.apk';
+  'https://github.com/hyyganesh/VYC-VERSA/releases/download/v3.0.5/Vyc-Versa-3.0.5.apk';
 
-export const APP_CHECKSUM_URL = './Vyc-Versa-3.0.4.apk.sha256';
+export const APP_CHECKSUM_URL = './Vyc-Versa-3.0.5.apk.sha256';
 
 export const APP_RELEASES_URL =
-  'https://github.com/hyyganesh/VYC-VERSA/releases/tag/v3.0.4';
+  'https://github.com/hyyganesh/VYC-VERSA/releases/tag/v3.0.5';
 
 export const APP_APK_SHA256 =
-  '6230196daa104eaacc475280847440905f6b0d93d6161ff80025dbb836855e47';
+  '56a3ce2b0042ba08bbe2581178c09177c609a5da4e915b4673665ca6efdb9046';
 
 export const APP_CERT_SHA256 =
   '72791a228ef5f380f5cbacb2ae37eed472e4558cb97ca893fc0846efc8493b92';
