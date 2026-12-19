@@ -1,18 +1,18 @@
 export const APP_VERSION = '3.0.2';
 
-export const APP_DIRECT_APK_URL = './Vyc-Versa-SpiderMan-Edition.apk';
-export const APP_APK_FILENAME = 'Vyc-Versa-SpiderMan-Edition.apk';
+export const APP_DIRECT_APK_URL = './Vyc-Versa-3.0.2.apk';
+export const APP_APK_FILENAME = 'Vyc-Versa-3.0.2.apk';
 
 export const APP_DOWNLOAD_URL =
-  'https://github.com/hyyganesh/VYC-VERSA/releases/download/v3.0.2/Vyc-Versa-SpiderMan-Edition.apk';
+  'https://github.com/hyyganesh/VYC-VERSA/releases/download/v3.0.2/Vyc-Versa-3.0.2.apk';
 
-export const APP_CHECKSUM_URL = './Vyc-Versa-SpiderMan-Edition.apk.sha256';
+export const APP_CHECKSUM_URL = './Vyc-Versa-3.0.2.apk.sha256';
 
 export const APP_RELEASES_URL =
   'https://github.com/hyyganesh/VYC-VERSA/releases/tag/v3.0.2';
 
 export const APP_APK_SHA256 =
-  '67c14a9ca811139ff84d4d9b176f5c33eff08552032b1327e6761793487bcc00';
+  '560bba8640cb7219f0215cd09a467957de52c8af7f0e7f186b49585d0f7605ef';
 
 export const APP_CERT_SHA256 =
   '72791a228ef5f380f5cbacb2ae37eed472e4558cb97ca893fc0846efc8493b92';

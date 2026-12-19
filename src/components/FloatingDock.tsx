@@ -580,7 +580,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
                           title={tab.label}
                           className={`relative h-[48px] min-w-[44px] flex flex-col items-center justify-center gap-0.5 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white transition-colors duration-150 ${
                             isActive
-                              ? 'text-[var(--vyc-accent,#0891B2)]'
+                              ? 'text-[#0088FF] dark:text-[#0091FF]'
                               : 'text-[var(--vyc-ink-muted)] hover:text-[var(--vyc-ink)]'
                           }`}
                         >

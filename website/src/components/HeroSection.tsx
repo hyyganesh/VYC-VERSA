@@ -42,7 +42,7 @@ export const HeroSection: React.FC = () => {
           <div className="inline-flex items-center gap-2.5 ocean-glass-pill rounded-full px-4 py-1.5 text-xs text-cyan-200/90">
             <span className="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_12px_rgba(34,211,238,0.8)]" />
             <span className="font-mono-tech tracking-wide">
-              Vyc Versa · Spider-Man Version (v2.2.17) + Iron Man + Standard
+              Vyc Versa v3.0.2 · Standard Liquid Glass + Spider-Man + Iron Man
             </span>
           </div>
 
@@ -59,15 +59,21 @@ export const HeroSection: React.FC = () => {
 
           <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center lg:justify-start gap-3 pt-2">
             <a
+              href={APP_DIRECT_APK_URL}
+              download={APP_APK_FILENAME}
+              className="w-full sm:w-auto ocean-cta-primary rounded-full px-6 py-3.5 text-sm font-semibold text-white inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+            >
+              <Download className="w-4 h-4 text-cyan-200" />
+              <span>Standard Version</span>
+            </a>
+
+            <a
               href={SPIDERMAN_DIRECT_APK_URL}
               download={SPIDERMAN_APK_FILENAME}
               className="group relative w-full sm:w-auto rounded-full px-6 py-3.5 text-sm font-semibold text-white inline-flex items-center justify-center gap-2 border border-[#E11D48]/80 bg-gradient-to-br from-[#E11D48]/30 via-[#04060D]/95 to-[#2563EB]/30 shadow-[0_0_26px_-6px_rgba(225,29,72,0.6),inset_0_1px_0_rgba(255,255,255,0.22)] hover:border-[#2563EB] hover:shadow-[0_0_30px_-4px_rgba(225,29,72,0.75)] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D48]"
             >
               <Sparkles className="w-4 h-4 text-[#FF3B66]" />
               <span>Spider-Man Version</span>
-              <span className="ml-1 rounded-full bg-[#E11D48] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-[0_0_12px_rgba(225,29,72,0.7)]">
-                Try New One
-              </span>
             </a>
 
             <a
@@ -76,16 +82,7 @@ export const HeroSection: React.FC = () => {
               className="group relative w-full sm:w-auto rounded-full px-6 py-3.5 text-sm font-semibold text-white inline-flex items-center justify-center gap-2 border border-[#F8181D]/60 bg-gradient-to-br from-[#400000]/80 via-black/90 to-[#1a0002]/90 hover:border-[#F8181D] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F8181D]"
             >
               <Flame className="w-4 h-4 text-[#F8181D]" />
-              <span>Iron Man</span>
-            </a>
-
-            <a
-              href={APP_DIRECT_APK_URL}
-              download={APP_APK_FILENAME}
-              className="w-full sm:w-auto ocean-cta-primary rounded-full px-6 py-3.5 text-sm font-semibold text-white inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
-            >
-              <Download className="w-4 h-4 text-cyan-200" />
-              <span>Standard</span>
+              <span>Iron Man Edition</span>
             </a>
 
             <a

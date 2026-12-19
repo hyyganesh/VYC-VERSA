@@ -192,15 +192,15 @@ export const DownloadSection: React.FC = () => {
                       <Sparkles className="w-3.5 h-3.5" />
                       Standard Edition
                     </span>
-                    <span className="rounded-full bg-white/10 border border-white/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-200">
-                      Classic Glass
+                    <span className="rounded-full bg-[#0088FF]/20 border border-[#0088FF]/45 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-cyan-100">
+                      KMP Liquid Glass
                     </span>
                   </div>
                   <h3 className="text-lg font-bold text-white">
-                    v{APP_VERSION} · Floating Liquid Glass
+                    v{APP_VERSION} · Standard Edition
                   </h3>
                   <p className="text-xs text-slate-300 leading-relaxed">
-                    Clean monochrome &amp; ocean glass aesthetic with Midnight Electric, Monochrome, Crimson &amp; Aurora themes.
+                    Light Liquid Glass default with KMP Capsule dock, sliding droplet tabs, 3D glass icon lenses &amp; text AI.
                   </p>
                 </div>
 
