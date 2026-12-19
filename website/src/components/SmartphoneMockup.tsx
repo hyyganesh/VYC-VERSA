@@ -4,16 +4,12 @@ import {
   CheckCircle2,
   Clock,
   FileText,
-  Folder,
   Home,
   Layers,
   Plus,
   QrCode,
-  Send,
   Sparkles,
   Sun,
-  Trash2,
-  Undo2,
   User,
 } from 'lucide-react';
 
@@ -220,25 +216,6 @@ export const SmartphoneMockup: React.FC<SmartphoneMockupProps> = ({
             </>
           )}
 
-          {/* WWDC25 Twin Floating Mini Action Pills (File/Delete · Undo/Share) */}
-          <div className="absolute inset-x-3 bottom-3 flex items-center justify-between pointer-events-none">
-            <div className="h-[34px] px-1 rounded-full bg-white/78 backdrop-blur-2xl border border-white/95 shadow-[inset_0_1.5px_1px_rgba(255,255,255,1),0_8px_20px_-6px_rgba(14,165,233,0.28)] flex items-center gap-0.5">
-              <span className="w-7 h-7 rounded-full flex items-center justify-center text-[#0EA5E9]">
-                <Folder className="w-3.5 h-3.5" strokeWidth={2} />
-              </span>
-              <span className="w-7 h-7 rounded-full flex items-center justify-center text-[#0EA5E9]">
-                <Trash2 className="w-3.5 h-3.5" strokeWidth={2} />
-              </span>
-            </div>
-            <div className="h-[34px] px-1 rounded-full bg-white/78 backdrop-blur-2xl border border-white/95 shadow-[inset_0_1.5px_1px_rgba(255,255,255,1),0_8px_20px_-6px_rgba(14,165,233,0.28)] flex items-center gap-0.5">
-              <span className="w-7 h-7 rounded-full flex items-center justify-center text-[#0EA5E9]">
-                <Undo2 className="w-3.5 h-3.5" strokeWidth={2} />
-              </span>
-              <span className="w-7 h-7 rounded-full flex items-center justify-center text-[#0EA5E9]">
-                <Send className="w-3.5 h-3.5" strokeWidth={2} />
-              </span>
-            </div>
-          </div>
         </div>
 
         {/* Active-Pill Glass Dock + Sky-Blue Theme-Adaptive Floating + FAB */}

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeft,
@@ -22,7 +22,6 @@ import { getResultBlobEntry, notify } from '../services/notifications';
 import { copyToClipboard, downloadBlob, shareContent } from '../services/storage';
 import { ToolDefinition, VisualExperienceSettings, VisualPreset } from '../types/tool';
 import { FloatingGlassToolbar } from './FloatingGlassToolbar';
-import { ToolMiniActionBar } from './ToolMiniActionBar';
 import { ToolIcon } from './ToolIcon';
 
 interface ToolShellProps {
@@ -69,43 +68,6 @@ export const ToolShell: React.FC<ToolShellProps> = ({
   const category = CATEGORY_MAP[tool.category];
   const showFloatingToolbar = Boolean(visualSettings?.floatingControlsEnabled);
   const animated = Boolean(visualSettings?.animationsEnabled ?? true);
-  const [outputResetKey, setOutputResetKey] = useState(0);
-  const [outputCleared, setOutputCleared] = useState(false);
-  const [undoSnapshot, setUndoSnapshot] = useState<{
-    resultSummary?: ToolResultSummary;
-    outputCleared: boolean;
-  } | null>(null);
-
-  useEffect(() => {
-    setOutputCleared(false);
-    setUndoSnapshot(null);
-  }, [tool.id, resultSummary]);
-
-  const effectiveResultSummary = outputCleared ? undefined : resultSummary;
-
-  const handleMiniDelete = () => {
-    setUndoSnapshot({ resultSummary, outputCleared });
-    setOutputCleared(true);
-    setOutputResetKey((prev) => prev + 1);
-  };
-
-  const handleMiniUndo = () => {
-    if (undoSnapshot) {
-      setOutputCleared(undoSnapshot.outputCleared);
-      setUndoSnapshot(null);
-      notify({
-        type: 'success',
-        title: 'Restored',
-        message: 'Previous tool state restored.',
-      });
-      return;
-    }
-    notify({
-      type: 'info',
-      title: 'Nothing to Undo',
-      message: 'No previous output state saved yet.',
-    });
-  };
   const levelLabel =
     stage === 'processing'
       ? 'Level 5 · Processing'
@@ -114,7 +76,7 @@ export const ToolShell: React.FC<ToolShellProps> = ({
         : 'Level 3–4 · Input & Config';
 
   return (
-    <div className={`max-w-4xl mx-auto ${showFloatingToolbar ? 'pb-48' : 'pb-40'}`}>
+    <div className={`max-w-4xl mx-auto ${showFloatingToolbar ? 'pb-40' : 'pb-28'}`}>
       {/* Hierarchical Level Breadcrumb */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-neutral-500 dark:text-neutral-400">
         <div className="flex items-center gap-1 min-w-0 truncate">
@@ -233,7 +195,7 @@ export const ToolShell: React.FC<ToolShellProps> = ({
           </motion.div>
         )}
 
-        {stage === 'result' && resultSummary && !outputCleared && (
+        {stage === 'result' && resultSummary && (
           <motion.div
             key="tool-stage-result"
             initial={animated ? { opacity: 0, x: 18 } : { opacity: 1 }}
@@ -335,22 +297,7 @@ export const ToolShell: React.FC<ToolShellProps> = ({
         )}
       </AnimatePresence>
 
-      <div key={outputResetKey} className={stage === 'input' || outputCleared ? 'mt-6' : 'hidden'}>
-        {children}
-      </div>
-
-      <ToolMiniActionBar
-        tool={tool}
-        resultSummary={effectiveResultSummary}
-        animated={animated}
-        canUndo={Boolean(undoSnapshot)}
-        onUndo={handleMiniUndo}
-        onRestoreFromDelete={() => {
-          setOutputCleared(false);
-          setUndoSnapshot(null);
-        }}
-        onDeleteOutput={handleMiniDelete}
-      />
+      <div className={stage === 'input' ? 'mt-6' : 'hidden'}>{children}</div>
 
       <AnimatePresence>
         {showFloatingToolbar && visualSettings && (
@@ -372,7 +319,7 @@ export const ToolShell: React.FC<ToolShellProps> = ({
                 ? { type: 'spring', stiffness: 460, damping: 26 }
                 : { duration: 0 }
             }
-            className="fixed right-[19px] sm:right-6 bottom-[calc(154px+env(safe-area-inset-bottom,0px))] z-30 pointer-events-none"
+            className="fixed right-[19px] sm:right-6 bottom-[calc(94px+env(safe-area-inset-bottom,0px))] z-30 pointer-events-none"
           >
             <div className="pointer-events-auto">
               <FloatingGlassToolbar
