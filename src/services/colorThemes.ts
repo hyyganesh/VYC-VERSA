@@ -62,6 +62,38 @@ export const COLOR_THEMES: Record<ColorThemeId, ColorThemeTokens> = {
     tileBg: 'rgba(255, 255, 255, 0.48)',
     previewSwatches: ['#E6F0F5', '#A5F3FC', '#C4B5FD', '#0F172A'],
   },
+  sky: {
+    id: 'sky',
+    name: 'Sky',
+    subtitle: 'Airy Sky Blue & Frosted White Glass',
+    description:
+      'Premium WWDC25-inspired sky blue palette with airy blue-white backgrounds, blue-tinted translucent glass, and vibrant blue accents.',
+    isDarkPalette: false,
+    mainBg: '#F0F7FF',
+    secondaryBg: '#E0F2FE',
+    primaryGradient:
+      'radial-gradient(115% 65% at 15% 0%, rgba(56, 189, 248, 0.28) 0%, transparent 56%), radial-gradient(100% 60% at 88% 12%, rgba(37, 99, 235, 0.16) 0%, transparent 54%), radial-gradient(120% 65% at 50% 100%, rgba(186, 230, 253, 0.45) 0%, transparent 60%), linear-gradient(180deg, #EAF4FF 0%, #F4F9FF 50%, #E6F2FE 100%)',
+    headerBg: 'rgba(240, 249, 255, 0.68)',
+    headerRadial:
+      'radial-gradient(85% 130% at 50% 0%, rgba(56, 189, 248, 0.26) 0%, rgba(14, 165, 233, 0.12) 60%, transparent 100%)',
+    cardBg: 'rgba(255, 255, 255, 0.68)',
+    elevatedCardGradient:
+      'linear-gradient(145deg, rgba(255, 255, 255, 0.88) 0%, rgba(224, 242, 254, 0.72) 55%, rgba(219, 234, 254, 0.65) 100%)',
+    surfaceInset: 'rgba(224, 242, 254, 0.48)',
+    accentPrimary: '#0EA5E9',
+    accentSecondary: '#38BDF8',
+    accentHighlight: '#2563EB',
+    accentText: '#FFFFFF',
+    accentGlow: 'rgba(14, 165, 233, 0.34)',
+    textPrimary: '#0C2340',
+    textSecondary: '#3B6285',
+    border: 'rgba(14, 165, 233, 0.20)',
+    borderStrong: 'rgba(37, 99, 235, 0.42)',
+    inputBg: 'rgba(255, 255, 255, 0.78)',
+    navBg: 'rgba(240, 249, 255, 0.74)',
+    tileBg: 'rgba(224, 242, 254, 0.56)',
+    previewSwatches: ['#F0F7FF', '#BAE6FD', '#0EA5E9', '#2563EB'],
+  },
   'spider-man': {
     id: 'spider-man',
     name: 'Spider-Man Version',
@@ -333,6 +365,7 @@ export const COLOR_THEMES: Record<ColorThemeId, ColorThemeTokens> = {
 
 export const COLOR_THEME_LIST: ColorThemeTokens[] = [
   COLOR_THEMES['liquid-glass'],
+  COLOR_THEMES.sky,
   COLOR_THEMES['ocean-mist'],
   COLOR_THEMES['dusty-rose'],
   COLOR_THEMES['amber-spatial'],
@@ -347,6 +380,7 @@ export const COLOR_THEME_LIST: ColorThemeTokens[] = [
 export function isValidColorTheme(value: unknown): value is ColorThemeId {
   return (
     value === 'liquid-glass' ||
+    value === 'sky' ||
     value === 'spider-man' ||
     value === 'iron-man' ||
     value === 'midnight-blue' ||

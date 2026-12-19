@@ -637,7 +637,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
                     aria-label="Primary navigation"
                     aria-hidden={isDrawerOpen}
                     style={{ touchAction: 'none' }}
-                    className="absolute inset-x-0 bottom-0 h-[56px] px-1 grid grid-cols-4 items-center gap-0.5 select-none"
+                    className="absolute inset-x-0 bottom-0 h-[56px] px-1.5 flex items-center justify-between gap-0.5 select-none"
                   >
                     {/* Finger-Following Chromatic Liquid Glass Bubble Lens */}
                     <AnimatePresence>
@@ -707,10 +707,12 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
                           aria-label={tab.label}
                           aria-current={isActive ? 'page' : undefined}
                           title={tab.label}
-                          className={`relative h-[48px] min-w-[44px] flex flex-col items-center justify-center gap-0.5 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white transition-colors duration-150 ${
-                            isActive || isUnderFinger
-                              ? 'text-[#0088FF] dark:text-[#38BDF8]'
-                              : 'text-[var(--vyc-ink-muted)] hover:text-[var(--vyc-ink)]'
+                          className={`relative h-[44px] min-w-[44px] flex items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vyc-accent,#0ea5e9)] transition-all duration-200 ${
+                            isActive
+                              ? 'flex-[1.55] px-3 gap-1.5 text-[var(--vyc-ink)]'
+                              : isUnderFinger
+                                ? 'flex-1 text-[var(--vyc-accent,#0ea5e9)]'
+                                : 'flex-1 text-[var(--vyc-ink-muted)] hover:text-[var(--vyc-ink)]'
                           }`}
                         >
                           {isActive && (
@@ -725,10 +727,20 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
                               className="vyc-dock-active-capsule absolute inset-0 rounded-full"
                             />
                           )}
-                          <Icon className="relative z-10 w-[18px] h-[18px]" strokeWidth={isActive || isUnderFinger ? 2.3 : 1.8} />
-                          <span className="relative z-10 text-[10px] font-semibold leading-none tracking-tight">
-                            {tab.label}
-                          </span>
+                          <Icon
+                            className="relative z-10 w-[19px] h-[19px] shrink-0"
+                            strokeWidth={isActive || isUnderFinger ? 2.25 : 1.75}
+                          />
+                          {isActive && (
+                            <motion.span
+                              initial={animationsEnabled ? { opacity: 0, width: 0 } : false}
+                              animate={{ opacity: 1, width: 'auto' }}
+                              transition={animationsEnabled ? { duration: 0.16 } : { duration: 0 }}
+                              className="relative z-10 text-[12px] font-semibold leading-none tracking-tight whitespace-nowrap overflow-hidden"
+                            >
+                              {tab.label}
+                            </motion.span>
+                          )}
                         </motion.button>
                       );
                     })}
@@ -818,20 +830,17 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
                 )}
               </AnimatePresence>
 
-              {/* Bottom Row Beside Dock: Existing PLUS (+) Button (58px) */}
+              {/* Bottom Row Beside Dock: Existing PLUS (+) Button (58px) — Theme-Adaptive Accent Color */}
               <div className="relative shrink-0">
                 <motion.button
                   type="button"
+                  whileHover={animationsEnabled ? { scale: 1.07 } : undefined}
                   whileTap={animationsEnabled ? { scale: 0.86 } : undefined}
                   transition={bounceTransition}
                   onClick={triggerFlashAndToggle}
                   aria-label={isDrawerOpen ? 'Close quick launch menu' : 'Open quick launch menu'}
                   aria-expanded={isDrawerOpen}
-                  style={{
-                    borderColor: 'var(--vyc-glass-border)',
-                    boxShadow: 'var(--vyc-toggle-shadow)',
-                  }}
-                  className="vyc-spatial-toggle touch-manipulation relative shrink-0 w-[58px] h-[58px] rounded-full flex items-center justify-center text-black dark:text-white border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
+                  className="vyc-dock-plus-fab touch-manipulation relative shrink-0 w-[58px] h-[58px] rounded-full flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vyc-accent,#0ea5e9)] focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
                 >
                   <motion.span
                     animate={

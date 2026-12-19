@@ -1,18 +1,18 @@
-export const APP_VERSION = '3.0.3';
+export const APP_VERSION = '3.0.4';
 
-export const APP_DIRECT_APK_URL = './Vyc-Versa-3.0.3.apk';
-export const APP_APK_FILENAME = 'Vyc-Versa-3.0.3.apk';
+export const APP_DIRECT_APK_URL = './Vyc-Versa-3.0.4.apk';
+export const APP_APK_FILENAME = 'Vyc-Versa-3.0.4.apk';
 
 export const APP_DOWNLOAD_URL =
-  'https://github.com/hyyganesh/VYC-VERSA/releases/download/v3.0.3/Vyc-Versa-3.0.3.apk';
+  'https://github.com/hyyganesh/VYC-VERSA/releases/download/v3.0.4/Vyc-Versa-3.0.4.apk';
 
-export const APP_CHECKSUM_URL = './Vyc-Versa-3.0.3.apk.sha256';
+export const APP_CHECKSUM_URL = './Vyc-Versa-3.0.4.apk.sha256';
 
 export const APP_RELEASES_URL =
-  'https://github.com/hyyganesh/VYC-VERSA/releases/tag/v3.0.3';
+  'https://github.com/hyyganesh/VYC-VERSA/releases/tag/v3.0.4';
 
 export const APP_APK_SHA256 =
-  'cdadddc95d8e4b47686c957791877f3de36e905435a5cb31269474a06cfd4e4a';
+  '890bd35599be43ac2f398b55a70bd9d37477549b094abd8b270a7a0942e28a70';
 
 export const APP_CERT_SHA256 =
   '72791a228ef5f380f5cbacb2ae37eed472e4558cb97ca893fc0846efc8493b92';
@@ -75,9 +75,9 @@ export const ABOUT_HIGHLIGHTS: AboutHighlight[] = [
   {
     id: 'unique',
     eyebrow: 'What Makes It Unique',
-    title: 'WWDC25 Liquid Glass & Morphing Dock',
+    title: 'WWDC25 Liquid Glass & Sky Theme',
     description:
-      'Engineered with translucent morphing mini bars, a finger-following chromatic sliding bubble dock with spring bounce, and 3D glass icon lenses.',
+      'Active-pill glass dock with sliding bounce, theme-adaptive floating + button, airy Sky theme palette, and instant no-cache web delivery.',
     icon: 'sparkles',
   },
   {
@@ -166,10 +166,10 @@ export const APP_FEATURES: FeatureItem[] = [
   },
   {
     id: 'placeholder-upcoming',
-    title: 'WWDC25 Morphing Mini Bars',
+    title: 'Floating Mini Action Bar',
     description:
-      'Single continuous Liquid Glass pill toolbars in Tools and Settings that physically expand on touch with spring bounce and frosted specular depth.',
-    tag: 'New in v3.0.3',
+      'Every tool includes compact twin frosted glass pills for instant File save, confirmed Delete, Undo restore, and native Share — tinted to your active theme.',
+    tag: 'New in v3.0.4',
     icon: 'clock',
   },
 ];

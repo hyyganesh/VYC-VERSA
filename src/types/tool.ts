@@ -51,6 +51,7 @@ export type FontPreset = 'modern' | 'dot-matrix' | 'cursive' | 'system' | 'edito
 export type VisualPreset = 'realistic' | 'natural' | 'soft';
 export type ColorThemeId =
   | 'liquid-glass'
+  | 'sky'
   | 'spider-man'
   | 'iron-man'
   | 'midnight-blue'

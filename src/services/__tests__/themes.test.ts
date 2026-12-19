@@ -34,7 +34,7 @@ function runThemeTests() {
   assert.equal(initial.theme, 'light');
   assert.equal(initial.colorTheme, 'liquid-glass');
   assert.equal(initial.fontFamily, 'modern');
-  assert.equal(COLOR_THEME_LIST.length, 10);
+  assert.equal(COLOR_THEME_LIST.length, 11);
 
   // Palette design token verification
   assert.equal(COLOR_THEMES['spider-man'].mainBg, '#04060D');
@@ -63,6 +63,9 @@ function runThemeTests() {
   assert.equal(COLOR_THEMES['aurora-blue'].accentSecondary, '#7555B8');
 
   // Theme validator
+  assert.equal(isValidColorTheme('sky'), true);
+  assert.equal(COLOR_THEMES.sky.accentPrimary, '#0EA5E9');
+  assert.equal(COLOR_THEMES.sky.accentHighlight, '#2563EB');
   assert.equal(isValidColorTheme('spider-man'), true);
   assert.equal(isValidColorTheme('iron-man'), true);
   assert.equal(isValidColorTheme('midnight-blue'), true);
