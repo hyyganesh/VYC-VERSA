@@ -345,6 +345,10 @@ export const ToolShell: React.FC<ToolShellProps> = ({
         animated={animated}
         canUndo={Boolean(undoSnapshot)}
         onUndo={handleMiniUndo}
+        onRestoreFromDelete={() => {
+          setOutputCleared(false);
+          setUndoSnapshot(null);
+        }}
         onDeleteOutput={handleMiniDelete}
       />
 

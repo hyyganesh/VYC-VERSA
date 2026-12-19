@@ -42,7 +42,7 @@ export const HeroSection: React.FC = () => {
           <div className="inline-flex items-center gap-2.5 ocean-glass-pill rounded-full px-4 py-1.5 text-xs text-cyan-200/90">
             <span className="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_12px_rgba(34,211,238,0.8)]" />
             <span className="font-mono-tech tracking-wide">
-              Vyc Versa v3.0.5 · Sky Theme · Liquid Glass Mini Bar + Dock
+              Vyc Versa v3.0.6 · Sky Theme · Liquid Glass Mini Bar + Dock
             </span>
           </div>
 

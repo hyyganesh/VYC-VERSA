@@ -1,18 +1,18 @@
-export const APP_VERSION = '3.0.5';
+export const APP_VERSION = '3.0.6';
 
-export const APP_DIRECT_APK_URL = './Vyc-Versa-3.0.5.apk';
-export const APP_APK_FILENAME = 'Vyc-Versa-3.0.5.apk';
+export const APP_DIRECT_APK_URL = './Vyc-Versa-3.0.6.apk';
+export const APP_APK_FILENAME = 'Vyc-Versa-3.0.6.apk';
 
 export const APP_DOWNLOAD_URL =
-  'https://github.com/hyyganesh/VYC-VERSA/releases/download/v3.0.5/Vyc-Versa-3.0.5.apk';
+  'https://github.com/hyyganesh/VYC-VERSA/releases/download/v3.0.6/Vyc-Versa-3.0.6.apk';
 
-export const APP_CHECKSUM_URL = './Vyc-Versa-3.0.5.apk.sha256';
+export const APP_CHECKSUM_URL = './Vyc-Versa-3.0.6.apk.sha256';
 
 export const APP_RELEASES_URL =
-  'https://github.com/hyyganesh/VYC-VERSA/releases/tag/v3.0.5';
+  'https://github.com/hyyganesh/VYC-VERSA/releases/tag/v3.0.6';
 
 export const APP_APK_SHA256 =
-  '56a3ce2b0042ba08bbe2581178c09177c609a5da4e915b4673665ca6efdb9046';
+  '6b44b00e6837e67f6d8165b3289e3c72af234bf1c723855f253723fc0c4e1796';
 
 export const APP_CERT_SHA256 =
   '72791a228ef5f380f5cbacb2ae37eed472e4558cb97ca893fc0846efc8493b92';
@@ -168,8 +168,8 @@ export const APP_FEATURES: FeatureItem[] = [
     id: 'placeholder-upcoming',
     title: 'Floating Mini Action Bar',
     description:
-      'Every tool includes compact twin frosted glass pills for instant File save, confirmed Delete, Undo restore, and native Share — tinted to your active theme.',
-    tag: 'New in v3.0.4',
+      'Every tool includes compact twin frosted glass pills for real Archive, Attach, Folder/Save, confirmed Delete, Undo restore, and Send/Share.',
+    tag: 'New in v3.0.6',
     icon: 'clock',
   },
 ];

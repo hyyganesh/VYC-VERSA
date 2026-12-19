@@ -89,8 +89,8 @@ async function runV3UpgradeTests() {
   assert.ok(timerAct && timerAct.kind === 'start_timer' && timerAct.payload.timerMinutes === 10 && timerAct.requiresConfirmation);
 
   // 7. Vyc Versa 3.0.2 AI Registry, File Integration & Provider Manager
-  assert.equal(APP_VERSION, '3.0.5');
-  assert.equal(APP_BUILD_CODE, 28);
+  assert.equal(APP_VERSION, '3.0.6');
+  assert.equal(APP_BUILD_CODE, 29);
   assert.ok(AI_ACTION_REGISTRY.length >= 6);
   assert.ok(AI_PROVIDER_MODELS.openai.length >= 2 && AI_PROVIDER_MODELS.gemini.length >= 2);
   const keyEmptyCheck = await AIProviderManager.validateApiKey('openai', '   ');
